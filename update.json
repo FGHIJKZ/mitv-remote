@@ -1,0 +1,6 @@
+{
+  "versionCode": 3,
+  "versionName": "1.2.0",
+  "notes": "รีโมททีวี v1.2.0: ไอคอนใหม่ 3D, แสดงสถานะทีวีปิด/ออนไลน์แม่นยำ, สลับ Wi-Fi/IR อัตโนมัติ, ปุ่มตั้งค่าทีวีใช้งานได้จริง, ระบบตรวจสอบอัปเดตอัตโนมัติ",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v3.apk"
+}

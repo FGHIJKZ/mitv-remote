@@ -1,0 +1,669 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../protocol/ir_patterns.dart';
+import '../protocol/remote_codec_v2.dart';
+import '../state/remote_controller_v2.dart';
+import '../theme/app_theme_v2.dart';
+import 'widgets/app_shortcuts_grid_v2.dart';
+import 'widgets/discovery_pairing_sheet_v2.dart';
+import 'widgets/dpad_control_v2.dart';
+import 'widgets/utility_sheets_v2.dart';
+
+class RemoteScreenV2 extends StatelessWidget {
+  const RemoteScreenV2({super.key, required this.controller});
+
+  final RemoteControllerV2 controller;
+
+  void _openDiscoverySheet(BuildContext context) {
+    HapticFeedback.lightImpact();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => DiscoveryPairingSheetV2(controller: controller),
+    );
+  }
+
+  void _openKeyboardSheet(BuildContext context) {
+    HapticFeedback.lightImpact();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => KeyboardInputSheetV2(
+        onSendText: controller.sendText,
+        onBackspace: controller.sendBackspace,
+        onEnter: controller.sendEnter,
+      ),
+    );
+  }
+
+  void _openQuickTools(BuildContext context) {
+    HapticFeedback.lightImpact();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => QuickToolsSheetV2(controller: controller),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
+
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) {
+        final statusDotColor = switch (controller.status) {
+          ConnectionStatusV2.connected => tokens.onlineGreen,
+          ConnectionStatusV2.connecting ||
+          ConnectionStatusV2.scanning ||
+          ConnectionStatusV2.pairing =>
+            tokens.warningAmber,
+          ConnectionStatusV2.offline => tokens.mutedText,
+        };
+
+        final headerHeadline = controller.status == ConnectionStatusV2.connected
+            ? 'กำลังเปิด ${controller.currentAppTitle}'
+            : controller.activeTv == null
+                ? 'แตะออนไลน์เพื่อจับคู่'
+                : controller.activeTv!.displayName;
+
+        final powerTitle = controller.controlMode == ControlModeV2.ir
+            ? 'โหมดอินฟราเรด (IR)'
+            : controller.status == ConnectionStatusV2.connected
+                ? (controller.isTvOn ? 'ทีวีเปิดอยู่' : 'ทีวีปิดอยู่')
+                : 'ทีวียังไม่เชื่อมต่อ';
+
+        final volLevel = controller.volumeLevel ?? 0;
+        final volMax = (controller.volumeMax == null || controller.volumeMax == 0)
+            ? 100
+            : controller.volumeMax!;
+        final volFraction = (volLevel / volMax).clamp(0.0, 1.0);
+
+        final bannerMsg = controller.errorMessage ?? controller.thaiStatusNotice;
+
+        return Scaffold(
+          body: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  tokens.bgTop,
+                  const Color(0xFF131126),
+                  tokens.bgBottom,
+                ],
+              ),
+            ),
+            child: SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Header: รีโมททีวี / กำลังเปิด ... + สถานะ + เครื่องมือ
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'รีโมททีวี',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium
+                                        ?.copyWith(color: tokens.mutedText),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    headerHeadline,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Semantics(
+                              button: true,
+                              label: 'สถานะการเชื่อมต่อทีวี ${controller.connectionBadgeThai}',
+                              child: Material(
+                                color: tokens.glassFill,
+                                shape: StadiumBorder(side: BorderSide(color: tokens.glassBorder)),
+                                child: InkWell(
+                                  key: const Key('btn_tv_selector_v2'),
+                                  customBorder: const StadiumBorder(),
+                                  onTap: () => _openDiscoverySheet(context),
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(minHeight: 40),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Container(
+                                            width: 8,
+                                            height: 8,
+                                            decoration: BoxDecoration(
+                                              color: statusDotColor,
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            controller.connectionBadgeThai,
+                                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Semantics(
+                              button: true,
+                              label: 'เครื่องมือเพิ่มเติม',
+                              child: Material(
+                                color: tokens.glassFill,
+                                shape: CircleBorder(side: BorderSide(color: tokens.glassBorder)),
+                                child: InkWell(
+                                  key: const Key('btn_more_tools_v2'),
+                                  customBorder: const CircleBorder(),
+                                  onTap: () => _openQuickTools(context),
+                                  child: const SizedBox(
+                                    width: 48,
+                                    height: 48,
+                                    child: Icon(Icons.tune_rounded, size: 20),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        // Power & TV Status Glass Card
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: tokens.glassFill,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: tokens.glassBorder),
+                          ),
+                          child: Row(
+                            children: [
+                              Semantics(
+                                button: true,
+                                label: 'เปิดหรือปิดทีวี',
+                                child: Material(
+                                  color: tokens.powerRed.withValues(alpha: 0.14),
+                                  shape: CircleBorder(
+                                    side: BorderSide(color: tokens.powerRed, width: 1.5),
+                                  ),
+                                  child: InkWell(
+                                    key: const Key('btn_power_v2'),
+                                    customBorder: const CircleBorder(),
+                                    onTap: () {
+                                      HapticFeedback.heavyImpact();
+                                      controller.sendKey(
+                                        RemoteKeyCodeV2.power,
+                                        irFallback: IrAction.power,
+                                      );
+                                    },
+                                    onLongPress: controller.hasIr
+                                        ? () {
+                                            HapticFeedback.heavyImpact();
+                                            controller.sendIr(IrAction.power);
+                                          }
+                                        : null,
+                                    child: SizedBox(
+                                      width: 52,
+                                      height: 52,
+                                      child: Icon(
+                                        Icons.power_settings_new_rounded,
+                                        color: tokens.powerRed,
+                                        size: 26,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      powerTitle,
+                                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'แตะปุ่มแดงเพื่อเปิดหรือปิด',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(color: tokens.mutedText),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Semantics(
+                                button: true,
+                                label: 'ตั้งค่าทีวี',
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Material(
+                                      color: tokens.controlFill,
+                                      shape: CircleBorder(side: BorderSide(color: tokens.glassBorder)),
+                                      child: InkWell(
+                                        key: const Key('btn_settings_v2'),
+                                        customBorder: const CircleBorder(),
+                                        onTap: () {
+                                          HapticFeedback.lightImpact();
+                                          controller.sendKey(
+                                            RemoteKeyCodeV2.settings,
+                                            irFallback: IrAction.menu,
+                                          );
+                                        },
+                                        child: const SizedBox(
+                                          width: 48,
+                                          height: 48,
+                                          child: Icon(Icons.settings_outlined, size: 22),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'ตั้งค่าทีวี',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall
+                                          ?.copyWith(color: tokens.mutedText),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        if (bannerMsg != null) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: (controller.errorMessage != null
+                                      ? tokens.powerRed
+                                      : tokens.warningAmber)
+                                  .withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: controller.errorMessage != null
+                                    ? tokens.powerRed
+                                    : tokens.warningAmber,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.info_outline_rounded,
+                                  size: 18,
+                                  color: controller.errorMessage != null
+                                      ? tokens.powerRed
+                                      : tokens.warningAmber,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    bannerMsg,
+                                    style: Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                ),
+                                if (controller.errorMessage != null)
+                                  IconButton(
+                                    tooltip: 'ปิดข้อความ',
+                                    onPressed: () {
+                                      HapticFeedback.lightImpact();
+                                      controller.clearError();
+                                    },
+                                    icon: const Icon(Icons.close_rounded, size: 18),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        const SizedBox(height: 14),
+
+                        // Hero Glowing Cyan-Purple D-Pad
+                        Center(
+                          child: DpadControlV2(
+                            onKeyTap: (keyCode, irAction) =>
+                                controller.sendKey(keyCode, irFallback: irAction),
+                            onKeyHoldStart: (keyCode) => controller.sendKey(
+                              keyCode,
+                              direction: RemoteDirectionV2.startLong,
+                            ),
+                            onKeyHoldEnd: (keyCode) => controller.sendKey(
+                              keyCode,
+                              direction: RemoteDirectionV2.endLong,
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 14),
+
+                        // 5-Button Circular Row (ย้อนกลับ / หน้าหลัก / สลับแอป / พิมพ์ / เล่น-หยุด)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            _RoundActionV2(
+                              key: const Key('btn_back_v2'),
+                              icon: Icons.undo_rounded,
+                              label: 'ย้อนกลับ',
+                              onTap: () => controller.sendKey(
+                                RemoteKeyCodeV2.back,
+                                irFallback: IrAction.back,
+                              ),
+                            ),
+                            _RoundActionV2(
+                              key: const Key('btn_home_v2'),
+                              icon: Icons.home_rounded,
+                              label: 'หน้าหลัก',
+                              onTap: () => controller.sendKey(
+                                RemoteKeyCodeV2.home,
+                                irFallback: IrAction.home,
+                              ),
+                            ),
+                            _RoundActionV2(
+                              key: const Key('btn_apps_switch_v2'),
+                              icon: Icons.grid_view_rounded,
+                              label: 'สลับแอป',
+                              highlighted: true,
+                              onTap: () => controller.sendKey(RemoteKeyCodeV2.appSwitch),
+                            ),
+                            _RoundActionV2(
+                              key: const Key('btn_keyboard_v2'),
+                              icon: Icons.keyboard_alt_outlined,
+                              label: 'พิมพ์',
+                              onTap: () => _openKeyboardSheet(context),
+                            ),
+                            _RoundActionV2(
+                              key: const Key('btn_play_pause_v2'),
+                              icon: Icons.play_arrow_rounded,
+                              label: 'เล่น/หยุด',
+                              onTap: () => controller.sendKey(RemoteKeyCodeV2.mediaPlayPause),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 14),
+
+                        // Horizontal Volume Bar Card
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: tokens.glassFill,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: tokens.glassBorder),
+                          ),
+                          child: Row(
+                            children: [
+                              _VolCircleButton(
+                                key: const Key('btn_vol_down_v2'),
+                                icon: Icons.remove_rounded,
+                                label: 'ลดเสียง',
+                                onTap: () => controller.sendKey(
+                                  RemoteKeyCodeV2.volumeDown,
+                                  irFallback: IrAction.volumeDown,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Expanded(
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                controller.volumeMuted
+                                                    ? Icons.volume_off_rounded
+                                                    : Icons.volume_up_rounded,
+                                                size: 16,
+                                                color: tokens.mutedText,
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Flexible(
+                                                child: Text(
+                                                  controller.volumeLevel != null
+                                                      ? 'เสียง $volLevel'
+                                                      : 'ระดับเสียง',
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                                        fontWeight: FontWeight.w600,
+                                                      ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        InkWell(
+                                          key: const Key('btn_mute_v2'),
+                                          borderRadius: BorderRadius.circular(8),
+                                          onTap: () {
+                                            HapticFeedback.lightImpact();
+                                            controller.sendKey(RemoteKeyCodeV2.volumeMute);
+                                          },
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                            child: Text(
+                                              controller.volumeMuted ? 'เปิดเสียง' : 'ปิดเสียง',
+                                              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                                    color: tokens.cyanGlow,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(6),
+                                      child: Container(
+                                        height: 6,
+                                        color: tokens.controlFill,
+                                        alignment: Alignment.centerLeft,
+                                        child: FractionallySizedBox(
+                                          widthFactor: controller.volumeLevel != null ? volFraction : 0.5,
+                                          child: Container(
+                                            decoration: BoxDecoration(gradient: tokens.accentGradient),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              _VolCircleButton(
+                                key: const Key('btn_vol_up_v2'),
+                                icon: Icons.add_rounded,
+                                label: 'เพิ่มเสียง',
+                                onTap: () => controller.sendKey(
+                                  RemoteKeyCodeV2.volumeUp,
+                                  irFallback: IrAction.volumeUp,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        // 2x2 Original App Icon Cards
+                        AppShortcutsGridV2(
+                          shortcuts: controller.shortcuts,
+                          activePackage: controller.currentAppPackage,
+                          onLaunch: controller.launchApp,
+                          onCustomize: (index, current) {
+                            showModalBottomSheet<void>(
+                              context: context,
+                              isScrollControlled: true,
+                              builder: (_) => AppShortcutPickerSheetV2(
+                                slotIndex: index,
+                                current: current,
+                                onSelected: (picked) => controller.updateShortcut(index, picked),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _RoundActionV2 extends StatelessWidget {
+  const _RoundActionV2({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.highlighted = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        label: label,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: highlighted ? 56 : 50,
+              height: highlighted ? 56 : 50,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: highlighted ? tokens.accentGradient : null,
+                color: highlighted ? null : tokens.glassFill,
+                border: highlighted ? null : Border.all(color: tokens.glassBorder),
+                boxShadow: highlighted
+                    ? [
+                        BoxShadow(
+                          color: tokens.cyanGlow.withValues(alpha: 0.30),
+                          blurRadius: 18,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Material(
+                color: Colors.transparent,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    onTap();
+                  },
+                  child: Icon(
+                    icon,
+                    size: 22,
+                    color: highlighted ? const Color(0xFF080A14) : null,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: tokens.mutedText,
+                  ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _VolCircleButton extends StatelessWidget {
+  const _VolCircleButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
+    return Semantics(
+      button: true,
+      label: label,
+      child: Material(
+        color: tokens.controlFill,
+        shape: CircleBorder(side: BorderSide(color: tokens.glassBorder)),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () {
+            HapticFeedback.lightImpact();
+            onTap();
+          },
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Icon(icon, size: 22),
+          ),
+        ),
+      ),
+    );
+  }
+}

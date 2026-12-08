@@ -1,0 +1,5 @@
+-keep class com.mitvremote.tv.** { *; }
+-keep class org.bouncycastle.** { *; }
+-dontwarn org.bouncycastle.**
+-dontwarn javax.naming.**
+-dontwarn java.lang.management.**
