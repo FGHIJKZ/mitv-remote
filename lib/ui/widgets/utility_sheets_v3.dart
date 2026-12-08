@@ -1,10 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../models/app_shortcut_v2.dart';
 import '../../protocol/remote_codec_v2.dart';
 import '../../services/update_checker_v3.dart';
 import '../../state/remote_controller_v3.dart';
 import '../../theme/app_theme_v2.dart';
+import 'app_shortcuts_grid_v3.dart';
 
 class QuickToolsSheetV3 extends StatelessWidget {
   const QuickToolsSheetV3({super.key, required this.controller});
@@ -188,6 +190,123 @@ class _NumBtnV3 extends StatelessWidget {
             label,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class AppShortcutPickerSheetV3 extends StatefulWidget {
+  const AppShortcutPickerSheetV3({
+    super.key,
+    required this.slotIndex,
+    required this.current,
+    required this.onSelected,
+  });
+
+  final int slotIndex;
+  final AppShortcutV2 current;
+  final ValueChanged<AppShortcutV2> onSelected;
+
+  @override
+  State<AppShortcutPickerSheetV3> createState() => _AppShortcutPickerSheetV3State();
+}
+
+class _AppShortcutPickerSheetV3State extends State<AppShortcutPickerSheetV3> {
+  final TextEditingController _nameCtrl = TextEditingController();
+  final TextEditingController _urlCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _urlCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        16 + MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'เลือกแอปสำหรับช่องที่ ${widget.slotIndex + 1}',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: AppShortcutV2.presets.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 2.35,
+              ),
+              itemBuilder: (context, index) {
+                final preset = AppShortcutV2.presets[index];
+                return AppGlassCardV3(
+                  cardKey: Key('btn_backup_app_v3_$index'),
+                  app: preset,
+                  isActive: preset.id == widget.current.id,
+                  compact: true,
+                  onTap: () {
+                    widget.onSelected(preset);
+                    Navigator.of(context).pop();
+                  },
+                );
+              },
+            ),
+            const Divider(height: 24),
+            Text('หรือใส่ลิงก์เว็บแอปเอง', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _nameCtrl,
+              decoration: const InputDecoration(
+                labelText: 'ชื่อปุ่ม',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _urlCtrl,
+              decoration: const InputDecoration(
+                labelText: 'ลิงก์ (เช่น https://www.youtube.com)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 10),
+            FilledButton(
+              onPressed: () {
+                HapticFeedback.mediumImpact();
+                final name = _nameCtrl.text.trim();
+                final url = _urlCtrl.text.trim();
+                if (name.isEmpty || url.isEmpty) return;
+                widget.onSelected(
+                  AppShortcutV2(
+                    id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
+                    label: name,
+                    packageName: '',
+                    launchStrategy: AppLaunchStrategy.appLink,
+                    appLink: url,
+                  ),
+                );
+                Navigator.of(context).pop();
+              },
+              child: const Text('บันทึก'),
+            ),
+          ],
         ),
       ),
     );

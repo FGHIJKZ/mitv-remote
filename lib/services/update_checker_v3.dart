@@ -20,8 +20,8 @@ typedef ManifestFetcher = Future<String?> Function(String url);
 class UpdateCheckerV3 {
   UpdateCheckerV3({ManifestFetcher? fetcher}) : _fetcher = fetcher ?? _httpGet;
 
-  static const int currentVersionCode = 3;
-  static const String currentVersionName = '1.2.0';
+  static const int currentVersionCode = 4;
+  static const String currentVersionName = '1.2.1';
   static const String defaultManifestUrl =
       'https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/update.json';
 

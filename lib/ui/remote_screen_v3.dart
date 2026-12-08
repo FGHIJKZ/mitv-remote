@@ -5,7 +5,7 @@ import '../protocol/ir_patterns.dart';
 import '../protocol/remote_codec_v2.dart';
 import '../state/remote_controller_v3.dart';
 import '../theme/app_theme_v2.dart';
-import 'widgets/app_shortcuts_grid_v2.dart';
+import 'widgets/app_shortcuts_grid_v3.dart';
 import 'widgets/discovery_pairing_sheet_v3.dart';
 import 'widgets/dpad_control_v2.dart';
 import 'widgets/utility_sheets_v2.dart';
@@ -211,34 +211,49 @@ class RemoteScreenV3 extends StatelessWidget {
                               Semantics(
                                 button: true,
                                 label: 'เปิดหรือปิดทีวี',
-                                child: Material(
-                                  color: tokens.powerRed.withValues(alpha: 0.14),
-                                  shape: CircleBorder(
-                                    side: BorderSide(color: tokens.powerRed, width: 1.5),
-                                  ),
-                                  child: InkWell(
-                                    key: const Key('btn_power_v3'),
-                                    customBorder: const CircleBorder(),
-                                    onTap: () {
-                                      HapticFeedback.heavyImpact();
+                                child: GestureDetector(
+                                  onLongPressStart: (_) {
+                                    HapticFeedback.heavyImpact();
+                                    if (controller.controlMode == ControlModeV3.ir && controller.hasIr) {
+                                      controller.sendIr(IrAction.power);
+                                    } else {
                                       controller.sendKey(
                                         RemoteKeyCodeV2.power,
-                                        irFallback: IrAction.power,
+                                        direction: RemoteDirectionV2.startLong,
                                       );
-                                    },
-                                    onLongPress: controller.hasIr
-                                        ? () {
-                                            HapticFeedback.heavyImpact();
-                                            controller.sendIr(IrAction.power);
-                                          }
-                                        : null,
-                                    child: SizedBox(
-                                      width: 52,
-                                      height: 52,
-                                      child: Icon(
-                                        Icons.power_settings_new_rounded,
-                                        color: tokens.powerRed,
-                                        size: 26,
+                                    }
+                                  },
+                                  onLongPressEnd: (_) {
+                                    if (controller.controlMode != ControlModeV3.ir) {
+                                      controller.sendKey(
+                                        RemoteKeyCodeV2.power,
+                                        direction: RemoteDirectionV2.endLong,
+                                      );
+                                    }
+                                  },
+                                  child: Material(
+                                    color: tokens.powerRed.withValues(alpha: 0.14),
+                                    shape: CircleBorder(
+                                      side: BorderSide(color: tokens.powerRed, width: 1.5),
+                                    ),
+                                    child: InkWell(
+                                      key: const Key('btn_power_v3'),
+                                      customBorder: const CircleBorder(),
+                                      onTap: () {
+                                        HapticFeedback.heavyImpact();
+                                        controller.sendKey(
+                                          RemoteKeyCodeV2.power,
+                                          irFallback: IrAction.power,
+                                        );
+                                      },
+                                      child: SizedBox(
+                                        width: 52,
+                                        height: 52,
+                                        child: Icon(
+                                          Icons.power_settings_new_rounded,
+                                          color: tokens.powerRed,
+                                          size: 26,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -257,7 +272,7 @@ class RemoteScreenV3 extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      'แตะปุ่มแดงเพื่อเปิดหรือปิด',
+                                      'แตะเปิด/ปิด • กดค้างเพื่อแสดงตัวเลือก',
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodySmall
@@ -432,7 +447,7 @@ class RemoteScreenV3 extends StatelessWidget {
 
                         const SizedBox(height: 14),
 
-                        // 4-Button Circular Row (ย้อนกลับ / หน้าหลัก / พิมพ์ / เล่น-หยุด)
+                        // 5-Button Circular Row (ย้อนกลับ / หน้าหลัก / สั่งด้วยเสียง / พิมพ์ / เล่น-หยุด)
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -449,11 +464,17 @@ class RemoteScreenV3 extends StatelessWidget {
                               key: const Key('btn_home_v3'),
                               icon: Icons.home_rounded,
                               label: 'หน้าหลัก',
-                              highlighted: true,
                               onTap: () => controller.sendKey(
                                 RemoteKeyCodeV2.home,
                                 irFallback: IrAction.home,
                               ),
+                            ),
+                            _RoundActionV3(
+                              key: const Key('btn_voice_v3'),
+                              icon: Icons.mic_rounded,
+                              label: 'สั่งด้วยเสียง',
+                              highlighted: true,
+                              onTap: () => controller.sendKey(RemoteKeyCodeV2.search),
                             ),
                             _RoundActionV3(
                               key: const Key('btn_keyboard_v3'),
@@ -464,6 +485,17 @@ class RemoteScreenV3 extends StatelessWidget {
                             _RoundActionV3(
                               key: const Key('btn_play_pause_v3'),
                               icon: Icons.play_arrow_rounded,
+                              iconWidget: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.play_arrow_rounded, size: 17),
+                                  Transform.translate(
+                                    offset: const Offset(-2, 0),
+                                    child: const Icon(Icons.pause_rounded, size: 16),
+                                  ),
+                                ],
+                              ),
                               label: 'เล่น/หยุด',
                               onTap: () => controller.sendKey(RemoteKeyCodeV2.mediaPlayPause),
                             ),
@@ -580,8 +612,8 @@ class RemoteScreenV3 extends StatelessWidget {
 
                         const SizedBox(height: 16),
 
-                        // 2x2 Original App Icon Cards
-                        AppShortcutsGridV2(
+                        // 2x2 Glassmorphic App Cards
+                        AppShortcutsGridV3(
                           shortcuts: controller.shortcuts,
                           activePackage: controller.currentAppPackage,
                           onLaunch: controller.launchApp,
@@ -589,7 +621,7 @@ class RemoteScreenV3 extends StatelessWidget {
                             showModalBottomSheet<void>(
                               context: context,
                               isScrollControlled: true,
-                              builder: (_) => AppShortcutPickerSheetV2(
+                              builder: (_) => AppShortcutPickerSheetV3(
                                 slotIndex: index,
                                 current: current,
                                 onSelected: (picked) => controller.updateShortcut(index, picked),
@@ -614,12 +646,14 @@ class _RoundActionV3 extends StatelessWidget {
   const _RoundActionV3({
     super.key,
     required this.icon,
+    this.iconWidget,
     required this.label,
     required this.onTap,
     this.highlighted = false,
   });
 
   final IconData icon;
+  final Widget? iconWidget;
   final String label;
   final VoidCallback onTap;
   final bool highlighted;
@@ -627,6 +661,7 @@ class _RoundActionV3 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
+    final fgColor = highlighted ? const Color(0xFF080A14) : Colors.white;
     return Expanded(
       child: Semantics(
         button: true,
@@ -660,10 +695,11 @@ class _RoundActionV3 extends StatelessWidget {
                     HapticFeedback.lightImpact();
                     onTap();
                   },
-                  child: Icon(
-                    icon,
-                    size: 22,
-                    color: highlighted ? const Color(0xFF080A14) : null,
+                  child: Center(
+                    child: IconTheme(
+                      data: IconThemeData(color: fgColor),
+                      child: iconWidget ?? Icon(icon, size: 22),
+                    ),
                   ),
                 ),
               ),

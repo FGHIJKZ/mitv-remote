@@ -15,6 +15,7 @@ import 'package:tv_remote_app/ui/remote_screen_v3.dart';
 
 class _UiFakeTransport implements TvTransportV3 {
   final List<int> sentKeys = [];
+  final List<(int, int)> sentKeyEvents = [];
   final List<String> openedUrls = [];
   final StreamController<TvSocketEventV3> events = StreamController.broadcast();
   bool tvOn = true;
@@ -85,7 +86,11 @@ class _UiFakeTransport implements TvTransportV3 {
     if (offset >= bytes.length) return;
     final root = readProtoFields(Uint8List.sublistView(bytes, offset));
     if (root.containsKey(10)) {
-      sentKeys.add(readProtoFields(root[10]!.single.bytes!)[1]!.single.asInt());
+      final inject = readProtoFields(root[10]!.single.bytes!);
+      final code = inject[1]!.single.asInt();
+      final dir = inject.containsKey(2) ? inject[2]!.single.asInt() : RemoteDirectionV2.short;
+      sentKeys.add(code);
+      sentKeyEvents.add((code, dir));
     }
   }
 
@@ -152,6 +157,7 @@ void main() {
 
     expect(find.text('ย้อนกลับ'), findsOneWidget);
     expect(find.text('หน้าหลัก'), findsOneWidget);
+    expect(find.text('สั่งด้วยเสียง'), findsOneWidget);
     expect(find.text('พิมพ์'), findsOneWidget);
     expect(find.text('เล่น/หยุด'), findsOneWidget);
 
@@ -192,12 +198,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const Key('btn_voice_v3')));
+    await tester.pump();
+    expect(transport.sentKeys, contains(RemoteKeyCodeV2.search));
+
     await tester.tap(find.byKey(const Key('btn_settings_v3')));
     await tester.pump(const Duration(seconds: 3));
 
     expect(
       transport.sentKeys,
       [
+        RemoteKeyCodeV2.search,
         RemoteKeyCodeV2.home,
         RemoteKeyCodeV2.dpadUp,
         RemoteKeyCodeV2.dpadRight,
@@ -211,7 +222,7 @@ void main() {
     final transport = _UiFakeTransport();
     final checker = _FakeUpdateChecker(
       nextUpdate: const AppUpdateInfo(
-        versionCode: 4,
+        versionCode: 5,
         versionName: '1.3.0',
         apkUrl: 'https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v4.apk',
         notes: 'New features',
@@ -257,5 +268,53 @@ void main() {
     await tester.tap(find.text('ตรวจสอบอัปเดต'));
     await tester.pumpAndSettle();
     expect(checker.checkCount, 2);
+  });
+
+  testWidgets('holding power sends startLong and endLong, play/pause uses play+pause icon, and app picker uses glass cards', (tester) async {
+    final transport = _UiFakeTransport();
+    final ctrl = RemoteControllerV3(
+      transport: transport,
+      updateChecker: _FakeUpdateChecker(),
+      reconnectBaseDelay: const Duration(seconds: 30),
+    );
+    addTearDown(() {
+      ctrl.dispose();
+      transport.dispose();
+    });
+    await ctrl.init();
+    await ctrl.connectRemote(const TvDevice(ip: '192.168.1.52', name: 'MiTV'));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppThemeV2.dark,
+        home: RemoteScreenV3(controller: ctrl),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Play/Pause shows both play and pause icons
+    final playPauseBtn = find.byKey(const Key('btn_play_pause_v3'));
+    expect(find.descendant(of: playPauseBtn, matching: find.byIcon(Icons.play_arrow_rounded)), findsOneWidget);
+    expect(find.descendant(of: playPauseBtn, matching: find.byIcon(Icons.pause_rounded)), findsOneWidget);
+
+    // Long press Power sends startLong then endLong
+    await tester.longPress(find.byKey(const Key('btn_power_v3')));
+    await tester.pump();
+    expect(
+      transport.sentKeyEvents,
+      containsAllInOrder([
+        (RemoteKeyCodeV2.power, RemoteDirectionV2.startLong),
+        (RemoteKeyCodeV2.power, RemoteDirectionV2.endLong),
+      ]),
+    );
+
+    // Long press first app card opens glassmorphic picker without ChoiceChips
+    await tester.ensureVisible(find.byKey(const Key('btn_shortcut_v3_0')));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.byKey(const Key('btn_shortcut_v3_0')));
+    await tester.pumpAndSettle();
+    expect(find.text('เลือกแอปสำหรับช่องที่ 1'), findsOneWidget);
+    expect(find.byType(ChoiceChip), findsNothing);
+    expect(find.text('NETFLIX'), findsOneWidget);
   });
 }
