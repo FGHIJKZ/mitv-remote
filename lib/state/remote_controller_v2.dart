@@ -680,6 +680,8 @@ class RemoteControllerV2 extends ChangeNotifier {
       case RemoteMessageKindV2.error:
         errorMessage = 'ทีวีแจ้งข้อผิดพลาดในการรับคำสั่ง';
         notifyListeners();
+      case RemoteMessageKindV2.voiceBegin:
+      case RemoteMessageKindV2.voiceEnd:
       case RemoteMessageKindV2.unknown:
         break;
     }

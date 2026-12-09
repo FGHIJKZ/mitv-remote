@@ -6,11 +6,12 @@ abstract final class RemoteFeatureV2 {
   static const int ping = 1 << 0;
   static const int key = 1 << 1;
   static const int ime = 1 << 2;
+  static const int voice = 1 << 3;
   static const int power = 1 << 5;
   static const int volume = 1 << 6;
   static const int appLink = 1 << 9;
 
-  static const int defaultClientMask = ping | key | ime | power | volume | appLink;
+  static const int defaultClientMask = ping | key | ime | voice | power | volume | appLink;
 }
 
 abstract final class RemoteDirectionV2 {
@@ -60,6 +61,8 @@ enum RemoteMessageKindV2 {
   imeKeyInject,
   imeShowRequest,
   imeBatchEdit,
+  voiceBegin,
+  voiceEnd,
   start,
   setVolumeLevel,
   unknown,
@@ -79,6 +82,8 @@ class DecodedRemoteMessageV2 {
     this.currentAppPackage,
     this.imeCounter,
     this.imeFieldCounter,
+    this.voiceSessionId,
+    this.voicePackageName,
   });
 
   final RemoteMessageKindV2 kind;
@@ -93,6 +98,8 @@ class DecodedRemoteMessageV2 {
   final String? currentAppPackage;
   final int? imeCounter;
   final int? imeFieldCounter;
+  final int? voiceSessionId;
+  final String? voicePackageName;
 }
 
 abstract final class RemoteCodecV2 {
@@ -156,6 +163,26 @@ abstract final class RemoteCodecV2 {
     return (ProtoWriter()..writeMessage(90, req)).toBytes();
   }
 
+  static Uint8List encodeVoiceBegin(int sessionId, {String? packageName}) {
+    final req = ProtoWriter()..writeVarint(1, sessionId);
+    if (packageName != null && packageName.isNotEmpty) {
+      req.writeString(2, packageName);
+    }
+    return (ProtoWriter()..writeMessage(30, req)).toBytes();
+  }
+
+  static Uint8List encodeVoicePayload(int sessionId, Uint8List samples) {
+    final req = ProtoWriter()
+      ..writeVarint(1, sessionId)
+      ..writeBytes(2, samples);
+    return (ProtoWriter()..writeMessage(31, req)).toBytes();
+  }
+
+  static Uint8List encodeVoiceEnd(int sessionId) {
+    final req = ProtoWriter()..writeVarint(1, sessionId);
+    return (ProtoWriter()..writeMessage(32, req)).toBytes();
+  }
+
   static DecodedRemoteMessageV2 decodeMessage(Uint8List raw) {
     final root = readProtoFields(raw);
 
@@ -211,6 +238,21 @@ abstract final class RemoteCodecV2 {
         kind: RemoteMessageKindV2.imeBatchEdit,
         imeCounter: batch[1]?.firstOrNull?.asInt(),
         imeFieldCounter: batch[2]?.firstOrNull?.asInt(),
+      );
+    }
+    if (root.containsKey(30)) {
+      final vb = readProtoFields(root[30]!.single.bytes ?? Uint8List(0));
+      return DecodedRemoteMessageV2(
+        kind: RemoteMessageKindV2.voiceBegin,
+        voiceSessionId: vb[1]?.firstOrNull?.asInt() ?? 0,
+        voicePackageName: vb[2]?.firstOrNull?.asString(),
+      );
+    }
+    if (root.containsKey(32)) {
+      final ve = readProtoFields(root[32]!.single.bytes ?? Uint8List(0));
+      return DecodedRemoteMessageV2(
+        kind: RemoteMessageKindV2.voiceEnd,
+        voiceSessionId: ve[1]?.firstOrNull?.asInt() ?? 0,
       );
     }
     if (root.containsKey(40)) {

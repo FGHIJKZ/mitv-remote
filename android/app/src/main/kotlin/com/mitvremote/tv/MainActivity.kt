@@ -8,11 +8,13 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var tlsSocketBridge: TlsSocketBridge? = null
+    private var voiceRecorderBridge: VoiceRecorderBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         tlsSocketBridge = TlsSocketBridge(this, messenger)
+        voiceRecorderBridge = VoiceRecorderBridge(this, messenger)
         DiscoveryManager(this, messenger)
         IrBlasterBridge(this, messenger)
 
@@ -39,7 +41,19 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        if (voiceRecorderBridge?.onRequestPermissionsResult(requestCode, grantResults) == true) {
+            return
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    }
+
     override fun onDestroy() {
+        voiceRecorderBridge?.stopRecording()
         tlsSocketBridge?.closeAll()
         super.onDestroy()
     }

@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.2.1",
-  "notes": "รีโมททีวี v1.2.1: เพิ่มปุ่มสั่งด้วยเสียง, กดค้างปุ่มเปิด-ปิดเพื่อแสดงตัวเลือก, ดีไซน์ปุ่มเล่น/หยุดและปุ่มแอปหลัก-สำรองแบบ Glassmorphism",
+  "versionCode": 5,
+  "versionName": "1.2.2",
+  "notes": "กดค้างปุ่มเพิ่ม-ลดเสียงได้ต่อเนื่อง, สั่งงานด้วยเสียงผ่านไมค์โทรศัพท์, และออกแบบการ์ดปุ่มแอปใหม่สไตล์กระจกเรืองแสง",
   "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v3.apk"
 }
