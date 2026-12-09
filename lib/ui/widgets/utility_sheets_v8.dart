@@ -4,15 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/app_shortcut_v2.dart';
 import '../../models/app_shortcut_v6.dart';
 import '../../protocol/remote_codec_v4.dart';
-import '../../services/update_checker_v7.dart';
-import '../../state/remote_controller_v7.dart';
+import '../../services/update_checker_v8.dart';
+import '../../state/remote_controller_v8.dart';
 import '../../theme/app_theme_v2.dart';
-import 'app_shortcuts_grid_v7.dart';
+import 'app_shortcuts_grid_v8.dart';
 
-class QuickToolsSheetV7 extends StatelessWidget {
-  const QuickToolsSheetV7({super.key, required this.controller});
+class QuickToolsSheetV8 extends StatelessWidget {
+  const QuickToolsSheetV8({super.key, required this.controller});
 
-  final RemoteControllerV7 controller;
+  final RemoteControllerV8 controller;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +38,7 @@ class QuickToolsSheetV7 extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'v${UpdateCheckerV7.currentVersionName}',
+                      'v${UpdateCheckerV8.currentVersionName}',
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(color: tokens.mutedText),
                     ),
                   ],
@@ -49,10 +49,10 @@ class QuickToolsSheetV7 extends StatelessWidget {
                     Expanded(
                       child: ChoiceChip(
                         label: const Text('โหมด Wi-Fi'),
-                        selected: controller.controlMode == ControlModeV7.wifi,
+                        selected: controller.controlMode == ControlModeV8.wifi,
                         onSelected: (_) {
                           HapticFeedback.selectionClick();
-                          controller.setControlMode(ControlModeV7.wifi);
+                          controller.setControlMode(ControlModeV8.wifi);
                         },
                       ),
                     ),
@@ -60,10 +60,10 @@ class QuickToolsSheetV7 extends StatelessWidget {
                     Expanded(
                       child: ChoiceChip(
                         label: const Text('โหมดอินฟราเรด (IR)'),
-                        selected: controller.controlMode == ControlModeV7.ir,
+                        selected: controller.controlMode == ControlModeV8.ir,
                         onSelected: (_) {
                           HapticFeedback.selectionClick();
-                          controller.setControlMode(ControlModeV7.ir);
+                          controller.setControlMode(ControlModeV8.ir);
                         },
                       ),
                     ),
@@ -139,20 +139,20 @@ class QuickToolsSheetV7 extends StatelessWidget {
                   childAspectRatio: 2.3,
                   children: digits.map((d) {
                     if (d == -1) {
-                      return _NumBtnV7(
+                      return _NumBtnV8(
                         label: 'ลบ',
                         color: tokens.controlFill,
                         onTap: () => controller.sendBackspace(),
                       );
                     }
                     if (d == -2) {
-                      return _NumBtnV7(
+                      return _NumBtnV8(
                         label: 'ตกลง',
                         color: tokens.cyanGlow.withValues(alpha: 0.25),
                         onTap: () => controller.sendKey(RemoteKeyCodeV4.dpadCenter),
                       );
                     }
-                    return _NumBtnV7(
+                    return _NumBtnV8(
                       label: '$d',
                       color: tokens.controlFill,
                       onTap: () => controller.sendKey(RemoteKeyCodeV4.digitKeyCode(d)!),
@@ -168,8 +168,8 @@ class QuickToolsSheetV7 extends StatelessWidget {
   }
 }
 
-class _NumBtnV7 extends StatelessWidget {
-  const _NumBtnV7({required this.label, required this.color, required this.onTap});
+class _NumBtnV8 extends StatelessWidget {
+  const _NumBtnV8({required this.label, required this.color, required this.onTap});
 
   final String label;
   final Color color;
@@ -197,8 +197,8 @@ class _NumBtnV7 extends StatelessWidget {
   }
 }
 
-class AppShortcutPickerSheetV7 extends StatefulWidget {
-  const AppShortcutPickerSheetV7({
+class AppShortcutPickerSheetV8 extends StatefulWidget {
+  const AppShortcutPickerSheetV8({
     super.key,
     required this.slotIndex,
     required this.current,
@@ -210,10 +210,10 @@ class AppShortcutPickerSheetV7 extends StatefulWidget {
   final ValueChanged<AppShortcutV2> onSelected;
 
   @override
-  State<AppShortcutPickerSheetV7> createState() => _AppShortcutPickerSheetV7State();
+  State<AppShortcutPickerSheetV8> createState() => _AppShortcutPickerSheetV8State();
 }
 
-class _AppShortcutPickerSheetV7State extends State<AppShortcutPickerSheetV7> {
+class _AppShortcutPickerSheetV8State extends State<AppShortcutPickerSheetV8> {
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _urlCtrl = TextEditingController();
 
@@ -255,8 +255,8 @@ class _AppShortcutPickerSheetV7State extends State<AppShortcutPickerSheetV7> {
               ),
               itemBuilder: (context, index) {
                 final preset = AppShortcutV6.presets[index];
-                return AppGlassCardV7(
-                  cardKey: Key('btn_backup_app_v7_$index'),
+                return AppGlassCardV8(
+                  cardKey: Key('btn_backup_app_v8_$index'),
                   app: preset,
                   isActive: preset.id == widget.current.id,
                   compact: true,

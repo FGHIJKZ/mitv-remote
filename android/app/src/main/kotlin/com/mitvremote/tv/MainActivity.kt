@@ -8,13 +8,15 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var tlsSocketBridge: TlsSocketBridge? = null
-    private var voiceRecorderBridge: VoiceRecorderBridge? = null
+    private var voiceSpeechBridge: VoiceSpeechBridge? = null
+    private var apkUpdaterBridge: ApkUpdaterBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         tlsSocketBridge = TlsSocketBridge(this, messenger)
-        voiceRecorderBridge = VoiceRecorderBridge(this, messenger)
+        voiceSpeechBridge = VoiceSpeechBridge(this, messenger)
+        apkUpdaterBridge = ApkUpdaterBridge(this, messenger)
         DiscoveryManager(this, messenger)
         IrBlasterBridge(this, messenger)
 
@@ -41,19 +43,16 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray,
-    ) {
-        if (voiceRecorderBridge?.onRequestPermissionsResult(requestCode, grantResults) == true) {
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (voiceSpeechBridge?.onActivityResult(requestCode, resultCode, data) == true) {
             return
         }
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onDestroy() {
-        voiceRecorderBridge?.stopRecording()
+        apkUpdaterBridge?.shutdown()
         tlsSocketBridge?.closeAll()
         super.onDestroy()
     }

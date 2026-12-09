@@ -1,6 +1,6 @@
 {
-  "versionCode": 8,
-  "versionName": "1.2.5",
-  "notes": "1) แก้หลุดการเชื่อมต่อบ่อย (แก้ Race Condition ซ็อกเก็ต, เปิด TCP KeepAlive, ขยาย Timeout 35 วิ, ต่อใหม่อัตโนมัติตอนกลับเข้าแอป)\n2) แก้สั่งงานด้วยเสียงส่งถึง MiTV-MOOQ1 จริง (KEYCODE_SEARCH START_LONG→END_LONG + ไมค์ MIC + ส่งก้อน 8–20 KB)\n3) วาดการ์ดปุ่มแอปทั้งหมดใหม่ด้วย Vector คมกริบ 100% จัดกึ่งกลางทุกใบ และคลีนไฟล์ขยะทั้งหมด",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v7.apk"
+  "versionCode": 9,
+  "versionName": "1.2.6",
+  "notes": "1) อัปเดตและติดตั้งแอปได้ในตัวทันทีพร้อมแถบโหลดเปอร์เซ็นต์ ไม่ต้องเด้งออกเบราว์เซอร์\n2) แก้สั่งงานด้วยเสียงใช้ Google Speech-to-Text บนมือถือ รองรับคำสั่งไทย-อังกฤษและค้นหาบนทีวีได้จริง\n3) ใช้โลโก้แท้ความละเอียดสูง (SmartTube, Play Store, YAMBY, YouTube, Netflix) และ SEEMOVIEthai ของเดิม",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v8.apk"
 }

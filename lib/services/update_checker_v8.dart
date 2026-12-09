@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-class AppUpdateInfoV7 {
-  const AppUpdateInfoV7({
+class AppUpdateInfoV8 {
+  const AppUpdateInfoV8({
     required this.versionCode,
     required this.versionName,
     required this.apkUrl,
@@ -15,18 +15,18 @@ class AppUpdateInfoV7 {
   final String notes;
 }
 
-class UpdateCheckerV7 {
-  UpdateCheckerV7({Future<String?> Function(String url)? fetcher})
+class UpdateCheckerV8 {
+  UpdateCheckerV8({Future<String?> Function(String url)? fetcher})
       : _fetcher = fetcher ?? _defaultHttpGet;
 
-  static const int currentVersionCode = 8;
-  static const String currentVersionName = '1.2.5';
+  static const int currentVersionCode = 9;
+  static const String currentVersionName = '1.2.6';
   static const String defaultManifestUrl =
       'https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/update.json';
 
   final Future<String?> Function(String url) _fetcher;
 
-  Future<AppUpdateInfoV7?> checkForUpdate({String url = defaultManifestUrl}) async {
+  Future<AppUpdateInfoV8?> checkForUpdate({String url = defaultManifestUrl}) async {
     try {
       final sep = url.contains('?') ? '&' : '?';
       final cacheBustedUrl = '$url${sep}t=${DateTime.now().millisecondsSinceEpoch}';
@@ -38,9 +38,9 @@ class UpdateCheckerV7 {
     }
   }
 
-  static AppUpdateInfoV7? parseIfNewer(
+  static AppUpdateInfoV8? parseIfNewer(
     String rawJson, {
-    int currentVersionCode = UpdateCheckerV7.currentVersionCode,
+    int currentVersionCode = UpdateCheckerV8.currentVersionCode,
   }) {
     try {
       final decoded = jsonDecode(rawJson);
@@ -53,7 +53,7 @@ class UpdateCheckerV7 {
         return null;
       }
       if (remoteCode <= currentVersionCode) return null;
-      return AppUpdateInfoV7(
+      return AppUpdateInfoV8(
         versionCode: remoteCode,
         versionName: remoteName,
         apkUrl: apkUrl,

@@ -2,19 +2,19 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../protocol/discovery_parser.dart';
-import '../../state/remote_controller_v7.dart';
+import '../../state/remote_controller_v8.dart';
 import '../../theme/app_theme_v2.dart';
 
-class DiscoveryPairingSheetV7 extends StatefulWidget {
-  const DiscoveryPairingSheetV7({super.key, required this.controller});
+class DiscoveryPairingSheetV8 extends StatefulWidget {
+  const DiscoveryPairingSheetV8({super.key, required this.controller});
 
-  final RemoteControllerV7 controller;
+  final RemoteControllerV8 controller;
 
   @override
-  State<DiscoveryPairingSheetV7> createState() => _DiscoveryPairingSheetV7State();
+  State<DiscoveryPairingSheetV8> createState() => _DiscoveryPairingSheetV8State();
 }
 
-class _DiscoveryPairingSheetV7State extends State<DiscoveryPairingSheetV7> {
+class _DiscoveryPairingSheetV8State extends State<DiscoveryPairingSheetV8> {
   final TextEditingController _ipCtrl = TextEditingController();
   final TextEditingController _pinCtrl = TextEditingController();
   bool _awaitingPin = false;

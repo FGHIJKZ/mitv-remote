@@ -1,13 +1,11 @@
-import 'dart:math' as math;
-
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/app_shortcut_v2.dart';
 import '../../theme/app_theme_v2.dart';
 
-class AppGlassCardV7 extends StatefulWidget {
-  const AppGlassCardV7({
+class AppGlassCardV8 extends StatefulWidget {
+  const AppGlassCardV8({
     super.key,
     this.cardKey,
     required this.app,
@@ -25,10 +23,10 @@ class AppGlassCardV7 extends StatefulWidget {
   final bool compact;
 
   @override
-  State<AppGlassCardV7> createState() => _AppGlassCardV7State();
+  State<AppGlassCardV8> createState() => _AppGlassCardV8State();
 }
 
-class _AppGlassCardV7State extends State<AppGlassCardV7> {
+class _AppGlassCardV8State extends State<AppGlassCardV8> {
   bool _pressed = false;
 
   static Color _matteTintFor(AppShortcutV2 app) => switch (app.id) {
@@ -52,6 +50,7 @@ class _AppGlassCardV7State extends State<AppGlassCardV7> {
     final tint = _matteTintFor(widget.app);
     final radius = widget.compact ? 16.0 : 20.0;
     final isActive = widget.isActive;
+    final isSeeMovie = widget.app.id == 'seemoviethai';
 
     return Semantics(
       button: true,
@@ -135,21 +134,33 @@ class _AppGlassCardV7State extends State<AppGlassCardV7> {
                         HapticFeedback.mediumImpact();
                         widget.onLongPress!();
                       },
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: widget.compact ? 8 : 12,
-                    vertical: widget.compact ? 6 : 8,
-                  ),
-                  child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: _VectorBrandLockupV7(
-                        app: widget.app,
-                        compact: widget.compact,
+                child: isSeeMovie
+                    ? Image.asset(
+                        'assets/icons/seemoviethai.webp',
+                        fit: BoxFit.cover,
+                        filterQuality: FilterQuality.high,
+                        errorBuilder: (_, _, _) => Center(
+                          child: _OfficialBrandLockupV8(
+                            app: widget.app,
+                            compact: widget.compact,
+                          ),
+                        ),
+                      )
+                    : Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: widget.compact ? 8 : 12,
+                          vertical: widget.compact ? 6 : 8,
+                        ),
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: _OfficialBrandLockupV8(
+                              app: widget.app,
+                              compact: widget.compact,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ),
               ),
             ),
           ),
@@ -159,91 +170,40 @@ class _AppGlassCardV7State extends State<AppGlassCardV7> {
   }
 }
 
-class _VectorBrandLockupV7 extends StatelessWidget {
-  const _VectorBrandLockupV7({required this.app, required this.compact});
+class _OfficialBrandLockupV8 extends StatelessWidget {
+  const _OfficialBrandLockupV8({required this.app, required this.compact});
 
   final AppShortcutV2 app;
   final bool compact;
 
+  Widget _logoAsset(String asset, double width, double height) {
+    return Image.asset(
+      asset,
+      width: width,
+      height: height,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (_, _, _) => Icon(Icons.tv_rounded, color: Colors.white, size: height * 0.8),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final s = compact ? 0.85 : 1.0;
+    final s = compact ? 0.86 : 1.0;
 
     switch (app.id) {
-      case 'seemoviethai':
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            CustomPaint(
-              size: Size(42 * s, 42 * s),
-              painter: const _SeeMovieEmblemPainter(),
-            ),
-            SizedBox(width: 8 * s),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                RichText(
-                  text: TextSpan(
-                    children: [
-                      TextSpan(
-                        text: 'SEEMOVIE',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 15.5 * s,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                      TextSpan(
-                        text: 'thai',
-                        style: TextStyle(
-                          color: const Color(0xFFF3C668),
-                          fontSize: 15.5 * s,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: 3 * s),
-                Container(
-                  width: 96 * s,
-                  height: 2.2 * s,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(2),
-                    gradient: const LinearGradient(
-                      colors: [
-                        Color(0x00EF4444),
-                        Color(0xFFFF3B30),
-                        Color(0xFFFFFFFF),
-                        Color(0xFFFF3B30),
-                        Color(0x00EF4444),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        );
-
       case 'smarttube':
         return Row(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            CustomPaint(
-              size: Size(42 * s, 34 * s),
-              painter: const _SmartTubeTvPainter(),
-            ),
-            SizedBox(width: 10 * s),
+            _logoAsset('assets/icons/logo_smarttube.png', 40 * s, 32 * s),
+            SizedBox(width: 9 * s),
             Text(
               'SmartTube',
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 17.5 * s,
+                fontSize: 17 * s,
                 fontWeight: FontWeight.w600,
                 letterSpacing: -0.2,
               ),
@@ -257,16 +217,13 @@ class _VectorBrandLockupV7 extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            CustomPaint(
-              size: Size(28 * s, 31 * s),
-              painter: const _PlayStoreTrianglePainter(),
-            ),
-            SizedBox(width: 10 * s),
+            _logoAsset('assets/icons/logo_playstore.png', 30 * s, 30 * s),
+            SizedBox(width: 9 * s),
             Text(
               'Play Store',
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 17.5 * s,
+                fontSize: 17 * s,
                 fontWeight: FontWeight.w600,
                 letterSpacing: -0.2,
               ),
@@ -279,16 +236,13 @@ class _VectorBrandLockupV7 extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            CustomPaint(
-              size: Size(36 * s, 34 * s),
-              painter: const _YambyEmblemPainter(),
-            ),
-            SizedBox(width: 10 * s),
+            _logoAsset('assets/icons/logo_yamby.png', 34 * s, 32 * s),
+            SizedBox(width: 9 * s),
             Text(
               'YAMBY',
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 18.5 * s,
+                fontSize: 18 * s,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.8,
               ),
@@ -301,41 +255,37 @@ class _VectorBrandLockupV7 extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(
-              width: 34 * s,
-              height: 24 * s,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFF0000),
-                borderRadius: BorderRadius.circular(6.5 * s),
-              ),
-              child: Icon(
-                Icons.play_arrow_rounded,
-                color: Colors.white,
-                size: 19 * s,
-              ),
-            ),
+            _logoAsset('assets/icons/logo_youtube.png', 34 * s, 26 * s),
             SizedBox(width: 7 * s),
             Text(
               'YouTube',
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 20 * s,
+                fontSize: 19 * s,
                 fontWeight: FontWeight.w800,
-                letterSpacing: -0.7,
+                letterSpacing: -0.6,
               ),
             ),
           ],
         );
 
       case 'netflix':
-        return Text(
-          'NETFLIX',
-          style: TextStyle(
-            color: const Color(0xFFE50914),
-            fontSize: 24 * s,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 2.0,
-          ),
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            _logoAsset('assets/icons/logo_netflix.png', 22 * s, 28 * s),
+            SizedBox(width: 7 * s),
+            Text(
+              'NETFLIX',
+              style: TextStyle(
+                color: const Color(0xFFE50914),
+                fontSize: 21 * s,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.8,
+              ),
+            ),
+          ],
         );
 
       case 'disney_hotstar':
@@ -344,7 +294,7 @@ class _VectorBrandLockupV7 extends StatelessWidget {
           children: [
             CustomPaint(
               size: Size(88 * s, 16 * s),
-              painter: const _DisneyArcPainterV7(),
+              painter: const _DisneyArcPainterV8(),
             ),
             Transform.translate(
               offset: Offset(0, -3 * s),
@@ -382,7 +332,7 @@ class _VectorBrandLockupV7 extends StatelessWidget {
           children: [
             CustomPaint(
               size: Size(24 * s, 24 * s),
-              painter: const _AisPlayTrianglePainter(),
+              painter: const _AisPlayTrianglePainterV8(),
             ),
             SizedBox(width: 7 * s),
             RichText(
@@ -521,13 +471,12 @@ class _VectorBrandLockupV7 extends StatelessWidget {
             SizedBox(height: 2 * s),
             CustomPaint(
               size: Size(68 * s, 10 * s),
-              painter: const _PrimeSmilePainterV7(),
+              painter: const _PrimeSmilePainterV8(),
             ),
           ],
         );
     }
 
-    // Custom user-added app shortcut
     final brandColor = Color(app.brandColorHex);
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -574,243 +523,8 @@ class _VectorBrandLockupV7 extends StatelessWidget {
   }
 }
 
-class _SeeMovieEmblemPainter extends CustomPainter {
-  const _SeeMovieEmblemPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = Offset(size.width / 2, size.height / 2);
-    final r = size.width * 0.44;
-
-    // Outer metallic gold shutter ring
-    final ringPaint = Paint()
-      ..shader = const SweepGradient(
-        colors: [
-          Color(0xFFFDE68A),
-          Color(0xFFD99B38),
-          Color(0xFF925E18),
-          Color(0xFFFCD34D),
-          Color(0xFFB47824),
-          Color(0xFFFDE68A),
-        ],
-      ).createShader(Rect.fromCircle(center: c, radius: r))
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size.width * 0.13;
-    canvas.drawCircle(c, r * 0.84, ringPaint);
-
-    // Subtle thin orbital accent ring
-    final orbitPaint = Paint()
-      ..color = const Color(0xFFFDE68A).withValues(alpha: 0.7)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-    canvas.save();
-    canvas.translate(c.dx, c.dy);
-    canvas.rotate(-0.45);
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset.zero, width: size.width * 0.96, height: size.height * 0.62),
-      orbitPaint,
-    );
-    canvas.restore();
-
-    // Inner dark backing circle
-    canvas.drawCircle(c, r * 0.72, Paint()..color = const Color(0xFF1A0D0D));
-
-    // Glossy 3D red play triangle
-    final tri = Path()
-      ..moveTo(c.dx - r * 0.28, c.dy - r * 0.44)
-      ..lineTo(c.dx + r * 0.50, c.dy)
-      ..lineTo(c.dx - r * 0.28, c.dy + r * 0.44)
-      ..close();
-    final redPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFFF3B30), Color(0xFFB91C1C), Color(0xFF7F1D1D)],
-      ).createShader(Rect.fromCircle(center: c, radius: r));
-    canvas.drawPath(tri, redPaint);
-
-    // Specular triangle edge highlight
-    canvas.drawPath(
-      tri,
-      Paint()
-        ..color = const Color(0xFFFFA8A8).withValues(alpha: 0.55)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.1,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _SmartTubeTvPainter extends CustomPainter {
-  const _SmartTubeTvPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final red = Paint()..color = const Color(0xFFFF1E1E);
-    // TV screen body
-    final tvRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(0, 0, size.width, size.height * 0.78),
-      Radius.circular(size.height * 0.18),
-    );
-    canvas.drawRRect(tvRect, red);
-
-    // TV stand bar
-    final standRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(size.width * 0.18, size.height * 0.87, size.width * 0.64, size.height * 0.13),
-      Radius.circular(size.height * 0.065),
-    );
-    canvas.drawRRect(standRect, red);
-
-    // Bold white 'S' centered inside TV
-    final tp = TextPainter(
-      text: TextSpan(
-        text: 'S',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: size.height * 0.58,
-          fontWeight: FontWeight.w800,
-          height: 1.0,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    tp.paint(
-      canvas,
-      Offset(
-        (size.width - tp.width) / 2,
-        (size.height * 0.78 - tp.height) / 2,
-      ),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _PlayStoreTrianglePainter extends CustomPainter {
-  const _PlayStoreTrianglePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final topLeft = Offset(w * 0.04, h * 0.04);
-    final botLeft = Offset(w * 0.04, h * 0.96);
-    final tip = Offset(w * 0.96, h * 0.50);
-    final mid = Offset(w * 0.56, h * 0.50);
-    final upperMid = Offset(w * 0.72, h * 0.36);
-    final lowerMid = Offset(w * 0.72, h * 0.64);
-
-    canvas.save();
-    final clip = Path()
-      ..moveTo(topLeft.dx, topLeft.dy)
-      ..lineTo(tip.dx, tip.dy)
-      ..lineTo(botLeft.dx, botLeft.dy)
-      ..close();
-    canvas.clipPath(clip);
-
-    // Cyan-blue left facet
-    canvas.drawPath(
-      Path()
-        ..moveTo(topLeft.dx, topLeft.dy)
-        ..lineTo(mid.dx, mid.dy)
-        ..lineTo(botLeft.dx, botLeft.dy)
-        ..close(),
-      Paint()..color = const Color(0xFF00C6FF),
-    );
-    // Green top facet
-    canvas.drawPath(
-      Path()
-        ..moveTo(topLeft.dx, topLeft.dy)
-        ..lineTo(upperMid.dx, upperMid.dy)
-        ..lineTo(mid.dx, mid.dy)
-        ..close(),
-      Paint()..color = const Color(0xFF00E676),
-    );
-    // Red bottom facet
-    canvas.drawPath(
-      Path()
-        ..moveTo(botLeft.dx, botLeft.dy)
-        ..lineTo(mid.dx, mid.dy)
-        ..lineTo(lowerMid.dx, lowerMid.dy)
-        ..close(),
-      Paint()..color = const Color(0xFFFF3A44),
-    );
-    // Yellow right tip facet
-    canvas.drawPath(
-      Path()
-        ..moveTo(upperMid.dx, upperMid.dy)
-        ..lineTo(tip.dx, tip.dy)
-        ..lineTo(lowerMid.dx, lowerMid.dy)
-        ..lineTo(mid.dx, mid.dy)
-        ..close(),
-      Paint()..color = const Color(0xFFFFD000),
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _YambyEmblemPainter extends CustomPainter {
-  const _YambyEmblemPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    // Back gradient rounded play shape (orange -> magenta -> purple)
-    final back = Path()
-      ..moveTo(w * 0.20, h * 0.06)
-      ..lineTo(w * 0.96, h * 0.50)
-      ..lineTo(w * 0.20, h * 0.94)
-      ..quadraticBezierTo(w * 0.08, h * 0.96, w * 0.08, h * 0.82)
-      ..lineTo(w * 0.08, h * 0.18)
-      ..quadraticBezierTo(w * 0.08, h * 0.04, w * 0.20, h * 0.06)
-      ..close();
-    canvas.drawPath(
-      back,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFFFFB020),
-            Color(0xFFEC4899),
-            Color(0xFF9333EA),
-          ],
-        ).createShader(Rect.fromLTWH(0, 0, w, h)),
-    );
-
-    // Front overlapping pink play triangle
-    final front = Path()
-      ..moveTo(w * 0.10, h * 0.16)
-      ..lineTo(w * 0.68, h * 0.50)
-      ..lineTo(w * 0.10, h * 0.84)
-      ..quadraticBezierTo(0, h * 0.86, 0, h * 0.74)
-      ..lineTo(0, h * 0.26)
-      ..quadraticBezierTo(0, h * 0.14, w * 0.10, h * 0.16)
-      ..close();
-    canvas.drawPath(front, Paint()..color = const Color(0xFFFF66CC));
-
-    // Signature yellow dot near tip
-    canvas.drawCircle(
-      Offset(w * 0.80, h * 0.50),
-      math.max(2.0, w * 0.065),
-      Paint()..color = const Color(0xFFFACC15),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _AisPlayTrianglePainter extends CustomPainter {
-  const _AisPlayTrianglePainter();
+class _AisPlayTrianglePainterV8 extends CustomPainter {
+  const _AisPlayTrianglePainterV8();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -835,8 +549,8 @@ class _AisPlayTrianglePainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class _DisneyArcPainterV7 extends CustomPainter {
-  const _DisneyArcPainterV7();
+class _DisneyArcPainterV8 extends CustomPainter {
+  const _DisneyArcPainterV8();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -863,8 +577,8 @@ class _DisneyArcPainterV7 extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class _PrimeSmilePainterV7 extends CustomPainter {
-  const _PrimeSmilePainterV7();
+class _PrimeSmilePainterV8 extends CustomPainter {
+  const _PrimeSmilePainterV8();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -889,8 +603,8 @@ class _PrimeSmilePainterV7 extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class AppShortcutsGridV7 extends StatelessWidget {
-  const AppShortcutsGridV7({
+class AppShortcutsGridV8 extends StatelessWidget {
+  const AppShortcutsGridV8({
     super.key,
     required this.shortcuts,
     required this.activePackage,
@@ -943,8 +657,8 @@ class AppShortcutsGridV7 extends StatelessWidget {
           itemBuilder: (context, index) {
             final app = shortcuts[index];
             final isActive = activePackage != null && activePackage == app.packageName;
-            return AppGlassCardV7(
-              cardKey: Key('btn_shortcut_v7_$index'),
+            return AppGlassCardV8(
+              cardKey: Key('btn_shortcut_v8_$index'),
               app: app,
               isActive: isActive,
               onTap: () => onLaunch(app),
