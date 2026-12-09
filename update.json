@@ -1,6 +1,6 @@
 {
-  "versionCode": 11,
-  "versionName": "1.3.0",
-  "notes": "1) ใช้ปุ่มเพิ่ม-ลดเสียงข้างเครื่อง Poco F5 คุมเสียงทีวีได้ทันที (เปิด-ปิดได้ในเครื่องมือเพิ่มเติม)\n2) เพิ่มโหมดทัชแพดปัดนิ้วสลับกับ D-Pad ได้ (ปัดเลื่อน, แตะตกลง, กดค้างย้อนกลับ)\n3) เพิ่มปุ่มกรอหนัง ⏪ / ⏩ ขนาบซ้าย-ขวา (กดค้างต่อเนื่องได้)\n4) เพิ่ม Wake-on-LAN (ปลุกทีวีผ่าน Wi-Fi โดยไม่ต้องเล็ง IR)",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v10.apk"
+  "versionCode": 12,
+  "versionName": "1.4.0",
+  "notes": "1) เพิ่ม Quick Settings Tile ปุ่มลัด 'รีโมททีวี' บนแถบ Control Center ของ Poco F5\n2) เพิ่ม Sleep Timer ตั้งเวลาปิดทีวีได้อิสระ (ชั่วโมง+นาที หรือปุ่มลัด 15/30/60 นาที) พร้อมนับถอยหลังและยกเลิกได้\n3) เพิ่มปุ่ม 'วางและส่งจากคลิปบอร์ด' ในหน้าแป้นพิมพ์\n4) ลบ Wake-on-LAN ที่ทีวีไม่รองรับออกให้แอปคลีนขึ้น",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v11.apk"
 }

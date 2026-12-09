@@ -2,23 +2,21 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../protocol/discovery_parser.dart';
-import '../../state/remote_controller_v10.dart';
+import '../../state/remote_controller_v11.dart';
 import '../../theme/app_theme_v2.dart';
 
-class DiscoveryPairingSheetV10 extends StatefulWidget {
-  const DiscoveryPairingSheetV10({super.key, required this.controller});
+class DiscoveryPairingSheetV11 extends StatefulWidget {
+  const DiscoveryPairingSheetV11({super.key, required this.controller});
 
-  final RemoteControllerV10 controller;
+  final RemoteControllerV11 controller;
 
   @override
-  State<DiscoveryPairingSheetV10> createState() => _DiscoveryPairingSheetV10State();
+  State<DiscoveryPairingSheetV11> createState() => _DiscoveryPairingSheetV11State();
 }
 
-class _DiscoveryPairingSheetV10State extends State<DiscoveryPairingSheetV10> {
+class _DiscoveryPairingSheetV11State extends State<DiscoveryPairingSheetV11> {
   final TextEditingController _ipCtrl = TextEditingController();
   final TextEditingController _pinCtrl = TextEditingController();
-  late final TextEditingController _macCtrl =
-      TextEditingController(text: widget.controller.savedMacAddress);
   bool _awaitingPin = false;
 
   @override
@@ -33,7 +31,6 @@ class _DiscoveryPairingSheetV10State extends State<DiscoveryPairingSheetV10> {
   void dispose() {
     _ipCtrl.dispose();
     _pinCtrl.dispose();
-    _macCtrl.dispose();
     super.dispose();
   }
 
@@ -240,47 +237,6 @@ class _DiscoveryPairingSheetV10State extends State<DiscoveryPairingSheetV10> {
                           _connectOrPair(TvDevice(ip: ip, name: ip));
                         },
                         child: const Text('เริ่มจับคู่'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const Divider(height: 1),
-                  const SizedBox(height: 12),
-                  Text(
-                    'ปลุกทีวีผ่าน Wi-Fi (Wake-on-LAN)',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          key: const Key('input_wol_mac_v10'),
-                          controller: _macCtrl,
-                          decoration: const InputDecoration(
-                            labelText: 'MAC Address ทีวี',
-                            hintText: '10:2D:41:73:29:E5',
-                            border: OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      OutlinedButton(
-                        key: const Key('btn_save_wol_v10'),
-                        onPressed: () async {
-                          await ctrl.saveMacAddress(_macCtrl.text);
-                        },
-                        child: const Text('บันทึก'),
-                      ),
-                      const SizedBox(width: 6),
-                      FilledButton.tonal(
-                        key: const Key('btn_wake_wol_v10'),
-                        onPressed: () async {
-                          await ctrl.saveMacAddress(_macCtrl.text);
-                          await ctrl.wakeTvViaWol();
-                        },
-                        child: const Text('ปลุก'),
                       ),
                     ],
                   ),

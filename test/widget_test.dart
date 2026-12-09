@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tv_remote_app/main.dart';
 
 void main() {
-  testWidgets('MiTvRemoteAppV10 smoke test renders Thai UI', (WidgetTester tester) async {
+  testWidgets('MiTvRemoteAppV11 smoke test renders Thai UI', (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
     const irChannel = MethodChannel('tv_remote/ir');
     const discoveryChannel = MethodChannel('tv_remote/discovery');
@@ -20,7 +20,7 @@ void main() {
           .setMockMethodCallHandler(discoveryChannel, null);
     });
 
-    await tester.pumpWidget(const MiTvRemoteAppV10());
+    await tester.pumpWidget(const MiTvRemoteAppV11());
     await tester.pumpAndSettle();
 
     expect(find.text('รีโมททีวี'), findsOneWidget);

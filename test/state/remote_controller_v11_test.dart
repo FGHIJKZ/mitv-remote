@@ -7,19 +7,17 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v10.dart';
-import 'package:tv_remote_app/state/remote_controller_v10.dart';
+import 'package:tv_remote_app/services/update_checker_v11.dart';
+import 'package:tv_remote_app/state/remote_controller_v11.dart';
 
-class _MockTransportV10 implements TvTransportV10 {
+class _MockTransportV11 implements TvTransportV11 {
   final List<int> sentKeys = [];
-  final List<String> sentWolMacs = [];
-  final List<bool> interceptChanges = [];
-  final StreamController<TvSocketEventV10> events = StreamController.broadcast();
+  final StreamController<TvSocketEventV11> events = StreamController.broadcast();
   final StreamController<double> progressCtrl = StreamController.broadcast();
   final StreamController<String> hwKeysCtrl = StreamController.broadcast();
 
   @override
-  Stream<TvSocketEventV10> get socketEvents => events.stream;
+  Stream<TvSocketEventV11> get socketEvents => events.stream;
 
   @override
   Stream<double> get updateDownloadProgressStream => progressCtrl.stream;
@@ -28,13 +26,7 @@ class _MockTransportV10 implements TvTransportV10 {
   Stream<String> get hardwareKeyEvents => hwKeysCtrl.stream;
 
   @override
-  Future<void> setInterceptVolumeKeys(bool enabled) async => interceptChanges.add(enabled);
-
-  @override
-  Future<bool> sendWakeOnLan(String mac, {String? tvIp}) async {
-    sentWolMacs.add(mac);
-    return true;
-  }
+  Future<void> setInterceptVolumeKeys(bool enabled) async {}
 
   @override
   Future<String> downloadAndInstallApk(String url) async => 'INSTALLING';
@@ -59,7 +51,7 @@ class _MockTransportV10 implements TvTransportV10 {
     if (channelId == 'remote') {
       scheduleMicrotask(() {
         events.add(
-          TvSocketEventV10(
+          TvSocketEventV11(
             channelId: 'remote',
             type: 'data',
             bytes: frameMessage(
@@ -89,7 +81,7 @@ class _MockTransportV10 implements TvTransportV10 {
   Future<void> closeSocket(String channelId) async {}
 
   @override
-  Future<TlsCertParamsV10> getCertParams(String channelId) async => TlsCertParamsV10(
+  Future<TlsCertParamsV11> getCertParams(String channelId) async => TlsCertParamsV11(
         clientModulus: Uint8List.fromList([1]),
         clientExponent: Uint8List.fromList([1]),
         serverModulus: Uint8List.fromList([1]),
@@ -108,38 +100,26 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  test('hardware volume keys control TV volume and respect toggle, and Power triggers WoL when offline', () async {
-    final transport = _MockTransportV10();
-    final ctrl = RemoteControllerV10(
+  test('Sleep Timer counts down custom duration, fires Power at 0, and supports cancel', () async {
+    final transport = _MockTransportV11();
+    final ctrl = RemoteControllerV11(
       transport: transport,
-      updateChecker: UpdateCheckerV10(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV11(fetcher: (_) async => null),
     );
     await ctrl.init();
     const tv = TvDevice(ip: '192.168.1.52', name: 'MiTV');
     ctrl.pairedIps.add(tv.ip);
     await ctrl.connectRemote(tv);
 
-    // Hardware volume up/down events
-    transport.hwKeysCtrl.add('volumeUp');
-    transport.hwKeysCtrl.add('volumeDown');
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-    expect(transport.sentKeys, containsAllInOrder([RemoteKeyCodeV4.volumeUp, RemoteKeyCodeV4.volumeDown]));
+    ctrl.startSleepTimer(const Duration(hours: 1, minutes: 20));
+    expect(ctrl.sleepTimerFormatted, '01:20:00');
+    ctrl.cancelSleepTimer();
+    expect(ctrl.sleepTimerRemaining, isNull);
 
-    // Disable hardware volume keys -> ignores subsequent hardware events
-    transport.sentKeys.clear();
-    await ctrl.setHardwareVolumeEnabled(false);
-    expect(transport.interceptChanges.last, isFalse);
-    transport.hwKeysCtrl.add('volumeUp');
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-    expect(transport.sentKeys, isEmpty);
-
-    // Wake-on-LAN sends magic packet when TV is off and Power is pressed
-    await ctrl.saveMacAddress('10-2d-41-73-29-e5');
-    expect(ctrl.savedMacAddress, '10:2D:41:73:29:E5');
-    ctrl.isTvOn = false;
-    await ctrl.sendKey(RemoteKeyCodeV4.power, irFallback: IrAction.power);
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-    expect(transport.sentWolMacs, contains('10:2D:41:73:29:E5'));
+    ctrl.startSleepTimer(const Duration(seconds: 1));
+    await Future<void>.delayed(const Duration(milliseconds: 1150));
+    expect(ctrl.sleepTimerRemaining, isNull);
+    expect(transport.sentKeys, contains(RemoteKeyCodeV4.power));
 
     ctrl.dispose();
     transport.dispose();

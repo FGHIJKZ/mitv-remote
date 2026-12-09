@@ -36,6 +36,14 @@ class _KeyboardInputSheetV2State extends State<KeyboardInputSheetV2> {
     _ctrl.clear();
   }
 
+  Future<void> _pasteAndSend() async {
+    HapticFeedback.mediumImpact();
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text?.trim() ?? '';
+    if (text.isEmpty) return;
+    await widget.onSendText(text);
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
@@ -87,28 +95,43 @@ class _KeyboardInputSheetV2State extends State<KeyboardInputSheetV2> {
           Row(
             children: [
               Expanded(
-                flex: 2,
+                flex: 3,
                 child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
                   onPressed: _send,
-                  icon: const Icon(Icons.send_rounded),
-                  label: const Text('ส่งไปทีวี'),
+                  icon: const Icon(Icons.send_rounded, size: 18),
+                  label: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('ส่งไปทีวี'),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
+                flex: 2,
                 child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
                   onPressed: () {
                     HapticFeedback.lightImpact();
                     widget.onBackspace();
                   },
                   icon: const Icon(Icons.backspace_outlined, size: 18),
-                  label: const Text('ลบ'),
+                  label: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('ลบ'),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
+                flex: 2,
                 child: FilledButton.tonalIcon(
                   style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                     backgroundColor: tokens.purpleGlow.withValues(alpha: 0.24),
                   ),
                   onPressed: () {
@@ -116,10 +139,20 @@ class _KeyboardInputSheetV2State extends State<KeyboardInputSheetV2> {
                     widget.onEnter();
                   },
                   icon: const Icon(Icons.keyboard_return_rounded, size: 18),
-                  label: const Text('Enter'),
+                  label: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('Enter'),
+                  ),
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            key: const Key('btn_paste_and_send_v11'),
+            onPressed: _pasteAndSend,
+            icon: const Icon(Icons.content_paste_go_rounded, size: 18),
+            label: const Text('วางและส่งจากคลิปบอร์ด'),
           ),
         ],
       ),
