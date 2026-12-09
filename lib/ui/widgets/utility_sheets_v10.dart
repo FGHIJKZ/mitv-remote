@@ -4,14 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/app_shortcut_v2.dart';
 import '../../protocol/ir_patterns.dart';
 import '../../protocol/remote_codec_v4.dart';
-import '../../services/update_checker_v9.dart';
-import '../../state/remote_controller_v9.dart';
+import '../../services/update_checker_v10.dart';
+import '../../state/remote_controller_v10.dart';
 import '../../theme/app_theme_v2.dart';
 
-class QuickToolsSheetV9 extends StatelessWidget {
-  const QuickToolsSheetV9({super.key, required this.controller});
+class QuickToolsSheetV10 extends StatelessWidget {
+  const QuickToolsSheetV10({super.key, required this.controller});
 
-  final RemoteControllerV9 controller;
+  final RemoteControllerV10 controller;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +36,7 @@ class QuickToolsSheetV9 extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     Text(
-                      'v${UpdateCheckerV9.currentVersionName}',
+                      'v${UpdateCheckerV10.currentVersionName}',
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(color: tokens.mutedText),
                     ),
                   ],
@@ -47,10 +47,10 @@ class QuickToolsSheetV9 extends StatelessWidget {
                     Expanded(
                       child: ChoiceChip(
                         label: const Center(child: Text('โหมด Wi-Fi')),
-                        selected: controller.controlMode == ControlModeV9.wifi,
+                        selected: controller.controlMode == ControlModeV10.wifi,
                         onSelected: (_) {
                           HapticFeedback.selectionClick();
-                          controller.setControlMode(ControlModeV9.wifi);
+                          controller.setControlMode(ControlModeV10.wifi);
                         },
                       ),
                     ),
@@ -58,11 +58,11 @@ class QuickToolsSheetV9 extends StatelessWidget {
                     Expanded(
                       child: ChoiceChip(
                         label: const Center(child: Text('โหมดอินฟราเรด (IR)')),
-                        selected: controller.controlMode == ControlModeV9.ir,
+                        selected: controller.controlMode == ControlModeV10.ir,
                         onSelected: controller.hasIr
                             ? (_) {
                                 HapticFeedback.selectionClick();
-                                controller.setControlMode(ControlModeV9.ir);
+                                controller.setControlMode(ControlModeV10.ir);
                               }
                             : null,
                       ),
@@ -108,29 +108,44 @@ class QuickToolsSheetV9 extends StatelessWidget {
                   itemBuilder: (context, index) {
                     final d = digits[index];
                     if (d == -1) {
-                      return _NumBtnV9(
+                      return _NumBtnV10(
                         label: 'ย้อนกลับ',
                         color: tokens.controlFill,
                         onTap: () => controller.sendKey(RemoteKeyCodeV4.back, irFallback: IrAction.back),
                       );
                     }
                     if (d == -2) {
-                      return _NumBtnV9(
+                      return _NumBtnV10(
                         label: 'ลบ',
                         color: tokens.controlFill,
                         onTap: controller.sendBackspace,
                       );
                     }
-                    return _NumBtnV9(
+                    return _NumBtnV10(
                       label: '$d',
                       color: tokens.glassFill,
                       onTap: () => controller.sendKey(RemoteKeyCodeV4.digitKeyCode(d)!),
                     );
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  key: const Key('switch_hw_vol_v10'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('ใช้ปุ่มข้างเครื่องคุมเสียงทีวี'),
+                  subtitle: Text(
+                    'กดปุ่มเพิ่ม-ลดเสียงข้างมือถือเพื่อปรับเสียงทีวีทันที',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: tokens.mutedText),
+                  ),
+                  value: controller.hardwareVolumeEnabled,
+                  onChanged: (v) {
+                    HapticFeedback.selectionClick();
+                    controller.setHardwareVolumeEnabled(v);
+                  },
+                ),
+                const SizedBox(height: 8),
                 OutlinedButton.icon(
-                  key: const Key('btn_check_update_v9'),
+                  key: const Key('btn_check_update_v10'),
                   onPressed: controller.isCheckingUpdate
                       ? null
                       : () async {
@@ -152,8 +167,8 @@ class QuickToolsSheetV9 extends StatelessWidget {
   }
 }
 
-class _NumBtnV9 extends StatelessWidget {
-  const _NumBtnV9({required this.label, required this.color, required this.onTap});
+class _NumBtnV10 extends StatelessWidget {
+  const _NumBtnV10({required this.label, required this.color, required this.onTap});
 
   final String label;
   final Color color;
@@ -181,8 +196,8 @@ class _NumBtnV9 extends StatelessWidget {
   }
 }
 
-class AppShortcutPickerSheetV9 extends StatefulWidget {
-  const AppShortcutPickerSheetV9({
+class AppShortcutPickerSheetV10 extends StatefulWidget {
+  const AppShortcutPickerSheetV10({
     super.key,
     required this.slotIndex,
     required this.current,
@@ -194,10 +209,10 @@ class AppShortcutPickerSheetV9 extends StatefulWidget {
   final ValueChanged<AppShortcutV2> onSelected;
 
   @override
-  State<AppShortcutPickerSheetV9> createState() => _AppShortcutPickerSheetV9State();
+  State<AppShortcutPickerSheetV10> createState() => _AppShortcutPickerSheetV10State();
 }
 
-class _AppShortcutPickerSheetV9State extends State<AppShortcutPickerSheetV9> {
+class _AppShortcutPickerSheetV10State extends State<AppShortcutPickerSheetV10> {
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _urlCtrl = TextEditingController();
 

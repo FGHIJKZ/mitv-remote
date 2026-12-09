@@ -1,20 +1,20 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../services/update_checker_v9.dart';
-import '../../state/remote_controller_v9.dart';
+import '../../services/update_checker_v10.dart';
+import '../../state/remote_controller_v10.dart';
 import '../../theme/app_theme_v2.dart';
 
-class UpdateDialogV9 extends StatelessWidget {
-  const UpdateDialogV9({
+class UpdateDialogV10 extends StatelessWidget {
+  const UpdateDialogV10({
     super.key,
     required this.controller,
     required this.update,
     required this.onLater,
   });
 
-  final RemoteControllerV9 controller;
-  final AppUpdateInfoV9 update;
+  final RemoteControllerV10 controller;
+  final AppUpdateInfoV10 update;
   final VoidCallback onLater;
 
   @override
@@ -30,7 +30,7 @@ class UpdateDialogV9 extends StatelessWidget {
         final err = controller.updateDownloadError;
 
         return Dialog(
-          key: const Key('dialog_update_v9'),
+          key: const Key('dialog_update_v10'),
           backgroundColor: Colors.transparent,
           insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
           child: ConstrainedBox(
@@ -117,7 +117,7 @@ class UpdateDialogV9 extends StatelessWidget {
                                             borderRadius: BorderRadius.circular(8),
                                           ),
                                           child: Text(
-                                            'v${UpdateCheckerV9.currentVersionName} → v${update.versionName}',
+                                            'v${UpdateCheckerV10.currentVersionName} → v${update.versionName}',
                                             style: const TextStyle(
                                               color: Color(0xFFD6D8E8),
                                               fontSize: 12,
@@ -204,7 +204,7 @@ class UpdateDialogV9 extends StatelessWidget {
                             ClipRRect(
                               borderRadius: BorderRadius.circular(6),
                               child: LinearProgressIndicator(
-                                key: const Key('progress_update_v9'),
+                                key: const Key('progress_update_v10'),
                                 value: progress > 0 ? progress : null,
                                 minHeight: 7,
                                 backgroundColor: const Color(0xFF2B283A),
@@ -223,7 +223,7 @@ class UpdateDialogV9 extends StatelessWidget {
                           SizedBox(
                             height: 48,
                             child: FilledButton.icon(
-                              key: const Key('btn_update_download_v9'),
+                              key: const Key('btn_update_download_v10'),
                               style: FilledButton.styleFrom(
                                 backgroundColor: const Color(0xFFF3F4F6),
                                 foregroundColor: const Color(0xFF11131A),
@@ -255,7 +255,7 @@ class UpdateDialogV9 extends StatelessWidget {
                           SizedBox(
                             height: 48,
                             child: OutlinedButton(
-                              key: const Key('btn_update_later_v9'),
+                              key: const Key('btn_update_later_v10'),
                               style: OutlinedButton.styleFrom(
                                 backgroundColor: const Color(0xFF2B2938),
                                 foregroundColor: Colors.white,

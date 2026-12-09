@@ -8,21 +8,31 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v9.dart';
-import 'package:tv_remote_app/state/remote_controller_v9.dart';
+import 'package:tv_remote_app/services/update_checker_v10.dart';
+import 'package:tv_remote_app/state/remote_controller_v10.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
-import 'package:tv_remote_app/ui/remote_screen_v9.dart';
+import 'package:tv_remote_app/ui/remote_screen_v10.dart';
 
-class _UiFakeTransportV9 implements TvTransportV9 {
-  final List<(int, int)> sentKeyEvents = [];
-  final StreamController<TvSocketEventV9> events = StreamController.broadcast();
+class _UiFakeTransportV10 implements TvTransportV10 {
+  final List<int> sentKeys = [];
+  final StreamController<TvSocketEventV10> events = StreamController.broadcast();
   final StreamController<double> progress = StreamController.broadcast();
+  final StreamController<String> hwKeys = StreamController.broadcast();
 
   @override
-  Stream<TvSocketEventV9> get socketEvents => events.stream;
+  Stream<TvSocketEventV10> get socketEvents => events.stream;
 
   @override
   Stream<double> get updateDownloadProgressStream => progress.stream;
+
+  @override
+  Stream<String> get hardwareKeyEvents => hwKeys.stream;
+
+  @override
+  Future<void> setInterceptVolumeKeys(bool enabled) async {}
+
+  @override
+  Future<bool> sendWakeOnLan(String mac, {String? tvIp}) async => true;
 
   @override
   Future<String> downloadAndInstallApk(String url) async => 'INSTALLING';
@@ -47,7 +57,7 @@ class _UiFakeTransportV9 implements TvTransportV9 {
     if (channelId == 'remote') {
       scheduleMicrotask(() {
         events.add(
-          TvSocketEventV9(
+          TvSocketEventV10(
             channelId: 'remote',
             type: 'data',
             bytes: frameMessage(
@@ -72,15 +82,12 @@ class _UiFakeTransportV9 implements TvTransportV9 {
     if (offset >= bytes.length) return;
     final root = readProtoFields(Uint8List.sublistView(bytes, offset));
     if (root.containsKey(10)) {
-      final inject = readProtoFields(root[10]!.single.bytes!);
-      final code = inject[1]!.single.asInt();
-      final dir = inject.containsKey(2) ? inject[2]!.single.asInt() : RemoteDirectionV4.short;
-      sentKeyEvents.add((code, dir));
+      sentKeys.add(readProtoFields(root[10]!.single.bytes!)[1]!.single.asInt());
     }
   }
 
   @override
-  Future<TlsCertParamsV9> getCertParams(String channelId) async => TlsCertParamsV9(
+  Future<TlsCertParamsV10> getCertParams(String channelId) async => TlsCertParamsV10(
         clientModulus: Uint8List.fromList([1]),
         clientExponent: Uint8List.fromList([1]),
         serverModulus: Uint8List.fromList([1]),
@@ -90,6 +97,7 @@ class _UiFakeTransportV9 implements TvTransportV9 {
   void dispose() {
     events.close();
     progress.close();
+    hwKeys.close();
   }
 }
 
@@ -98,18 +106,18 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('One-Handed layout places D-Pad & 5-button dock in bottom thumb zone, D-Pad hold sends endLong on release, and picker has zero backup cards', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
+  testWidgets('supports D-Pad/Touchpad toggle, Touchpad swipe & tap, Rewind/FastForward buttons, and zero overflow on 360x740', (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
       tester.view.resetPhysicalSize();
       tester.view.resetDevicePixelRatio();
     });
 
-    final transport = _UiFakeTransportV9();
-    final ctrl = RemoteControllerV9(
+    final transport = _UiFakeTransportV10();
+    final ctrl = RemoteControllerV10(
       transport: transport,
-      updateChecker: UpdateCheckerV9(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV10(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -122,37 +130,34 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppThemeV2.dark,
-        home: RemoteScreenV9(controller: ctrl),
+        home: RemoteScreenV10(controller: ctrl),
       ),
     );
     await tester.pumpAndSettle();
 
-    // Verify One-Handed vertical order: Apps (upper) -> Volume -> D-Pad -> Bottom 5-button dock
-    final appsY = tester.getCenter(find.byKey(const Key('btn_shortcut_v9_0'))).dy;
-    final volY = tester.getCenter(find.byKey(const Key('btn_vol_up_v9'))).dy;
-    final dpadY = tester.getCenter(find.byKey(const Key('btn_ok_v9'))).dy;
-    final dockY = tester.getCenter(find.byKey(const Key('btn_voice_v9'))).dy;
-    expect(appsY, lessThan(volY));
-    expect(volY, lessThan(dpadY));
-    expect(dpadY, lessThan(dockY));
-
-    // Verify D-Pad long press sends BOTH startLong AND endLong on release (no stuck state!)
-    await tester.longPress(find.byKey(const Key('btn_dpad_up_v9')));
+    // Rewind and Fast-Forward buttons send mediaRewind & mediaFastForward
+    await tester.tap(find.byKey(const Key('btn_rewind_v10')));
+    await tester.tap(find.byKey(const Key('btn_fast_forward_v10')));
     await tester.pump();
     expect(
-      transport.sentKeyEvents,
-      containsAllInOrder([
-        (RemoteKeyCodeV4.dpadUp, RemoteDirectionV4.startLong),
-        (RemoteKeyCodeV4.dpadUp, RemoteDirectionV4.endLong),
-      ]),
+      transport.sentKeys,
+      containsAllInOrder([RemoteKeyCodeV4.mediaRewind, RemoteKeyCodeV4.mediaFastForward]),
     );
 
-    // Long press app card -> custom editor only, ZERO backup preset cards
-    await tester.longPress(find.byKey(const Key('btn_shortcut_v9_0')));
+    // Switch to Touchpad mode
+    await tester.tap(find.byKey(const Key('btn_mode_touchpad_v10')));
     await tester.pumpAndSettle();
-    expect(find.text('บันทึกแอปเอง'), findsOneWidget);
-    expect(find.text('NETFLIX'), findsNothing);
-    expect(find.text('YouTube'), findsNothing);
+    expect(find.byKey(const Key('touchpad_surface_v10')), findsOneWidget);
+
+    // Swipe right & tap on Touchpad
+    await tester.drag(find.byKey(const Key('touchpad_surface_v10')), const Offset(80, 0));
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.byKey(const Key('touchpad_surface_v10')));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(
+      transport.sentKeys,
+      containsAllInOrder([RemoteKeyCodeV4.dpadRight, RemoteKeyCodeV4.dpadCenter]),
+    );
     expect(tester.takeException(), isNull);
   });
 }
