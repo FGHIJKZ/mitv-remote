@@ -18,20 +18,10 @@ class _UiFakeTransport implements TvTransportV3 {
   final List<(int, int)> sentKeyEvents = [];
   final List<String> openedUrls = [];
   final StreamController<TvSocketEventV3> events = StreamController.broadcast();
-  final StreamController<Uint8List> voiceChunks = StreamController.broadcast();
   bool tvOn = true;
 
   @override
   Stream<TvSocketEventV3> get socketEvents => events.stream;
-
-  @override
-  Stream<Uint8List> get voiceAudioChunks => voiceChunks.stream;
-
-  @override
-  Future<bool> startVoiceCapture() async => true;
-
-  @override
-  Future<void> stopVoiceCapture() async {}
 
   @override
   Future<bool> hasIrEmitter() async => true;
@@ -112,10 +102,7 @@ class _UiFakeTransport implements TvTransportV3 {
         serverExponent: Uint8List.fromList([1]),
       );
 
-  void dispose() {
-    events.close();
-    voiceChunks.close();
-  }
+  void dispose() => events.close();
 }
 
 class _FakeUpdateChecker extends UpdateCheckerV3 {
@@ -329,59 +316,5 @@ void main() {
     expect(find.text('เลือกแอปสำหรับช่องที่ 1'), findsOneWidget);
     expect(find.byType(ChoiceChip), findsNothing);
     expect(find.text('NETFLIX'), findsOneWidget);
-  });
-
-  testWidgets('holding volume up/down repeats volume steps continuously and voice button toggles listening state', (tester) async {
-    final transport = _UiFakeTransport();
-    final ctrl = RemoteControllerV3(
-      transport: transport,
-      updateChecker: _FakeUpdateChecker(),
-      reconnectBaseDelay: const Duration(seconds: 30),
-    );
-    addTearDown(() {
-      ctrl.dispose();
-      transport.dispose();
-    });
-    await ctrl.init();
-    await ctrl.connectRemote(const TvDevice(ip: '192.168.1.52', name: 'MiTV'));
-
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppThemeV2.dark,
-        home: RemoteScreenV3(controller: ctrl),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    // Hold volume up for ~600ms -> should send multiple volumeUp events
-    final volUpCenter = tester.getCenter(find.byKey(const Key('btn_vol_up_v3')));
-    final gestureUp = await tester.startGesture(volUpCenter);
-    await tester.pump(const Duration(milliseconds: 600));
-    await tester.pump(const Duration(milliseconds: 450));
-    await gestureUp.up();
-    await tester.pump();
-    final volUpCount = transport.sentKeys.where((k) => k == RemoteKeyCodeV2.volumeUp).length;
-    expect(volUpCount, greaterThanOrEqualTo(3));
-
-    // Hold volume down for ~600ms -> should send multiple volumeDown events
-    final volDownCenter = tester.getCenter(find.byKey(const Key('btn_vol_down_v3')));
-    final gestureDown = await tester.startGesture(volDownCenter);
-    await tester.pump(const Duration(milliseconds: 600));
-    await tester.pump(const Duration(milliseconds: 450));
-    await gestureDown.up();
-    await tester.pump();
-    final volDownCount = transport.sentKeys.where((k) => k == RemoteKeyCodeV2.volumeDown).length;
-    expect(volDownCount, greaterThanOrEqualTo(3));
-
-    // Voice button toggles active listening label
-    await tester.tap(find.byKey(const Key('btn_voice_v3')));
-    await tester.pump();
-    expect(ctrl.isVoiceListening, isTrue);
-    expect(find.text('กำลังฟัง...'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('btn_voice_v3')));
-    await tester.pump();
-    expect(ctrl.isVoiceListening, isFalse);
-    expect(find.text('สั่งด้วยเสียง'), findsOneWidget);
   });
 }

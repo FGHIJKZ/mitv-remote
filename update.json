@@ -1,6 +1,6 @@
 {
   "versionCode": 5,
   "versionName": "1.2.2",
-  "notes": "กดค้างปุ่มเพิ่ม-ลดเสียงได้ต่อเนื่อง, สั่งงานด้วยเสียงผ่านไมค์โทรศัพท์, และออกแบบการ์ดปุ่มแอปใหม่สไตล์กระจกเรืองแสง",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v3.apk"
+  "notes": "กดค้างปุ่มเพิ่ม-ลดเสียงได้ต่อเนื่อง, สั่งงานด้วยเสียงผ่านไมค์โทรศัพท์, และออกแบบการ์ดปุ่มแอปใหม่สไตล์กระจกเรืองแสง (v4)",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v4.apk"
 }

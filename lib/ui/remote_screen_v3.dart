@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -473,13 +471,10 @@ class RemoteScreenV3 extends StatelessWidget {
                             ),
                             _RoundActionV3(
                               key: const Key('btn_voice_v3'),
-                              icon: controller.isVoiceListening
-                                  ? Icons.graphic_eq_rounded
-                                  : Icons.mic_rounded,
-                              label: controller.isVoiceListening ? 'กำลังฟัง...' : 'สั่งด้วยเสียง',
+                              icon: Icons.mic_rounded,
+                              label: 'สั่งด้วยเสียง',
                               highlighted: true,
-                              activeAlert: controller.isVoiceListening,
-                              onTap: () => controller.toggleVoiceSearch(),
+                              onTap: () => controller.sendKey(RemoteKeyCodeV2.search),
                             ),
                             _RoundActionV3(
                               key: const Key('btn_keyboard_v3'),
@@ -523,7 +518,7 @@ class RemoteScreenV3 extends StatelessWidget {
                                 key: const Key('btn_vol_down_v3'),
                                 icon: Icons.remove_rounded,
                                 label: 'ลดเสียง',
-                                onStep: () => controller.sendKey(
+                                onTap: () => controller.sendKey(
                                   RemoteKeyCodeV2.volumeDown,
                                   irFallback: IrAction.volumeDown,
                                 ),
@@ -606,7 +601,7 @@ class RemoteScreenV3 extends StatelessWidget {
                                 key: const Key('btn_vol_up_v3'),
                                 icon: Icons.add_rounded,
                                 label: 'เพิ่มเสียง',
-                                onStep: () => controller.sendKey(
+                                onTap: () => controller.sendKey(
                                   RemoteKeyCodeV2.volumeUp,
                                   irFallback: IrAction.volumeUp,
                                 ),
@@ -655,7 +650,6 @@ class _RoundActionV3 extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.highlighted = false,
-    this.activeAlert = false,
   });
 
   final IconData icon;
@@ -663,19 +657,11 @@ class _RoundActionV3 extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   final bool highlighted;
-  final bool activeAlert;
 
   @override
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
-    final fgColor = activeAlert
-        ? Colors.white
-        : (highlighted ? const Color(0xFF080A14) : Colors.white);
-    final activeGradient = const LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [Color(0xFFFF4D6D), Color(0xFFFF1E56)],
-    );
+    final fgColor = highlighted ? const Color(0xFF080A14) : Colors.white;
     return Expanded(
       child: Semantics(
         button: true,
@@ -683,23 +669,19 @@ class _RoundActionV3 extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
+            Container(
               width: highlighted ? 56 : 50,
               height: highlighted ? 56 : 50,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: activeAlert
-                    ? activeGradient
-                    : (highlighted ? tokens.accentGradient : null),
+                gradient: highlighted ? tokens.accentGradient : null,
                 color: highlighted ? null : tokens.glassFill,
                 border: highlighted ? null : Border.all(color: tokens.glassBorder),
                 boxShadow: highlighted
                     ? [
                         BoxShadow(
-                          color: (activeAlert ? const Color(0xFFFF3B6B) : tokens.cyanGlow)
-                              .withValues(alpha: activeAlert ? 0.50 : 0.30),
-                          blurRadius: activeAlert ? 22 : 18,
+                          color: tokens.cyanGlow.withValues(alpha: 0.30),
+                          blurRadius: 18,
                         ),
                       ]
                     : null,
@@ -729,8 +711,7 @@ class _RoundActionV3 extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: activeAlert ? const Color(0xFFFF6B8B) : tokens.mutedText,
-                    fontWeight: activeAlert ? FontWeight.w700 : null,
+                    color: tokens.mutedText,
                   ),
             ),
           ],
@@ -740,86 +721,37 @@ class _RoundActionV3 extends StatelessWidget {
   }
 }
 
-class _VolCircleButtonV3 extends StatefulWidget {
+class _VolCircleButtonV3 extends StatelessWidget {
   const _VolCircleButtonV3({
     super.key,
     required this.icon,
     required this.label,
-    required this.onStep,
+    required this.onTap,
   });
 
   final IconData icon;
   final String label;
-  final VoidCallback onStep;
-
-  @override
-  State<_VolCircleButtonV3> createState() => _VolCircleButtonV3State();
-}
-
-class _VolCircleButtonV3State extends State<_VolCircleButtonV3> {
-  Timer? _repeatTimer;
-  bool _isHolding = false;
-
-  void _startHold() {
-    _stopHold();
-    setState(() => _isHolding = true);
-    HapticFeedback.mediumImpact();
-    widget.onStep();
-    _repeatTimer = Timer.periodic(const Duration(milliseconds: 140), (_) {
-      HapticFeedback.selectionClick();
-      widget.onStep();
-    });
-  }
-
-  void _stopHold() {
-    _repeatTimer?.cancel();
-    _repeatTimer = null;
-    if (_isHolding && mounted) {
-      setState(() => _isHolding = false);
-    }
-  }
-
-  @override
-  void dispose() {
-    _repeatTimer?.cancel();
-    super.dispose();
-  }
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
     return Semantics(
       button: true,
-      label: widget.label,
-      child: GestureDetector(
-        onLongPressStart: (_) => _startHold(),
-        onLongPressEnd: (_) => _stopHold(),
-        onLongPressCancel: _stopHold,
-        child: AnimatedScale(
-          scale: _isHolding ? 0.92 : 1.0,
-          duration: const Duration(milliseconds: 90),
-          child: Material(
-            color: _isHolding
-                ? tokens.cyanGlow.withValues(alpha: 0.22)
-                : tokens.controlFill,
-            shape: CircleBorder(
-              side: BorderSide(
-                color: _isHolding ? tokens.cyanGlow : tokens.glassBorder,
-                width: _isHolding ? 1.5 : 1.0,
-              ),
-            ),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () {
-                HapticFeedback.lightImpact();
-                widget.onStep();
-              },
-              child: SizedBox(
-                width: 48,
-                height: 48,
-                child: Icon(widget.icon, size: 22),
-              ),
-            ),
+      label: label,
+      child: Material(
+        color: tokens.controlFill,
+        shape: CircleBorder(side: BorderSide(color: tokens.glassBorder)),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () {
+            HapticFeedback.lightImpact();
+            onTap();
+          },
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Icon(icon, size: 22),
           ),
         ),
       ),

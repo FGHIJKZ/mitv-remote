@@ -248,9 +248,9 @@ class _AppShortcutPickerSheetV3State extends State<AppShortcutPickerSheetV3> {
               itemCount: AppShortcutV2.presets.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.85,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 2.35,
               ),
               itemBuilder: (context, index) {
                 final preset = AppShortcutV2.presets[index];

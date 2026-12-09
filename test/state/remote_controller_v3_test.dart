@@ -12,34 +12,13 @@ import 'package:tv_remote_app/state/remote_controller_v3.dart';
 
 class MockTransportV3 implements TvTransportV3 {
   final List<int> sentKeyCodes = [];
-  final List<int> sentVoiceBegins = [];
-  final List<(int, Uint8List)> sentVoicePayloads = [];
-  final List<int> sentVoiceEnds = [];
   final StreamController<TvSocketEventV3> events = StreamController.broadcast();
-  final StreamController<Uint8List> voiceChunks = StreamController.broadcast();
   bool tvIsOnNext = true;
   bool failConnect = false;
-  bool allowMic = true;
-  int voiceStartCalls = 0;
-  int voiceStopCalls = 0;
   int connectCalls = 0;
 
   @override
   Stream<TvSocketEventV3> get socketEvents => events.stream;
-
-  @override
-  Stream<Uint8List> get voiceAudioChunks => voiceChunks.stream;
-
-  @override
-  Future<bool> startVoiceCapture() async {
-    voiceStartCalls++;
-    return allowMic;
-  }
-
-  @override
-  Future<void> stopVoiceCapture() async {
-    voiceStopCalls++;
-  }
 
   @override
   Future<List<TvDevice>> scanWifiTvs() async => const [
@@ -86,16 +65,6 @@ class MockTransportV3 implements TvTransportV3 {
     if (root.containsKey(10)) {
       sentKeyCodes.add(readProtoFields(root[10]!.single.bytes!)[1]!.single.asInt());
     }
-    if (root.containsKey(30)) {
-      sentVoiceBegins.add(readProtoFields(root[30]!.single.bytes!)[1]!.single.asInt());
-    }
-    if (root.containsKey(31)) {
-      final p = readProtoFields(root[31]!.single.bytes!);
-      sentVoicePayloads.add((p[1]!.single.asInt(), p[2]!.single.bytes!));
-    }
-    if (root.containsKey(32)) {
-      sentVoiceEnds.add(readProtoFields(root[32]!.single.bytes!)[1]!.single.asInt());
-    }
   }
 
   @override
@@ -109,10 +78,7 @@ class MockTransportV3 implements TvTransportV3 {
         serverExponent: Uint8List.fromList([1]),
       );
 
-  void dispose() {
-    events.close();
-    voiceChunks.close();
-  }
+  void dispose() => events.close();
 }
 
 void main() {
@@ -252,70 +218,6 @@ void main() {
         RemoteKeyCodeV2.dpadCenter,
       ]),
     );
-
-    ctrl.dispose();
-    transport.dispose();
-  });
-
-  test('voice search streams phone PCM audio via RemoteVoiceBegin/Payload/End and stops cleanly', () async {
-    final transport = MockTransportV3();
-    final ctrl = RemoteControllerV3(
-      transport: transport,
-      updateChecker: UpdateCheckerV3(fetcher: (_) async => null),
-    );
-    await ctrl.init();
-    const tv = TvDevice(ip: '192.168.1.52', name: 'TV');
-    ctrl.pairedIps.add(tv.ip);
-    await ctrl.connectRemote(tv);
-
-    await ctrl.toggleVoiceSearch();
-    expect(ctrl.isVoiceListening, isTrue);
-    expect(transport.voiceStartCalls, 1);
-    expect(transport.sentKeyCodes, contains(RemoteKeyCodeV2.search));
-
-    // TV replies RemoteVoiceBegin(sessionId: 7)
-    transport.events.add(
-      TvSocketEventV3(
-        channelId: 'remote',
-        type: 'data',
-        bytes: frameMessage(RemoteCodecV2.encodeVoiceBegin(7)),
-      ),
-    );
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-    expect(transport.sentVoiceBegins, equals([7]));
-
-    // Phone mic streams a PCM chunk
-    final pcm = Uint8List.fromList([1, 2, 3, 4]);
-    transport.voiceChunks.add(pcm);
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-    expect(transport.sentVoicePayloads.length, 1);
-    expect(transport.sentVoicePayloads.first.$1, 7);
-    expect(transport.sentVoicePayloads.first.$2, equals(pcm));
-
-    // User taps again to stop
-    await ctrl.toggleVoiceSearch();
-    expect(ctrl.isVoiceListening, isFalse);
-    expect(transport.voiceStopCalls, 1);
-    expect(transport.sentVoiceEnds, equals([7]));
-
-    ctrl.dispose();
-    transport.dispose();
-  });
-
-  test('voice search shows Thai error when microphone permission denied', () async {
-    final transport = MockTransportV3()..allowMic = false;
-    final ctrl = RemoteControllerV3(
-      transport: transport,
-      updateChecker: UpdateCheckerV3(fetcher: (_) async => null),
-    );
-    await ctrl.init();
-    const tv = TvDevice(ip: '192.168.1.52', name: 'TV');
-    ctrl.pairedIps.add(tv.ip);
-    await ctrl.connectRemote(tv);
-
-    await ctrl.toggleVoiceSearch();
-    expect(ctrl.isVoiceListening, isFalse);
-    expect(ctrl.errorMessage, contains('ไมโครโฟน'));
 
     ctrl.dispose();
     transport.dispose();
