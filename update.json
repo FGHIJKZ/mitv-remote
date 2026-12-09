@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.2.2",
-  "notes": "กดค้างปุ่มเพิ่ม-ลดเสียงได้ต่อเนื่อง, สั่งงานด้วยเสียงผ่านไมค์โทรศัพท์, และออกแบบการ์ดปุ่มแอปใหม่สไตล์กระจกเรืองแสง (v4)",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v4.apk"
+  "versionCode": 6,
+  "versionName": "1.2.3",
+  "notes": "1) เปลี่ยนแจ้งเตือนอัปเดตเป็นป๊อปอัปกลางจอพร้อมปุ่มไว้ทีหลังและกันแคช GitHub\n2) การ์ดปุ่มแอปหลักทั้ง 4 ตัว (SEEMOVIEthai, SmartTube, Play Store, YAMBY) ใช้โลโก้จริงโทนกระจกด้านนุ่มตา\n3) การ์ดแอปสำรองปรับโทนกระจกด้านเข้าชุดกันทั้งหมด",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v5.apk"
 }
