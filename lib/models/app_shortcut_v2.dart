@@ -89,38 +89,6 @@ class AppShortcutV2 {
       assetPath: 'assets/icons/playstore.webp',
       brandColorHex: 0xFF38BDF8,
     ),
-    AppShortcutV2(
-      id: 'youtube',
-      label: 'YouTube',
-      packageName: 'com.google.android.youtube.tv',
-      launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'https://www.youtube.com',
-      brandColorHex: 0xFFFF0033,
-    ),
-    AppShortcutV2(
-      id: 'netflix',
-      label: 'Netflix',
-      packageName: 'com.netflix.ninja',
-      launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'https://www.netflix.com',
-      brandColorHex: 0xFFE50914,
-    ),
-    AppShortcutV2(
-      id: 'disney_hotstar',
-      label: 'Disney+',
-      packageName: 'in.startv.hotstar.dplus',
-      launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'https://www.hotstar.com',
-      brandColorHex: 0xFF3B82F6,
-    ),
-    AppShortcutV2(
-      id: 'prime_video',
-      label: 'Prime Video',
-      packageName: 'com.amazon.amazonvideo.livingroom',
-      launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'https://app.primevideo.com',
-      brandColorHex: 0xFF00A8E1,
-    ),
   ];
 
   static List<AppShortcutV2> defaultFour() => presets.take(4).toList(growable: false);

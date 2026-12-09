@@ -1,6 +1,6 @@
 {
-  "versionCode": 9,
-  "versionName": "1.2.6",
-  "notes": "1) อัปเดตและติดตั้งแอปได้ในตัวทันทีพร้อมแถบโหลดเปอร์เซ็นต์ ไม่ต้องเด้งออกเบราว์เซอร์\n2) แก้สั่งงานด้วยเสียงใช้ Google Speech-to-Text บนมือถือ รองรับคำสั่งไทย-อังกฤษและค้นหาบนทีวีได้จริง\n3) ใช้โลโก้แท้ความละเอียดสูง (SmartTube, Play Store, YAMBY, YouTube, Netflix) และ SEEMOVIEthai ของเดิม",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v8.apk"
+  "versionCode": 10,
+  "versionName": "1.2.7",
+  "notes": "1) ออกแบบหน้าจอใหม่สำหรับกดด้วยมือเดียว (โซนนิ้วโป้งด้านล่าง: เสียง → D-Pad → 5 ปุ่มลัด)\n2) แก้บั๊ก D-Pad กดค้างแล้วปล่อยไม่ค้าง (ส่ง endLong ทุกครั้งที่ปล่อยนิ้ว)\n3) การ์ด SEEMOVIEthai ใช้โลโก้ใหม่พื้นใสบนพื้นหลัง v5 และลบการ์ดแอปสำรองออกทั้งหมด",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v9.apk"
 }
