@@ -27,7 +27,7 @@ class VoiceRecorderBridge(
         private const val SAMPLE_RATE = 8000
         private const val CHANNEL_CONFIG = AudioFormat.CHANNEL_IN_MONO
         private const val AUDIO_FORMAT = AudioFormat.ENCODING_PCM_16BIT
-        private const val CHUNK_BYTES = 1600 // 100ms of 8kHz 16-bit mono PCM
+        private const val CHUNK_BYTES = 4096 // 256ms of 8kHz 16-bit mono PCM; Dart batches >= 8192 bytes
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())

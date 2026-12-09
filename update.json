@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "1.2.3",
-  "notes": "1) เปลี่ยนแจ้งเตือนอัปเดตเป็นป๊อปอัปกลางจอพร้อมปุ่มไว้ทีหลังและกันแคช GitHub\n2) การ์ดปุ่มแอปหลักทั้ง 4 ตัว (SEEMOVIEthai, SmartTube, Play Store, YAMBY) ใช้โลโก้จริงโทนกระจกด้านนุ่มตา\n3) การ์ดแอปสำรองปรับโทนกระจกด้านเข้าชุดกันทั้งหมด",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v5.apk"
+  "versionCode": 7,
+  "versionName": "1.2.4",
+  "notes": "1) แก้ระบบสั่งงานด้วยเสียงผ่านไมค์โทรศัพท์ (บัฟเฟอร์เสียงช่วงต้น + ส่งก้อนเสียง 8–20 KB ตามสเปก Android TV)\n2) แก้ปุ่ม Play Store แสดงโลโก้ 4 สีตามตัวอย่าง และจัดกึ่งกลางการ์ด YAMBY กับ Play Store\n3) การ์ดแอปสำรองใช้ภาพจริง (YouTube, NETFLIX, Disney+, AIS PLAY, MONOMAX, oneD)",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v6.apk"
 }
