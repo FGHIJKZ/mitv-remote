@@ -2,16 +2,17 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/app_shortcut_v2.dart';
+import '../../models/app_shortcut_v6.dart';
 import '../../protocol/remote_codec_v4.dart';
-import '../../services/update_checker_v3.dart';
-import '../../state/remote_controller_v4.dart';
+import '../../services/update_checker_v7.dart';
+import '../../state/remote_controller_v7.dart';
 import '../../theme/app_theme_v2.dart';
-import 'app_shortcuts_grid_v4.dart';
+import 'app_shortcuts_grid_v7.dart';
 
-class QuickToolsSheetV4 extends StatelessWidget {
-  const QuickToolsSheetV4({super.key, required this.controller});
+class QuickToolsSheetV7 extends StatelessWidget {
+  const QuickToolsSheetV7({super.key, required this.controller});
 
-  final RemoteControllerV4 controller;
+  final RemoteControllerV7 controller;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +38,7 @@ class QuickToolsSheetV4 extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'v${UpdateCheckerV3.currentVersionName}',
+                      'v${UpdateCheckerV7.currentVersionName}',
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(color: tokens.mutedText),
                     ),
                   ],
@@ -48,10 +49,10 @@ class QuickToolsSheetV4 extends StatelessWidget {
                     Expanded(
                       child: ChoiceChip(
                         label: const Text('โหมด Wi-Fi'),
-                        selected: controller.controlMode == ControlModeV4.wifi,
+                        selected: controller.controlMode == ControlModeV7.wifi,
                         onSelected: (_) {
                           HapticFeedback.selectionClick();
-                          controller.setControlMode(ControlModeV4.wifi);
+                          controller.setControlMode(ControlModeV7.wifi);
                         },
                       ),
                     ),
@@ -59,10 +60,10 @@ class QuickToolsSheetV4 extends StatelessWidget {
                     Expanded(
                       child: ChoiceChip(
                         label: const Text('โหมดอินฟราเรด (IR)'),
-                        selected: controller.controlMode == ControlModeV4.ir,
+                        selected: controller.controlMode == ControlModeV7.ir,
                         onSelected: (_) {
                           HapticFeedback.selectionClick();
-                          controller.setControlMode(ControlModeV4.ir);
+                          controller.setControlMode(ControlModeV7.ir);
                         },
                       ),
                     ),
@@ -138,20 +139,20 @@ class QuickToolsSheetV4 extends StatelessWidget {
                   childAspectRatio: 2.3,
                   children: digits.map((d) {
                     if (d == -1) {
-                      return _NumBtnV4(
+                      return _NumBtnV7(
                         label: 'ลบ',
                         color: tokens.controlFill,
                         onTap: () => controller.sendBackspace(),
                       );
                     }
                     if (d == -2) {
-                      return _NumBtnV4(
+                      return _NumBtnV7(
                         label: 'ตกลง',
                         color: tokens.cyanGlow.withValues(alpha: 0.25),
                         onTap: () => controller.sendKey(RemoteKeyCodeV4.dpadCenter),
                       );
                     }
-                    return _NumBtnV4(
+                    return _NumBtnV7(
                       label: '$d',
                       color: tokens.controlFill,
                       onTap: () => controller.sendKey(RemoteKeyCodeV4.digitKeyCode(d)!),
@@ -167,8 +168,8 @@ class QuickToolsSheetV4 extends StatelessWidget {
   }
 }
 
-class _NumBtnV4 extends StatelessWidget {
-  const _NumBtnV4({required this.label, required this.color, required this.onTap});
+class _NumBtnV7 extends StatelessWidget {
+  const _NumBtnV7({required this.label, required this.color, required this.onTap});
 
   final String label;
   final Color color;
@@ -196,8 +197,8 @@ class _NumBtnV4 extends StatelessWidget {
   }
 }
 
-class AppShortcutPickerSheetV4 extends StatefulWidget {
-  const AppShortcutPickerSheetV4({
+class AppShortcutPickerSheetV7 extends StatefulWidget {
+  const AppShortcutPickerSheetV7({
     super.key,
     required this.slotIndex,
     required this.current,
@@ -209,10 +210,10 @@ class AppShortcutPickerSheetV4 extends StatefulWidget {
   final ValueChanged<AppShortcutV2> onSelected;
 
   @override
-  State<AppShortcutPickerSheetV4> createState() => _AppShortcutPickerSheetV4State();
+  State<AppShortcutPickerSheetV7> createState() => _AppShortcutPickerSheetV7State();
 }
 
-class _AppShortcutPickerSheetV4State extends State<AppShortcutPickerSheetV4> {
+class _AppShortcutPickerSheetV7State extends State<AppShortcutPickerSheetV7> {
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _urlCtrl = TextEditingController();
 
@@ -245,17 +246,17 @@ class _AppShortcutPickerSheetV4State extends State<AppShortcutPickerSheetV4> {
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              itemCount: AppShortcutV2.presets.length,
+              itemCount: AppShortcutV6.presets.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 mainAxisSpacing: 12,
                 crossAxisSpacing: 12,
-                childAspectRatio: 1.85,
+                childAspectRatio: 2.15,
               ),
               itemBuilder: (context, index) {
-                final preset = AppShortcutV2.presets[index];
-                return AppGlassCardV4(
-                  cardKey: Key('btn_backup_app_v4_$index'),
+                final preset = AppShortcutV6.presets[index];
+                return AppGlassCardV7(
+                  cardKey: Key('btn_backup_app_v7_$index'),
                   app: preset,
                   isActive: preset.id == widget.current.id,
                   compact: true,

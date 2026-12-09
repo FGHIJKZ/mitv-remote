@@ -5,29 +5,29 @@ import 'package:material_ui/material_ui.dart';
 
 import '../protocol/ir_patterns.dart';
 import '../protocol/remote_codec_v4.dart';
-import '../state/remote_controller_v6.dart';
+import '../state/remote_controller_v7.dart';
 import '../theme/app_theme_v2.dart';
-import 'widgets/app_shortcuts_grid_v6.dart';
-import 'widgets/discovery_pairing_sheet_v6.dart';
+import 'widgets/app_shortcuts_grid_v7.dart';
+import 'widgets/discovery_pairing_sheet_v7.dart';
 import 'widgets/dpad_control_v2.dart';
-import 'widgets/update_dialog_v6.dart';
+import 'widgets/update_dialog_v7.dart';
 import 'widgets/utility_sheets_v2.dart';
-import 'widgets/utility_sheets_v6.dart';
+import 'widgets/utility_sheets_v7.dart';
 
-class RemoteScreenV6 extends StatefulWidget {
-  const RemoteScreenV6({super.key, required this.controller});
+class RemoteScreenV7 extends StatefulWidget {
+  const RemoteScreenV7({super.key, required this.controller});
 
-  final RemoteControllerV6 controller;
+  final RemoteControllerV7 controller;
 
   @override
-  State<RemoteScreenV6> createState() => _RemoteScreenV6State();
+  State<RemoteScreenV7> createState() => _RemoteScreenV7State();
 }
 
-class _RemoteScreenV6State extends State<RemoteScreenV6> {
+class _RemoteScreenV7State extends State<RemoteScreenV7> {
   bool _updateDialogOpen = false;
   int? _shownUpdateVersionCode;
 
-  RemoteControllerV6 get controller => widget.controller;
+  RemoteControllerV7 get controller => widget.controller;
 
   @override
   void initState() {
@@ -37,7 +37,7 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
   }
 
   @override
-  void didUpdateWidget(covariant RemoteScreenV6 oldWidget) {
+  void didUpdateWidget(covariant RemoteScreenV7 oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_maybeShowUpdateDialog);
@@ -71,7 +71,7 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
         context: context,
         barrierDismissible: true,
         barrierColor: Colors.black.withValues(alpha: 0.72),
-        builder: (dialogContext) => UpdateDialogV6(
+        builder: (dialogContext) => UpdateDialogV7(
           update: update,
           onDownload: () {
             controller.openUpdateDownload();
@@ -94,7 +94,7 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => DiscoveryPairingSheetV6(controller: controller),
+      builder: (_) => DiscoveryPairingSheetV7(controller: controller),
     );
   }
 
@@ -116,7 +116,7 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => QuickToolsSheetV6(controller: controller),
+      builder: (_) => QuickToolsSheetV7(controller: controller),
     );
   }
 
@@ -128,24 +128,24 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
       animation: controller,
       builder: (context, _) {
         final statusDotColor = switch (controller.status) {
-          ConnectionStatusV6.connected =>
+          ConnectionStatusV7.connected =>
             controller.isTvOn ? tokens.onlineGreen : tokens.warningAmber,
-          ConnectionStatusV6.connecting ||
-          ConnectionStatusV6.scanning ||
-          ConnectionStatusV6.pairing =>
+          ConnectionStatusV7.connecting ||
+          ConnectionStatusV7.scanning ||
+          ConnectionStatusV7.pairing =>
             tokens.warningAmber,
-          ConnectionStatusV6.offline => tokens.mutedText,
+          ConnectionStatusV7.offline => tokens.mutedText,
         };
 
-        final headerHeadline = controller.status == ConnectionStatusV6.connected && controller.isTvOn
+        final headerHeadline = controller.status == ConnectionStatusV7.connected && controller.isTvOn
             ? 'กำลังเปิด ${controller.currentAppTitle}'
             : controller.activeTv == null
                 ? 'แตะสถานะเพื่อจับคู่'
                 : controller.activeTv!.displayName;
 
-        final powerTitle = controller.controlMode == ControlModeV6.ir
+        final powerTitle = controller.controlMode == ControlModeV7.ir
             ? 'โหมดอินฟราเรด (IR)'
-            : controller.status == ConnectionStatusV6.connected
+            : controller.status == ConnectionStatusV7.connected
                 ? (controller.isTvOn ? 'ทีวีเปิดอยู่' : 'ทีวีปิดอยู่')
                 : 'ทีวียังไม่เชื่อมต่อ';
 
@@ -214,7 +214,7 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
                                 color: tokens.glassFill,
                                 shape: StadiumBorder(side: BorderSide(color: tokens.glassBorder)),
                                 child: InkWell(
-                                  key: const Key('btn_tv_selector_v6'),
+                                  key: const Key('btn_tv_selector_v7'),
                                   customBorder: const StadiumBorder(),
                                   onTap: () => _openDiscoverySheet(context),
                                   child: ConstrainedBox(
@@ -254,7 +254,7 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
                                 color: tokens.glassFill,
                                 shape: CircleBorder(side: BorderSide(color: tokens.glassBorder)),
                                 child: InkWell(
-                                  key: const Key('btn_more_tools_v6'),
+                                  key: const Key('btn_more_tools_v7'),
                                   customBorder: const CircleBorder(),
                                   onTap: () => _openQuickTools(context),
                                   child: const SizedBox(
@@ -286,7 +286,7 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
                                 child: GestureDetector(
                                   onLongPressStart: (_) {
                                     HapticFeedback.heavyImpact();
-                                    if (controller.controlMode == ControlModeV6.ir && controller.hasIr) {
+                                    if (controller.controlMode == ControlModeV7.ir && controller.hasIr) {
                                       controller.sendIr(IrAction.power);
                                     } else {
                                       controller.sendKey(
@@ -296,7 +296,7 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
                                     }
                                   },
                                   onLongPressEnd: (_) {
-                                    if (controller.controlMode != ControlModeV6.ir) {
+                                    if (controller.controlMode != ControlModeV7.ir) {
                                       controller.sendKey(
                                         RemoteKeyCodeV4.power,
                                         direction: RemoteDirectionV4.endLong,
@@ -309,7 +309,7 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
                                       side: BorderSide(color: tokens.powerRed, width: 1.5),
                                     ),
                                     child: InkWell(
-                                      key: const Key('btn_power_v6'),
+                                      key: const Key('btn_power_v7'),
                                       customBorder: const CircleBorder(),
                                       onTap: () {
                                         HapticFeedback.heavyImpact();
@@ -364,7 +364,7 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
                                       color: tokens.controlFill,
                                       shape: CircleBorder(side: BorderSide(color: tokens.glassBorder)),
                                       child: InkWell(
-                                        key: const Key('btn_settings_v6'),
+                                        key: const Key('btn_settings_v7'),
                                         customBorder: const CircleBorder(),
                                         onTap: () {
                                           HapticFeedback.lightImpact();
@@ -462,8 +462,8 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            _RoundActionV6(
-                              key: const Key('btn_back_v6'),
+                            _RoundActionV7(
+                              key: const Key('btn_back_v7'),
                               icon: Icons.undo_rounded,
                               label: 'ย้อนกลับ',
                               onTap: () => controller.sendKey(
@@ -471,8 +471,8 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
                                 irFallback: IrAction.back,
                               ),
                             ),
-                            _RoundActionV6(
-                              key: const Key('btn_home_v6'),
+                            _RoundActionV7(
+                              key: const Key('btn_home_v7'),
                               icon: Icons.home_rounded,
                               label: 'หน้าหลัก',
                               onTap: () => controller.sendKey(
@@ -480,8 +480,8 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
                                 irFallback: IrAction.home,
                               ),
                             ),
-                            _RoundActionV6(
-                              key: const Key('btn_voice_v6'),
+                            _RoundActionV7(
+                              key: const Key('btn_voice_v7'),
                               icon: controller.isVoiceListening
                                   ? Icons.graphic_eq_rounded
                                   : Icons.mic_rounded,
@@ -490,14 +490,14 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
                               activeAlert: controller.isVoiceListening,
                               onTap: () => controller.toggleVoiceSearch(),
                             ),
-                            _RoundActionV6(
-                              key: const Key('btn_keyboard_v6'),
+                            _RoundActionV7(
+                              key: const Key('btn_keyboard_v7'),
                               icon: Icons.keyboard_alt_outlined,
                               label: 'พิมพ์',
                               onTap: () => _openKeyboardSheet(context),
                             ),
-                            _RoundActionV6(
-                              key: const Key('btn_play_pause_v6'),
+                            _RoundActionV7(
+                              key: const Key('btn_play_pause_v7'),
                               icon: Icons.play_arrow_rounded,
                               iconWidget: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -528,8 +528,8 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
                           ),
                           child: Row(
                             children: [
-                              _VolCircleButtonV6(
-                                key: const Key('btn_vol_down_v6'),
+                              _VolCircleButtonV7(
+                                key: const Key('btn_vol_down_v7'),
                                 icon: Icons.remove_rounded,
                                 label: 'ลดเสียง',
                                 onStep: () => controller.sendKey(
@@ -573,7 +573,7 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
                                         ),
                                         const SizedBox(width: 4),
                                         InkWell(
-                                          key: const Key('btn_mute_v6'),
+                                          key: const Key('btn_mute_v7'),
                                           borderRadius: BorderRadius.circular(8),
                                           onTap: () {
                                             HapticFeedback.lightImpact();
@@ -611,8 +611,8 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
                                 ),
                               ),
                               const SizedBox(width: 12),
-                              _VolCircleButtonV6(
-                                key: const Key('btn_vol_up_v6'),
+                              _VolCircleButtonV7(
+                                key: const Key('btn_vol_up_v7'),
                                 icon: Icons.add_rounded,
                                 label: 'เพิ่มเสียง',
                                 onStep: () => controller.sendKey(
@@ -627,7 +627,7 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
                         const SizedBox(height: 16),
 
                         // 2x2 Glassmorphic App Cards
-                        AppShortcutsGridV6(
+                        AppShortcutsGridV7(
                           shortcuts: controller.shortcuts,
                           activePackage: controller.currentAppPackage,
                           onLaunch: controller.launchApp,
@@ -635,7 +635,7 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
                             showModalBottomSheet<void>(
                               context: context,
                               isScrollControlled: true,
-                              builder: (_) => AppShortcutPickerSheetV6(
+                              builder: (_) => AppShortcutPickerSheetV7(
                                 slotIndex: index,
                                 current: current,
                                 onSelected: (picked) => controller.updateShortcut(index, picked),
@@ -656,8 +656,8 @@ class _RemoteScreenV6State extends State<RemoteScreenV6> {
   }
 }
 
-class _RoundActionV6 extends StatelessWidget {
-  const _RoundActionV6({
+class _RoundActionV7 extends StatelessWidget {
+  const _RoundActionV7({
     super.key,
     required this.icon,
     this.iconWidget,
@@ -749,8 +749,8 @@ class _RoundActionV6 extends StatelessWidget {
   }
 }
 
-class _VolCircleButtonV6 extends StatefulWidget {
-  const _VolCircleButtonV6({
+class _VolCircleButtonV7 extends StatefulWidget {
+  const _VolCircleButtonV7({
     super.key,
     required this.icon,
     required this.label,
@@ -762,10 +762,10 @@ class _VolCircleButtonV6 extends StatefulWidget {
   final VoidCallback onStep;
 
   @override
-  State<_VolCircleButtonV6> createState() => _VolCircleButtonV6State();
+  State<_VolCircleButtonV7> createState() => _VolCircleButtonV7State();
 }
 
-class _VolCircleButtonV6State extends State<_VolCircleButtonV6> {
+class _VolCircleButtonV7State extends State<_VolCircleButtonV7> {
   Timer? _repeatTimer;
   bool _isHolding = false;
 

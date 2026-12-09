@@ -1,18 +1,18 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../services/update_checker_v6.dart';
+import '../../services/update_checker_v7.dart';
 import '../../theme/app_theme_v2.dart';
 
-class UpdateDialogV6 extends StatelessWidget {
-  const UpdateDialogV6({
+class UpdateDialogV7 extends StatelessWidget {
+  const UpdateDialogV7({
     super.key,
     required this.update,
     required this.onDownload,
     required this.onLater,
   });
 
-  final AppUpdateInfoV6 update;
+  final AppUpdateInfoV7 update;
   final VoidCallback onDownload;
   final VoidCallback onLater;
 
@@ -21,7 +21,7 @@ class UpdateDialogV6 extends StatelessWidget {
     final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
 
     return Dialog(
-      key: const Key('dialog_update_v6'),
+      key: const Key('dialog_update_v7'),
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
@@ -72,7 +72,7 @@ class UpdateDialogV6 extends StatelessWidget {
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(13),
                               child: Image.asset(
-                                'assets/icons/app_icon_v5.jpg',
+                                'assets/icons/app_icon_v7.jpg',
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) => Container(
                                   color: tokens.controlFill,
@@ -112,7 +112,7 @@ class UpdateDialogV6 extends StatelessWidget {
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: Text(
-                                        'v${UpdateCheckerV6.currentVersionName} → v${update.versionName}',
+                                        'v${UpdateCheckerV7.currentVersionName} → v${update.versionName}',
                                         style: const TextStyle(
                                           color: Color(0xFFD6D8E8),
                                           fontSize: 12,
@@ -188,7 +188,7 @@ class UpdateDialogV6 extends StatelessWidget {
                       SizedBox(
                         height: 48,
                         child: FilledButton.icon(
-                          key: const Key('btn_update_download_v6'),
+                          key: const Key('btn_update_download_v7'),
                           style: FilledButton.styleFrom(
                             backgroundColor: const Color(0xFFF3F4F6),
                             foregroundColor: const Color(0xFF11131A),
@@ -215,7 +215,7 @@ class UpdateDialogV6 extends StatelessWidget {
                       SizedBox(
                         height: 48,
                         child: OutlinedButton(
-                          key: const Key('btn_update_later_v6'),
+                          key: const Key('btn_update_later_v7'),
                           style: OutlinedButton.styleFrom(
                             backgroundColor: const Color(0xFF2B2938),
                             foregroundColor: Colors.white,

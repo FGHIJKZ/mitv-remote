@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "1.2.4",
-  "notes": "1) แก้ระบบสั่งงานด้วยเสียงผ่านไมค์โทรศัพท์ (บัฟเฟอร์เสียงช่วงต้น + ส่งก้อนเสียง 8–20 KB ตามสเปก Android TV)\n2) แก้ปุ่ม Play Store แสดงโลโก้ 4 สีตามตัวอย่าง และจัดกึ่งกลางการ์ด YAMBY กับ Play Store\n3) การ์ดแอปสำรองใช้ภาพจริง (YouTube, NETFLIX, Disney+, AIS PLAY, MONOMAX, oneD)",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v6.apk"
+  "versionCode": 8,
+  "versionName": "1.2.5",
+  "notes": "1) แก้หลุดการเชื่อมต่อบ่อย (แก้ Race Condition ซ็อกเก็ต, เปิด TCP KeepAlive, ขยาย Timeout 35 วิ, ต่อใหม่อัตโนมัติตอนกลับเข้าแอป)\n2) แก้สั่งงานด้วยเสียงส่งถึง MiTV-MOOQ1 จริง (KEYCODE_SEARCH START_LONG→END_LONG + ไมค์ MIC + ส่งก้อน 8–20 KB)\n3) วาดการ์ดปุ่มแอปทั้งหมดใหม่ด้วย Vector คมกริบ 100% จัดกึ่งกลางทุกใบ และคลีนไฟล์ขยะทั้งหมด",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v7.apk"
 }

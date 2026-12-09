@@ -103,8 +103,10 @@ class TlsSocketBridge(
             try {
                 val factory = certManager.createSocketFactory()
                 socket = factory.createSocket() as SSLSocket
+                socket.keepAlive = true
+                socket.tcpNoDelay = true
                 socket.connect(InetSocketAddress(host, port), 5000)
-                socket.soTimeout = if (channelId == "remote") 16000 else 0
+                socket.soTimeout = if (channelId == "remote") 35000 else 0
                 socket.useClientMode = true
                 socket.startHandshake()
                 sockets[channelId] = socket
@@ -114,7 +116,7 @@ class TlsSocketBridge(
 
                 val input = socket.inputStream
                 val buf = ByteArray(8192)
-                while (!socket.isClosed) {
+                while (!socket.isClosed && sockets[channelId] === socket) {
                     val read = input.read(buf)
                     if (read <= 0) break
                     emitEvent(
@@ -126,9 +128,10 @@ class TlsSocketBridge(
                     )
                 }
             } catch (e: Exception) {
+                val isStillCurrent = socket != null && sockets[channelId] === socket
                 if (!connected) {
                     mainHandler.post { result.error("CONNECT", e.message ?: "TLS connect failed", null) }
-                } else {
+                } else if (isStillCurrent) {
                     emitEvent(
                         mapOf(
                             "channelId" to channelId,
@@ -138,12 +141,12 @@ class TlsSocketBridge(
                     )
                 }
             } finally {
+                val wasCurrent = socket != null && sockets.remove(channelId, socket)
                 try {
                     socket?.close()
                 } catch (_: Exception) {
                 }
-                closeSocket(channelId)
-                if (connected) {
+                if (connected && wasCurrent) {
                     emitEvent(
                         mapOf(
                             "channelId" to channelId,

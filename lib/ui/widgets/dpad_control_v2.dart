@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../protocol/ir_patterns.dart';
-import '../../protocol/remote_codec_v2.dart';
+import '../../protocol/remote_codec_v4.dart';
 import '../../theme/app_theme_v2.dart';
 
 class DpadControlV2 extends StatelessWidget {
@@ -63,9 +63,9 @@ class DpadControlV2 extends StatelessWidget {
                 key: const Key('btn_up_v2'),
                 icon: Icons.keyboard_arrow_up_rounded,
                 label: 'ขึ้น',
-                onTap: () => onKeyTap(RemoteKeyCodeV2.dpadUp, IrAction.dpadUp),
-                onHoldStart: () => onKeyHoldStart(RemoteKeyCodeV2.dpadUp),
-                onHoldEnd: () => onKeyHoldEnd(RemoteKeyCodeV2.dpadUp),
+                onTap: () => onKeyTap(RemoteKeyCodeV4.dpadUp, IrAction.dpadUp),
+                onHoldStart: () => onKeyHoldStart(RemoteKeyCodeV4.dpadUp),
+                onHoldEnd: () => onKeyHoldEnd(RemoteKeyCodeV4.dpadUp),
               ),
             ),
             Positioned(
@@ -74,9 +74,9 @@ class DpadControlV2 extends StatelessWidget {
                 key: const Key('btn_down_v2'),
                 icon: Icons.keyboard_arrow_down_rounded,
                 label: 'ลง',
-                onTap: () => onKeyTap(RemoteKeyCodeV2.dpadDown, IrAction.dpadDown),
-                onHoldStart: () => onKeyHoldStart(RemoteKeyCodeV2.dpadDown),
-                onHoldEnd: () => onKeyHoldEnd(RemoteKeyCodeV2.dpadDown),
+                onTap: () => onKeyTap(RemoteKeyCodeV4.dpadDown, IrAction.dpadDown),
+                onHoldStart: () => onKeyHoldStart(RemoteKeyCodeV4.dpadDown),
+                onHoldEnd: () => onKeyHoldEnd(RemoteKeyCodeV4.dpadDown),
               ),
             ),
             Positioned(
@@ -85,9 +85,9 @@ class DpadControlV2 extends StatelessWidget {
                 key: const Key('btn_left_v2'),
                 icon: Icons.keyboard_arrow_left_rounded,
                 label: 'ซ้าย',
-                onTap: () => onKeyTap(RemoteKeyCodeV2.dpadLeft, IrAction.dpadLeft),
-                onHoldStart: () => onKeyHoldStart(RemoteKeyCodeV2.dpadLeft),
-                onHoldEnd: () => onKeyHoldEnd(RemoteKeyCodeV2.dpadLeft),
+                onTap: () => onKeyTap(RemoteKeyCodeV4.dpadLeft, IrAction.dpadLeft),
+                onHoldStart: () => onKeyHoldStart(RemoteKeyCodeV4.dpadLeft),
+                onHoldEnd: () => onKeyHoldEnd(RemoteKeyCodeV4.dpadLeft),
               ),
             ),
             Positioned(
@@ -96,9 +96,9 @@ class DpadControlV2 extends StatelessWidget {
                 key: const Key('btn_right_v2'),
                 icon: Icons.keyboard_arrow_right_rounded,
                 label: 'ขวา',
-                onTap: () => onKeyTap(RemoteKeyCodeV2.dpadRight, IrAction.dpadRight),
-                onHoldStart: () => onKeyHoldStart(RemoteKeyCodeV2.dpadRight),
-                onHoldEnd: () => onKeyHoldEnd(RemoteKeyCodeV2.dpadRight),
+                onTap: () => onKeyTap(RemoteKeyCodeV4.dpadRight, IrAction.dpadRight),
+                onHoldStart: () => onKeyHoldStart(RemoteKeyCodeV4.dpadRight),
+                onHoldEnd: () => onKeyHoldEnd(RemoteKeyCodeV4.dpadRight),
               ),
             ),
             Semantics(
@@ -126,7 +126,7 @@ class DpadControlV2 extends StatelessWidget {
                     customBorder: const CircleBorder(),
                     onTap: () {
                       HapticFeedback.mediumImpact();
-                      onKeyTap(RemoteKeyCodeV2.dpadCenter, IrAction.ok);
+                      onKeyTap(RemoteKeyCodeV4.dpadCenter, IrAction.ok);
                     },
                     child: Center(
                       child: Text(

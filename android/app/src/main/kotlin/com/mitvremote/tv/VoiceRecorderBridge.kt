@@ -101,22 +101,24 @@ class VoiceRecorderBridge(
         if (minBuf <= 0) return false
         val bufferSize = maxOf(minBuf * 2, CHUNK_BYTES * 4)
 
-        val recorder = try {
-            AudioRecord(
-                MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                SAMPLE_RATE,
-                CHANNEL_CONFIG,
-                AUDIO_FORMAT,
-                bufferSize,
-            )
-        } catch (_: Exception) {
-            return false
+        val sources = intArrayOf(
+            MediaRecorder.AudioSource.MIC,
+            MediaRecorder.AudioSource.VOICE_RECOGNITION,
+        )
+        var recorder: AudioRecord? = null
+        for (src in sources) {
+            val candidate = try {
+                AudioRecord(src, SAMPLE_RATE, CHANNEL_CONFIG, AUDIO_FORMAT, bufferSize)
+            } catch (_: Exception) {
+                null
+            }
+            if (candidate != null && candidate.state == AudioRecord.STATE_INITIALIZED) {
+                recorder = candidate
+                break
+            }
+            candidate?.release()
         }
-
-        if (recorder.state != AudioRecord.STATE_INITIALIZED) {
-            recorder.release()
-            return false
-        }
+        if (recorder == null) return false
 
         audioRecord = recorder
         isRecording.set(true)

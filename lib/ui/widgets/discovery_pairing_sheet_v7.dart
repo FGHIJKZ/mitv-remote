@@ -1,19 +1,20 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../protocol/discovery_parser.dart';
-import '../../state/remote_controller.dart';
-import '../../theme/app_theme.dart';
+import '../../state/remote_controller_v7.dart';
+import '../../theme/app_theme_v2.dart';
 
-class DiscoveryPairingSheet extends StatefulWidget {
-  const DiscoveryPairingSheet({super.key, required this.controller});
+class DiscoveryPairingSheetV7 extends StatefulWidget {
+  const DiscoveryPairingSheetV7({super.key, required this.controller});
 
-  final RemoteController controller;
+  final RemoteControllerV7 controller;
 
   @override
-  State<DiscoveryPairingSheet> createState() => _DiscoveryPairingSheetState();
+  State<DiscoveryPairingSheetV7> createState() => _DiscoveryPairingSheetV7State();
 }
 
-class _DiscoveryPairingSheetState extends State<DiscoveryPairingSheet> {
+class _DiscoveryPairingSheetV7State extends State<DiscoveryPairingSheetV7> {
   final TextEditingController _ipCtrl = TextEditingController();
   final TextEditingController _pinCtrl = TextEditingController();
   bool _awaitingPin = false;
@@ -21,7 +22,9 @@ class _DiscoveryPairingSheetState extends State<DiscoveryPairingSheet> {
   @override
   void initState() {
     super.initState();
-    widget.controller.scanWifi();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.controller.scanWifi();
+    });
   }
 
   @override
@@ -32,6 +35,7 @@ class _DiscoveryPairingSheetState extends State<DiscoveryPairingSheet> {
   }
 
   Future<void> _connectOrPair(TvDevice tv) async {
+    HapticFeedback.selectionClick();
     if (widget.controller.isPaired(tv.ip)) {
       await widget.controller.selectTv(tv);
       if (mounted) Navigator.of(context).pop();
@@ -44,6 +48,7 @@ class _DiscoveryPairingSheetState extends State<DiscoveryPairingSheet> {
   }
 
   Future<void> _submitPin() async {
+    HapticFeedback.mediumImpact();
     final ok = await widget.controller.submitPairingPin(_pinCtrl.text);
     if (ok && mounted) {
       Navigator.of(context).pop();
@@ -52,7 +57,7 @@ class _DiscoveryPairingSheetState extends State<DiscoveryPairingSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = Theme.of(context).extension<RemoteThemeColors>()!;
+    final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
     return AnimatedBuilder(
       animation: widget.controller,
       builder: (context, _) {
@@ -72,16 +77,23 @@ class _DiscoveryPairingSheetState extends State<DiscoveryPairingSheet> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      _awaitingPin ? 'กรอกรหัส PIN 6 หลักบนหน้าจอทีวี' : 'ค้นหาทีวีในวง Wi-Fi เดียวกัน',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
+                    Expanded(
+                      child: Text(
+                        _awaitingPin ? 'กรอกรหัส 6 หลักบนจอทีวี' : 'เชื่อมต่อและจับคู่ทีวี',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
                     ),
                     if (!_awaitingPin)
                       IconButton(
-                        tooltip: 'สแกนซ้ำ',
-                        onPressed: ctrl.isScanning ? null : ctrl.scanWifi,
+                        tooltip: 'ค้นหาซ้ำ',
+                        onPressed: ctrl.isScanning
+                            ? null
+                            : () {
+                                HapticFeedback.lightImpact();
+                                ctrl.scanWifi();
+                              },
                         icon: ctrl.isScanning
                             ? const SizedBox(
                                 width: 20,
@@ -106,7 +118,7 @@ class _DiscoveryPairingSheetState extends State<DiscoveryPairingSheet> {
                   ),
                 if (_awaitingPin) ...[
                   Text(
-                    'ดูรหัสตัวเลข/ตัวอักษร 6 หลักที่มุมหน้าจอทีวี แล้วกรอกด้านล่าง (ครั้งเดียว)',
+                    'ดูรหัส 6 ตัว (0-9, A-F) ที่ปรากฏบนหน้าจอทีวี แล้วกรอกด้านล่าง',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(color: tokens.mutedText),
                   ),
                   const SizedBox(height: 12),
@@ -116,7 +128,7 @@ class _DiscoveryPairingSheetState extends State<DiscoveryPairingSheet> {
                     textCapitalization: TextCapitalization.characters,
                     maxLength: 6,
                     decoration: const InputDecoration(
-                      labelText: 'รหัส PIN 6 หลัก (เช่น A1B2C3)',
+                      labelText: 'รหัสจับคู่ 6 ตัว (เช่น 2C39B4)',
                       border: OutlineInputBorder(),
                     ),
                     onSubmitted: (_) => _submitPin(),
@@ -127,17 +139,18 @@ class _DiscoveryPairingSheetState extends State<DiscoveryPairingSheet> {
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () async {
+                            HapticFeedback.lightImpact();
                             await ctrl.cancelPairing();
                             if (mounted) setState(() => _awaitingPin = false);
                           },
-                          child: const Text('ย้อนกลับ'),
+                          child: const Text('ยกเลิก'),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: FilledButton(
                           onPressed: _submitPin,
-                          child: const Text('ยืนยันจับคู่'),
+                          child: const Text('ยืนยันรหัส'),
                         ),
                       ),
                     ],
@@ -147,7 +160,7 @@ class _DiscoveryPairingSheetState extends State<DiscoveryPairingSheet> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       child: Text(
-                        'ยังไม่พบทีวี ลองกดรีเฟรชหรือกรอก IP ด้านล่าง',
+                        'ยังไม่พบทีวีในวง Wi-Fi เดียวกัน ลองกดค้นหาซ้ำหรือกรอก IP ด้านล่าง',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: tokens.mutedText),
                       ),
@@ -155,26 +168,51 @@ class _DiscoveryPairingSheetState extends State<DiscoveryPairingSheet> {
                   for (final tv in ctrl.discoveredTvs)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(
-                            color: ctrl.activeTv?.ip == tv.ip
-                                ? tokens.accent
-                                : tokens.controlBorder,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: tokens.controlFill,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: ctrl.activeTv?.ip == tv.ip ? tokens.cyanGlow : tokens.glassBorder,
                           ),
                         ),
-                        tileColor: tokens.controlSurface,
-                        leading: Icon(
-                          Icons.tv_rounded,
-                          color: ctrl.isPaired(tv.ip) ? tokens.connectedGreen : tokens.accent,
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.tv_rounded,
+                              color: ctrl.isPaired(tv.ip) ? tokens.onlineGreen : tokens.cyanGlow,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    tv.displayName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                  ),
+                                  Text(
+                                    '${tv.ip} • ${ctrl.isPaired(tv.ip) ? 'จับคู่แล้ว' : 'ยังไม่จับคู่'}',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(color: tokens.mutedText),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            FilledButton(
+                              onPressed: () => _connectOrPair(tv),
+                              child: Text(ctrl.isPaired(tv.ip) ? 'เชื่อมต่อ' : 'เริ่มจับคู่'),
+                            ),
+                          ],
                         ),
-                        title: Text(tv.displayName),
-                        subtitle: Text(
-                          '${tv.ip} • ${ctrl.isPaired(tv.ip) ? 'จับคู่แล้ว (แตะเพื่อเชื่อม)' : 'แตะเพื่อจับคู่ PIN'}',
-                        ),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => _connectOrPair(tv),
                       ),
                     ),
                   const SizedBox(height: 8),
@@ -185,7 +223,7 @@ class _DiscoveryPairingSheetState extends State<DiscoveryPairingSheet> {
                           controller: _ipCtrl,
                           keyboardType: TextInputType.number,
                           decoration: const InputDecoration(
-                            labelText: 'ใส่ IP ทีวีเอง (เช่น 192.168.1.52)',
+                            labelText: 'กรอก IP ทีวีเอง (เช่น 192.168.1.52)',
                             border: OutlineInputBorder(),
                             isDense: true,
                           ),
@@ -198,7 +236,7 @@ class _DiscoveryPairingSheetState extends State<DiscoveryPairingSheet> {
                           if (ip.isEmpty) return;
                           _connectOrPair(TvDevice(ip: ip, name: ip));
                         },
-                        child: const Text('เชื่อมต่อ'),
+                        child: const Text('เริ่มจับคู่'),
                       ),
                     ],
                   ),

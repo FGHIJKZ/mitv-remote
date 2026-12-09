@@ -1,34 +1,43 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'state/remote_controller_v6.dart';
+import 'state/remote_controller_v7.dart';
 import 'theme/app_theme_v2.dart';
-import 'ui/remote_screen_v6.dart';
+import 'ui/remote_screen_v7.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  runApp(const MiTvRemoteAppV6());
+  runApp(const MiTvRemoteAppV7());
 }
 
-class MiTvRemoteAppV6 extends StatefulWidget {
-  const MiTvRemoteAppV6({super.key});
+class MiTvRemoteAppV7 extends StatefulWidget {
+  const MiTvRemoteAppV7({super.key});
 
   @override
-  State<MiTvRemoteAppV6> createState() => _MiTvRemoteAppV6State();
+  State<MiTvRemoteAppV7> createState() => _MiTvRemoteAppV7State();
 }
 
-class _MiTvRemoteAppV6State extends State<MiTvRemoteAppV6> {
-  late final RemoteControllerV6 _controller;
+class _MiTvRemoteAppV7State extends State<MiTvRemoteAppV7> with WidgetsBindingObserver {
+  late final RemoteControllerV7 _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = RemoteControllerV6()..init();
+    WidgetsBinding.instance.addObserver(this);
+    _controller = RemoteControllerV7()..init();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _controller.onAppResumed();
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
   }
@@ -41,7 +50,7 @@ class _MiTvRemoteAppV6State extends State<MiTvRemoteAppV6> {
       theme: AppThemeV2.dark,
       darkTheme: AppThemeV2.dark,
       themeMode: ThemeMode.dark,
-      home: RemoteScreenV6(controller: _controller),
+      home: RemoteScreenV7(controller: _controller),
     );
   }
 }

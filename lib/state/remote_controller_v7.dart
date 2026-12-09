@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -10,15 +11,15 @@ import '../protocol/discovery_parser.dart';
 import '../protocol/ir_patterns.dart';
 import '../protocol/polo_codec.dart';
 import '../protocol/proto_wire.dart';
-import '../protocol/remote_codec_v2.dart';
-import '../services/update_checker_v3.dart';
+import '../protocol/remote_codec_v4.dart';
+import '../services/update_checker_v7.dart';
 
-enum ControlModeV3 { wifi, ir }
+enum ControlModeV7 { wifi, ir }
 
-enum ConnectionStatusV3 { offline, scanning, pairing, connecting, connected }
+enum ConnectionStatusV7 { offline, scanning, pairing, connecting, connected }
 
-class TlsCertParamsV3 {
-  const TlsCertParamsV3({
+class TlsCertParamsV7 {
+  const TlsCertParamsV7({
     required this.clientModulus,
     required this.clientExponent,
     required this.serverModulus,
@@ -31,8 +32,8 @@ class TlsCertParamsV3 {
   final Uint8List serverExponent;
 }
 
-class TvSocketEventV3 {
-  const TvSocketEventV3({
+class TvSocketEventV7 {
+  const TvSocketEventV7({
     required this.channelId,
     required this.type,
     this.bytes,
@@ -45,8 +46,11 @@ class TvSocketEventV3 {
   final String? message;
 }
 
-abstract interface class TvTransportV3 {
-  Stream<TvSocketEventV3> get socketEvents;
+abstract interface class TvTransportV7 {
+  Stream<TvSocketEventV7> get socketEvents;
+  Stream<Uint8List> get voiceAudioChunks;
+  Future<bool> startVoiceCapture();
+  Future<void> stopVoiceCapture();
   Future<List<TvDevice>> scanWifiTvs();
   Future<bool> hasIrEmitter();
   Future<void> transmitIr(IrPattern pattern);
@@ -54,23 +58,45 @@ abstract interface class TvTransportV3 {
   Future<void> connectSocket(String channelId, String host, int port);
   Future<void> sendBytes(String channelId, Uint8List bytes);
   Future<void> closeSocket(String channelId);
-  Future<TlsCertParamsV3> getCertParams(String channelId);
+  Future<TlsCertParamsV7> getCertParams(String channelId);
 }
 
-class MethodChannelTvTransportV3 implements TvTransportV3 {
+class MethodChannelTvTransportV7 implements TvTransportV7 {
   static const _tlsMethod = MethodChannel('tv_remote/tls');
   static const _tlsEvents = EventChannel('tv_remote/tls_events');
   static const _discovery = MethodChannel('tv_remote/discovery');
   static const _ir = MethodChannel('tv_remote/ir');
   static const _system = MethodChannel('tv_remote/system');
+  static const _voiceMethod = MethodChannel('tv_remote/voice');
+  static const _voiceEvents = EventChannel('tv_remote/voice_events');
 
-  Stream<TvSocketEventV3>? _cachedEvents;
+  Stream<TvSocketEventV7>? _cachedEvents;
+  Stream<Uint8List>? _cachedVoiceChunks;
 
   @override
-  Stream<TvSocketEventV3> get socketEvents {
+  Stream<Uint8List> get voiceAudioChunks {
+    _cachedVoiceChunks ??= _voiceEvents
+        .receiveBroadcastStream()
+        .where((event) => event is Uint8List)
+        .cast<Uint8List>()
+        .asBroadcastStream();
+    return _cachedVoiceChunks!;
+  }
+
+  @override
+  Future<bool> startVoiceCapture() async =>
+      (await _voiceMethod.invokeMethod<bool>('start')) ?? false;
+
+  @override
+  Future<void> stopVoiceCapture() async {
+    await _voiceMethod.invokeMethod<void>('stop');
+  }
+
+  @override
+  Stream<TvSocketEventV7> get socketEvents {
     _cachedEvents ??= _tlsEvents.receiveBroadcastStream().map((event) {
       final map = Map<Object?, Object?>.from(event as Map);
-      return TvSocketEventV3(
+      return TvSocketEventV7(
         channelId: map['channelId'] as String? ?? '',
         type: map['type'] as String? ?? '',
         bytes: map['bytes'] as Uint8List?,
@@ -155,13 +181,13 @@ class MethodChannelTvTransportV3 implements TvTransportV3 {
   }
 
   @override
-  Future<TlsCertParamsV3> getCertParams(String channelId) async {
+  Future<TlsCertParamsV7> getCertParams(String channelId) async {
     final res = Map<Object?, Object?>.from(
       (await _tlsMethod.invokeMethod<Map<Object?, Object?>>('getCertParams', {
         'channelId': channelId,
       }))!,
     );
-    return TlsCertParamsV3(
+    return TlsCertParamsV7(
       clientModulus: res['clientModulus'] as Uint8List,
       clientExponent: res['clientExponent'] as Uint8List,
       serverModulus: res['serverModulus'] as Uint8List,
@@ -170,14 +196,14 @@ class MethodChannelTvTransportV3 implements TvTransportV3 {
   }
 }
 
-class RemoteControllerV3 extends ChangeNotifier {
-  RemoteControllerV3({
-    TvTransportV3? transport,
-    UpdateCheckerV3? updateChecker,
+class RemoteControllerV7 extends ChangeNotifier {
+  RemoteControllerV7({
+    TvTransportV7? transport,
+    UpdateCheckerV7? updateChecker,
     this.reconnectBaseDelay = const Duration(seconds: 4),
-    this.watchdogTimeout = const Duration(seconds: 14),
-  })  : _transport = transport ?? MethodChannelTvTransportV3(),
-        _updateChecker = updateChecker ?? UpdateCheckerV3();
+    this.watchdogTimeout = const Duration(seconds: 30),
+  })  : _transport = transport ?? MethodChannelTvTransportV7(),
+        _updateChecker = updateChecker ?? UpdateCheckerV7();
 
   static const _prefSavedTv = 'saved_tv_device_v3';
   static const _prefPairedIps = 'paired_tv_ips_v3';
@@ -185,12 +211,13 @@ class RemoteControllerV3 extends ChangeNotifier {
   static const String _pairingChannel = 'pairing';
   static const String _remoteChannel = 'remote';
 
-  final TvTransportV3 _transport;
-  final UpdateCheckerV3 _updateChecker;
+  final TvTransportV7 _transport;
+  final UpdateCheckerV7 _updateChecker;
   final Duration reconnectBaseDelay;
   final Duration watchdogTimeout;
 
-  StreamSubscription<TvSocketEventV3>? _socketSub;
+  StreamSubscription<TvSocketEventV7>? _socketSub;
+  StreamSubscription<Uint8List>? _voiceSub;
   final FrameSplitter _pairingSplitter = FrameSplitter();
   final FrameSplitter _remoteSplitter = FrameSplitter();
 
@@ -199,26 +226,35 @@ class RemoteControllerV3 extends ChangeNotifier {
   Completer<void>? _remoteReadyCompleter;
   Timer? _reconnectTimer;
   Timer? _watchdogTimer;
+  Timer? _voiceFallbackTimer;
+  Timer? _voiceMaxDurationTimer;
   int _reconnectAttempt = 0;
   bool _manualDisconnect = false;
   bool _manualModeOverride = false;
   bool _wasTvOffOrOffline = false;
   bool _disposed = false;
+  static const int _voiceChunkMinBytes = 8192;
+  static const int _voiceChunkMaxBytes = 20480;
+
+  bool isVoiceListening = false;
+  int? _voiceSessionId;
+  bool _voiceReady = false;
+  final BytesBuilder _voiceBuffer = BytesBuilder(copy: false);
 
   List<TvDevice> discoveredTvs = const [];
   TvDevice? activeTv;
   Set<String> pairedIps = {};
   List<AppShortcutV2> shortcuts = AppShortcutV2.defaultFour();
 
-  ControlModeV3 controlMode = ControlModeV3.wifi;
-  ConnectionStatusV3 status = ConnectionStatusV3.offline;
+  ControlModeV7 controlMode = ControlModeV7.wifi;
+  ConnectionStatusV7 status = ConnectionStatusV7.offline;
   bool hasIr = false;
   bool isScanning = false;
   bool isTvOn = false;
   String? thaiStatusNotice;
   String? errorMessage;
 
-  AppUpdateInfo? availableUpdate;
+  AppUpdateInfoV7? availableUpdate;
   bool isCheckingUpdate = false;
 
   int? volumeLevel;
@@ -226,21 +262,22 @@ class RemoteControllerV3 extends ChangeNotifier {
   bool volumeMuted = false;
   String? currentAppPackage;
 
-  int _activeFeatures = RemoteFeatureV2.defaultClientMask;
+  int _activeFeatures = RemoteFeatureV4.defaultClientMask;
   int _imeCounter = 0;
   int _imeFieldCounter = 0;
 
   String get connectionBadgeThai => switch (status) {
-        ConnectionStatusV3.connected => isTvOn ? 'ออนไลน์' : 'ทีวีปิดอยู่',
-        ConnectionStatusV3.connecting || ConnectionStatusV3.scanning => 'กำลังต่อ',
-        ConnectionStatusV3.pairing => 'กำลังจับคู่',
-        ConnectionStatusV3.offline => 'ออฟไลน์',
+        ConnectionStatusV7.connected => isTvOn ? 'ออนไลน์' : 'ทีวีปิดอยู่',
+        ConnectionStatusV7.connecting || ConnectionStatusV7.scanning => 'กำลังต่อ',
+        ConnectionStatusV7.pairing => 'กำลังจับคู่',
+        ConnectionStatusV7.offline => 'ออฟไลน์',
       };
 
   String get currentAppTitle => AppShortcutV2.friendlyAppName(currentAppPackage);
 
   Future<void> init() async {
     _socketSub = _transport.socketEvents.listen(_onSocketEvent);
+    _voiceSub = _transport.voiceAudioChunks.listen(_onVoiceAudioChunk);
     hasIr = await _transport.hasIrEmitter();
 
     final prefs = await SharedPreferences.getInstance();
@@ -271,7 +308,7 @@ class RemoteControllerV3 extends ChangeNotifier {
       final info = await _updateChecker.checkForUpdate();
       availableUpdate = info;
       if (!silent && info == null) {
-        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV3.currentVersionName})';
+        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV7.currentVersionName})';
       }
     } finally {
       isCheckingUpdate = false;
@@ -294,8 +331,8 @@ class RemoteControllerV3 extends ChangeNotifier {
     isScanning = true;
     errorMessage = null;
     thaiStatusNotice = 'กำลังค้นหาทีวีในวง Wi-Fi เดียวกัน...';
-    if (status == ConnectionStatusV3.offline) {
-      status = ConnectionStatusV3.scanning;
+    if (status == ConnectionStatusV7.offline) {
+      status = ConnectionStatusV7.scanning;
     }
     notifyListeners();
     try {
@@ -313,8 +350,8 @@ class RemoteControllerV3 extends ChangeNotifier {
       errorMessage = 'สแกน Wi-Fi ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
     } finally {
       isScanning = false;
-      if (status == ConnectionStatusV3.scanning) {
-        status = ConnectionStatusV3.offline;
+      if (status == ConnectionStatusV7.scanning) {
+        status = ConnectionStatusV7.offline;
       }
       notifyListeners();
     }
@@ -339,7 +376,7 @@ class RemoteControllerV3 extends ChangeNotifier {
     activeTv = device;
     errorMessage = null;
     thaiStatusNotice = 'กำลังส่งคำขอจับคู่ไปที่ ${device.displayName}...';
-    status = ConnectionStatusV3.pairing;
+    status = ConnectionStatusV7.pairing;
     _pairingSplitter.clear();
     notifyListeners();
 
@@ -354,7 +391,7 @@ class RemoteControllerV3 extends ChangeNotifier {
       return true;
     } catch (_) {
       errorMessage = 'เริ่มจับคู่ไม่สำเร็จ กรุณาเช็กว่าทีวีเปิดอยู่และอยู่ Wi-Fi เดียวกัน';
-      status = ConnectionStatusV3.offline;
+      status = ConnectionStatusV7.offline;
       thaiStatusNotice = null;
       await _transport.closeSocket(_pairingChannel);
       notifyListeners();
@@ -401,8 +438,8 @@ class RemoteControllerV3 extends ChangeNotifier {
 
   Future<void> cancelPairing() async {
     await _transport.closeSocket(_pairingChannel);
-    if (status == ConnectionStatusV3.pairing) {
-      status = ConnectionStatusV3.offline;
+    if (status == ConnectionStatusV7.pairing) {
+      status = ConnectionStatusV7.offline;
       thaiStatusNotice = null;
       notifyListeners();
     }
@@ -415,7 +452,7 @@ class RemoteControllerV3 extends ChangeNotifier {
     if (!isAutoReconnect) {
       _reconnectAttempt = 0;
       errorMessage = null;
-      status = ConnectionStatusV3.connecting;
+      status = ConnectionStatusV7.connecting;
       thaiStatusNotice = 'กำลังต่อกับ ${device.displayName}...';
       notifyListeners();
     }
@@ -426,14 +463,14 @@ class RemoteControllerV3 extends ChangeNotifier {
       await _transport.connectSocket(_remoteChannel, device.ip, 6466);
       await _remoteReadyCompleter!.future.timeout(const Duration(seconds: 10));
       _reconnectAttempt = 0;
-      status = ConnectionStatusV3.connected;
+      status = ConnectionStatusV7.connected;
       _resetWatchdog();
       _applyTvStateTransition();
       notifyListeners();
       return true;
     } catch (_) {
       _cancelWatchdog();
-      status = ConnectionStatusV3.offline;
+      status = ConnectionStatusV7.offline;
       isTvOn = false;
       _onTvUnavailable('ไม่สามารถเชื่อมต่อทีวีได้ (ทีวีอาจปิดอยู่)');
       _scheduleReconnectIfPaired();
@@ -442,16 +479,16 @@ class RemoteControllerV3 extends ChangeNotifier {
     }
   }
 
-  void setControlMode(ControlModeV3 mode) {
+  void setControlMode(ControlModeV7 mode) {
     _manualModeOverride = true;
     controlMode = mode;
     errorMessage = null;
-    thaiStatusNotice = mode == ControlModeV3.ir
+    thaiStatusNotice = mode == ControlModeV7.ir
         ? 'สลับเป็นโหมดอินฟราเรด (IR) แบบแมนวลแล้ว'
         : 'สลับเป็นโหมด Wi-Fi แบบแมนวลแล้ว';
     notifyListeners();
-    if (mode == ControlModeV3.wifi &&
-        status != ConnectionStatusV3.connected &&
+    if (mode == ControlModeV7.wifi &&
+        status != ConnectionStatusV7.connected &&
         activeTv != null &&
         pairedIps.contains(activeTv!.ip)) {
       unawaited(connectRemote(activeTv!));
@@ -461,9 +498,9 @@ class RemoteControllerV3 extends ChangeNotifier {
   Future<void> sendKey(
     int keyCode, {
     IrAction? irFallback,
-    int direction = RemoteDirectionV2.short,
+    int direction = RemoteDirectionV4.short,
   }) async {
-    if (controlMode == ControlModeV3.ir) {
+    if (controlMode == ControlModeV7.ir) {
       if (irFallback != null) {
         await sendIr(irFallback);
       } else {
@@ -473,7 +510,7 @@ class RemoteControllerV3 extends ChangeNotifier {
       return;
     }
 
-    if (status != ConnectionStatusV3.connected) {
+    if (status != ConnectionStatusV7.connected) {
       if (activeTv != null && pairedIps.contains(activeTv!.ip)) {
         final ok = await connectRemote(activeTv!);
         if (!ok) return;
@@ -485,11 +522,11 @@ class RemoteControllerV3 extends ChangeNotifier {
     }
 
     try {
-      final bytes = frameMessage(RemoteCodecV2.encodeKeyInject(keyCode, direction: direction));
+      final bytes = frameMessage(RemoteCodecV4.encodeKeyInject(keyCode, direction: direction));
       await _transport.sendBytes(_remoteChannel, bytes);
     } catch (_) {
       _cancelWatchdog();
-      status = ConnectionStatusV3.offline;
+      status = ConnectionStatusV7.offline;
       isTvOn = false;
       _onTvUnavailable('การเชื่อมต่อทีวีหลุด');
       _scheduleReconnectIfPaired();
@@ -514,37 +551,37 @@ class RemoteControllerV3 extends ChangeNotifier {
   Future<void> openTvSettings({
     Duration stepDelay = const Duration(milliseconds: 250),
   }) async {
-    if (controlMode == ControlModeV3.ir) {
+    if (controlMode == ControlModeV7.ir) {
       await sendIr(IrAction.menu);
       return;
     }
-    await sendKey(RemoteKeyCodeV2.home);
+    await sendKey(RemoteKeyCodeV4.home);
     if (stepDelay > Duration.zero) {
       await Future<void>.delayed(const Duration(milliseconds: 550));
     }
-    await sendKey(RemoteKeyCodeV2.dpadUp);
+    await sendKey(RemoteKeyCodeV4.dpadUp);
     if (stepDelay > Duration.zero) await Future<void>.delayed(stepDelay);
-    await sendKey(RemoteKeyCodeV2.dpadRight);
+    await sendKey(RemoteKeyCodeV4.dpadRight);
     if (stepDelay > Duration.zero) await Future<void>.delayed(stepDelay);
-    await sendKey(RemoteKeyCodeV2.dpadRight);
+    await sendKey(RemoteKeyCodeV4.dpadRight);
     if (stepDelay > Duration.zero) await Future<void>.delayed(stepDelay);
-    await sendKey(RemoteKeyCodeV2.dpadCenter);
+    await sendKey(RemoteKeyCodeV4.dpadCenter);
   }
 
   Future<void> sendText(String text) async {
     if (text.isEmpty) return;
-    if (controlMode == ControlModeV3.ir) {
+    if (controlMode == ControlModeV7.ir) {
       errorMessage = 'การพิมพ์ข้อความรองรับเฉพาะโหมด Wi-Fi';
       notifyListeners();
       return;
     }
-    if (status != ConnectionStatusV3.connected) {
+    if (status != ConnectionStatusV7.connected) {
       errorMessage = 'กรุณาเชื่อมต่อทีวีผ่าน Wi-Fi ก่อนส่งข้อความ';
       notifyListeners();
       return;
     }
     final bytes = frameMessage(
-      RemoteCodecV2.encodeImeBatchEdit(
+      RemoteCodecV4.encodeImeBatchEdit(
         text: text,
         imeCounter: _imeCounter,
         fieldCounter: _imeFieldCounter,
@@ -553,20 +590,176 @@ class RemoteControllerV3 extends ChangeNotifier {
     await _transport.sendBytes(_remoteChannel, bytes);
   }
 
-  Future<void> sendBackspace() => sendKey(RemoteKeyCodeV2.del);
+  Future<void> sendBackspace() => sendKey(RemoteKeyCodeV4.del);
 
-  Future<void> sendEnter() => sendKey(RemoteKeyCodeV2.enter);
+  Future<void> sendEnter() => sendKey(RemoteKeyCodeV4.enter);
+
+  void onAppResumed() {
+    if (_disposed || _manualDisconnect) return;
+    final tv = activeTv;
+    if (tv == null || !pairedIps.contains(tv.ip)) return;
+    if (status == ConnectionStatusV7.offline) {
+      _cancelReconnect();
+      unawaited(connectRemote(tv, isAutoReconnect: true));
+    }
+  }
+
+  Future<void> toggleVoiceSearch({
+    Duration keyHoldDuration = const Duration(milliseconds: 250),
+  }) async {
+    if (isVoiceListening) {
+      await stopVoiceSearch();
+      return;
+    }
+    if (controlMode == ControlModeV7.ir) {
+      errorMessage = 'สั่งงานด้วยเสียงผ่านไมค์รองรับเฉพาะโหมด Wi-Fi';
+      notifyListeners();
+      return;
+    }
+    if (status != ConnectionStatusV7.connected) {
+      errorMessage = 'กรุณาเชื่อมต่อทีวีผ่าน Wi-Fi ก่อนสั่งงานด้วยเสียง';
+      notifyListeners();
+      return;
+    }
+    final ok = await _transport.startVoiceCapture();
+    if (!ok) {
+      errorMessage = 'กรุณาอนุญาตสิทธิ์ไมโครโฟนเพื่อสั่งงานด้วยเสียง';
+      notifyListeners();
+      return;
+    }
+
+    isVoiceListening = true;
+    _voiceSessionId = null;
+    _voiceReady = false;
+    _voiceBuffer.clear();
+    errorMessage = null;
+    thaiStatusNotice = 'กำลังเปิดไมค์บนทีวี... พูดได้เลย (แตะอีกครั้งเพื่อหยุด)';
+    notifyListeners();
+
+    // MiTV-MOOQ1 requires KEYCODE_SEARCH START_LONG -> END_LONG to emit RemoteVoiceBegin
+    await sendKey(RemoteKeyCodeV4.search, direction: RemoteDirectionV4.startLong);
+    if (keyHoldDuration > Duration.zero) {
+      await Future<void>.delayed(keyHoldDuration);
+    }
+    if (!isVoiceListening || _disposed) return;
+    await sendKey(RemoteKeyCodeV4.search, direction: RemoteDirectionV4.endLong);
+
+    _voiceFallbackTimer?.cancel();
+    _voiceFallbackTimer = Timer(const Duration(milliseconds: 2500), () {
+      if (!isVoiceListening || _voiceReady || _disposed) return;
+      _voiceSessionId = 1;
+      _voiceReady = true;
+      unawaited(
+        _transport.sendBytes(
+          _remoteChannel,
+          frameMessage(RemoteCodecV4.encodeVoiceBegin(1)),
+        ),
+      );
+      _flushVoiceBuffer(padFinal: false);
+    });
+
+    _voiceMaxDurationTimer?.cancel();
+    _voiceMaxDurationTimer = Timer(const Duration(seconds: 12), () {
+      if (isVoiceListening && !_disposed) {
+        unawaited(stopVoiceSearch());
+      }
+    });
+  }
+
+  Future<void> stopVoiceSearch({bool notifyTv = true}) async {
+    _voiceFallbackTimer?.cancel();
+    _voiceFallbackTimer = null;
+    _voiceMaxDurationTimer?.cancel();
+    _voiceMaxDurationTimer = null;
+
+    final wasListening = isVoiceListening;
+    final sessionId = _voiceSessionId;
+    final wasReady = _voiceReady;
+
+    if (wasListening) {
+      await _transport.stopVoiceCapture();
+      if (notifyTv && wasReady && sessionId != null && status == ConnectionStatusV7.connected) {
+        _flushVoiceBuffer(padFinal: true);
+        try {
+          await _transport.sendBytes(
+            _remoteChannel,
+            frameMessage(RemoteCodecV4.encodeVoiceEnd(sessionId)),
+          );
+        } catch (_) {}
+      }
+    }
+
+    _voiceBuffer.clear();
+    isVoiceListening = false;
+    _voiceReady = false;
+    _voiceSessionId = null;
+
+    if (wasListening) {
+      if (thaiStatusNotice?.startsWith('กำลังฟังเสียง') == true ||
+          thaiStatusNotice?.startsWith('กำลังเปิดไมค์') == true) {
+        thaiStatusNotice = null;
+      }
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  void _onVoiceAudioChunk(Uint8List chunk) {
+    if (!isVoiceListening || _disposed || chunk.isEmpty) return;
+    if (status != ConnectionStatusV7.connected) return;
+    _voiceBuffer.add(chunk);
+    if (_voiceReady && _voiceSessionId != null) {
+      _flushVoiceBuffer(padFinal: false);
+    }
+  }
+
+  void _flushVoiceBuffer({required bool padFinal}) {
+    final sessionId = _voiceSessionId;
+    if (sessionId == null || status != ConnectionStatusV7.connected) return;
+    if (_voiceBuffer.isEmpty) return;
+
+    final all = _voiceBuffer.takeBytes();
+    var offset = 0;
+
+    while (all.length - offset >= _voiceChunkMinBytes) {
+      final remaining = all.length - offset;
+      final size = remaining > _voiceChunkMaxBytes ? _voiceChunkMaxBytes : remaining;
+      final slice = Uint8List.sublistView(all, offset, offset + size);
+      offset += size;
+      unawaited(
+        _transport.sendBytes(
+          _remoteChannel,
+          frameMessage(RemoteCodecV4.encodeVoicePayload(sessionId, slice)),
+        ),
+      );
+    }
+
+    final leftover = all.length - offset;
+    if (leftover > 0) {
+      if (padFinal) {
+        final padded = Uint8List(_voiceChunkMinBytes);
+        padded.setRange(0, leftover, all, offset);
+        unawaited(
+          _transport.sendBytes(
+            _remoteChannel,
+            frameMessage(RemoteCodecV4.encodeVoicePayload(sessionId, padded)),
+          ),
+        );
+      } else {
+        _voiceBuffer.add(Uint8List.sublistView(all, offset));
+      }
+    }
+  }
 
   Future<void> launchApp(
     AppShortcutV2 shortcut, {
     Duration stepDelay = const Duration(milliseconds: 220),
   }) async {
-    if (controlMode == ControlModeV3.ir) {
+    if (controlMode == ControlModeV7.ir) {
       errorMessage = 'เปิดแอปทางลัดรองรับเฉพาะโหมด Wi-Fi';
       notifyListeners();
       return;
     }
-    if (status != ConnectionStatusV3.connected) {
+    if (status != ConnectionStatusV7.connected) {
       if (activeTv != null && pairedIps.contains(activeTv!.ip)) {
         final ok = await connectRemote(activeTv!);
         if (!ok) return;
@@ -580,22 +773,22 @@ class RemoteControllerV3 extends ChangeNotifier {
     if (shortcut.launchStrategy == AppLaunchStrategy.appLink && shortcut.appLink.isNotEmpty) {
       await _transport.sendBytes(
         _remoteChannel,
-        frameMessage(RemoteCodecV2.encodeAppLinkLaunch(shortcut.appLink)),
+        frameMessage(RemoteCodecV4.encodeAppLinkLaunch(shortcut.appLink)),
       );
       return;
     }
 
-    await sendKey(RemoteKeyCodeV2.home);
+    await sendKey(RemoteKeyCodeV4.home);
     if (stepDelay > Duration.zero) {
       await Future<void>.delayed(const Duration(milliseconds: 480));
     }
     for (var i = 0; i < shortcut.homeSlotIndex; i++) {
-      await sendKey(RemoteKeyCodeV2.dpadRight);
+      await sendKey(RemoteKeyCodeV4.dpadRight);
       if (stepDelay > Duration.zero) {
         await Future<void>.delayed(stepDelay);
       }
     }
-    await sendKey(RemoteKeyCodeV2.dpadCenter);
+    await sendKey(RemoteKeyCodeV4.dpadCenter);
   }
 
   Future<void> updateShortcut(int index, AppShortcutV2 shortcut) async {
@@ -616,7 +809,7 @@ class RemoteControllerV3 extends ChangeNotifier {
   void _onTvUnavailable(String reason) {
     _wasTvOffOrOffline = true;
     if (hasIr && !_manualModeOverride) {
-      controlMode = ControlModeV3.ir;
+      controlMode = ControlModeV7.ir;
       thaiStatusNotice = '$reason ระบบสลับไปใช้โหมด IR อัตโนมัติ';
       errorMessage = null;
     } else {
@@ -625,25 +818,25 @@ class RemoteControllerV3 extends ChangeNotifier {
   }
 
   void _applyTvStateTransition() {
-    if (status == ConnectionStatusV3.connected && !isTvOn) {
+    if (status == ConnectionStatusV7.connected && !isTvOn) {
       _wasTvOffOrOffline = true;
       if (hasIr && !_manualModeOverride) {
-        controlMode = ControlModeV3.ir;
+        controlMode = ControlModeV7.ir;
         thaiStatusNotice = 'ทีวีปิดอยู่ ระบบสลับไปใช้โหมด IR อัตโนมัติ';
       }
       return;
     }
-    if (status == ConnectionStatusV3.connected && isTvOn && _wasTvOffOrOffline) {
+    if (status == ConnectionStatusV7.connected && isTvOn && _wasTvOffOrOffline) {
       _wasTvOffOrOffline = false;
       _manualModeOverride = false;
-      if (controlMode != ControlModeV3.wifi) {
-        controlMode = ControlModeV3.wifi;
+      if (controlMode != ControlModeV7.wifi) {
+        controlMode = ControlModeV7.wifi;
         thaiStatusNotice = 'ทีวีกลับมาออนไลน์แล้ว สลับกลับโหมด Wi-Fi อัตโนมัติ';
       } else {
         thaiStatusNotice = null;
       }
       errorMessage = null;
-    } else if (status == ConnectionStatusV3.connected && isTvOn) {
+    } else if (status == ConnectionStatusV7.connected && isTvOn) {
       thaiStatusNotice = null;
       errorMessage = null;
     }
@@ -656,11 +849,11 @@ class RemoteControllerV3 extends ChangeNotifier {
 
   void _resetWatchdog() {
     _cancelWatchdog();
-    if (_disposed || status != ConnectionStatusV3.connected) return;
+    if (_disposed || status != ConnectionStatusV7.connected) return;
     _watchdogTimer = Timer(watchdogTimeout, () {
-      if (_disposed || status != ConnectionStatusV3.connected) return;
+      if (_disposed || status != ConnectionStatusV7.connected) return;
       unawaited(_transport.closeSocket(_remoteChannel));
-      status = ConnectionStatusV3.offline;
+      status = ConnectionStatusV7.offline;
       isTvOn = false;
       _onTvUnavailable('ไม่ได้รับสัญญาณตอบกลับจากทีวี');
       _scheduleReconnectIfPaired();
@@ -687,7 +880,7 @@ class RemoteControllerV3 extends ChangeNotifier {
     });
   }
 
-  void _onSocketEvent(TvSocketEventV3 event) {
+  void _onSocketEvent(TvSocketEventV7 event) {
     if (event.channelId == _pairingChannel) {
       if (event.type == 'data' && event.bytes != null) {
         for (final frame in _pairingSplitter.addBytes(event.bytes!)) {
@@ -715,8 +908,11 @@ class RemoteControllerV3 extends ChangeNotifier {
         if (_remoteReadyCompleter != null && !_remoteReadyCompleter!.isCompleted) {
           _remoteReadyCompleter!.completeError('การเชื่อมต่อถูกตัด');
         }
-        if (status == ConnectionStatusV3.connected) {
-          status = ConnectionStatusV3.offline;
+        if (status == ConnectionStatusV7.connected) {
+          if (isVoiceListening) {
+            unawaited(stopVoiceSearch(notifyTv: false));
+          }
+          status = ConnectionStatusV7.offline;
           isTvOn = false;
           _onTvUnavailable('การเชื่อมต่อทีวีหลุด');
           _scheduleReconnectIfPaired();
@@ -757,60 +953,81 @@ class RemoteControllerV3 extends ChangeNotifier {
   }
 
   void _handleRemoteFrame(Uint8List frame) {
-    final msg = RemoteCodecV2.decodeMessage(frame);
+    final msg = RemoteCodecV4.decodeMessage(frame);
     switch (msg.kind) {
-      case RemoteMessageKindV2.configure:
-        final supported = msg.supportedFeatures ?? RemoteFeatureV2.defaultClientMask;
-        _activeFeatures = RemoteFeatureV2.defaultClientMask & supported;
+      case RemoteMessageKindV4.configure:
+        final supported = msg.supportedFeatures ?? RemoteFeatureV4.defaultClientMask;
+        _activeFeatures = RemoteFeatureV4.defaultClientMask & supported;
         unawaited(
           _transport.sendBytes(
             _remoteChannel,
-            frameMessage(RemoteCodecV2.encodeConfigure(features: _activeFeatures)),
+            frameMessage(RemoteCodecV4.encodeConfigure(features: _activeFeatures)),
           ),
         );
-      case RemoteMessageKindV2.setActive:
+      case RemoteMessageKindV4.setActive:
         unawaited(
           _transport.sendBytes(
             _remoteChannel,
-            frameMessage(RemoteCodecV2.encodeSetActive(_activeFeatures)),
+            frameMessage(RemoteCodecV4.encodeSetActive(_activeFeatures)),
           ),
         );
-      case RemoteMessageKindV2.start:
+      case RemoteMessageKindV4.start:
         isTvOn = msg.isOn ?? true;
         if (_remoteReadyCompleter != null && !_remoteReadyCompleter!.isCompleted) {
           _remoteReadyCompleter!.complete();
         }
-        status = ConnectionStatusV3.connected;
+        status = ConnectionStatusV7.connected;
         _resetWatchdog();
         _applyTvStateTransition();
         notifyListeners();
-      case RemoteMessageKindV2.pingRequest:
+      case RemoteMessageKindV4.pingRequest:
         unawaited(
           _transport.sendBytes(
             _remoteChannel,
-            frameMessage(RemoteCodecV2.encodePingResponse(msg.pingVal1 ?? 0)),
+            frameMessage(RemoteCodecV4.encodePingResponse(msg.pingVal1 ?? 0)),
           ),
         );
-      case RemoteMessageKindV2.setVolumeLevel:
+      case RemoteMessageKindV4.setVolumeLevel:
         volumeLevel = msg.volumeLevel;
         volumeMax = msg.volumeMax;
         volumeMuted = msg.volumeMuted ?? false;
         notifyListeners();
-      case RemoteMessageKindV2.imeKeyInject:
+      case RemoteMessageKindV4.imeKeyInject:
         if (msg.currentAppPackage != null && msg.currentAppPackage!.isNotEmpty) {
           currentAppPackage = msg.currentAppPackage;
         }
         if (msg.imeCounter != null) _imeCounter = msg.imeCounter!;
         if (msg.imeFieldCounter != null) _imeFieldCounter = msg.imeFieldCounter!;
         notifyListeners();
-      case RemoteMessageKindV2.imeShowRequest:
-      case RemoteMessageKindV2.imeBatchEdit:
+      case RemoteMessageKindV4.imeShowRequest:
+      case RemoteMessageKindV4.imeBatchEdit:
         if (msg.imeCounter != null) _imeCounter = msg.imeCounter!;
         if (msg.imeFieldCounter != null) _imeFieldCounter = msg.imeFieldCounter!;
-      case RemoteMessageKindV2.error:
+      case RemoteMessageKindV4.voiceBegin:
+        if (isVoiceListening) {
+          _voiceFallbackTimer?.cancel();
+          _voiceFallbackTimer = null;
+          final sessionId = msg.voiceSessionId ?? 1;
+          _voiceSessionId = sessionId;
+          _voiceReady = true;
+          thaiStatusNotice = 'กำลังส่งเสียงพูดไปที่ทีวี... แตะอีกครั้งเพื่อหยุด';
+          unawaited(
+            _transport.sendBytes(
+              _remoteChannel,
+              frameMessage(RemoteCodecV4.encodeVoiceBegin(sessionId)),
+            ),
+          );
+          _flushVoiceBuffer(padFinal: false);
+          notifyListeners();
+        }
+      case RemoteMessageKindV4.voiceEnd:
+        if (isVoiceListening) {
+          unawaited(stopVoiceSearch(notifyTv: false));
+        }
+      case RemoteMessageKindV4.error:
         errorMessage = 'ทีวีแจ้งข้อผิดพลาดในการรับคำสั่ง';
         notifyListeners();
-      case RemoteMessageKindV2.unknown:
+      case RemoteMessageKindV4.unknown:
         break;
     }
   }
@@ -821,6 +1038,13 @@ class RemoteControllerV3 extends ChangeNotifier {
     _manualDisconnect = true;
     _cancelReconnect();
     _cancelWatchdog();
+    _voiceFallbackTimer?.cancel();
+    _voiceMaxDurationTimer?.cancel();
+    if (isVoiceListening) {
+      isVoiceListening = false;
+      unawaited(_transport.stopVoiceCapture());
+    }
+    _voiceSub?.cancel();
     _socketSub?.cancel();
     unawaited(_transport.closeSocket(_pairingChannel));
     unawaited(_transport.closeSocket(_remoteChannel));
