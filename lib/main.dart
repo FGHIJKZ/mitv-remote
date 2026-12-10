@@ -1,31 +1,31 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'state/remote_controller_v11.dart';
+import 'state/remote_controller_v12.dart';
 import 'theme/app_theme_v2.dart';
-import 'ui/remote_screen_v11.dart';
+import 'ui/remote_screen_v12.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  runApp(const MiTvRemoteAppV11());
+  runApp(const MiTvRemoteAppV12());
 }
 
-class MiTvRemoteAppV11 extends StatefulWidget {
-  const MiTvRemoteAppV11({super.key});
+class MiTvRemoteAppV12 extends StatefulWidget {
+  const MiTvRemoteAppV12({super.key});
 
   @override
-  State<MiTvRemoteAppV11> createState() => _MiTvRemoteAppV11State();
+  State<MiTvRemoteAppV12> createState() => _MiTvRemoteAppV12State();
 }
 
-class _MiTvRemoteAppV11State extends State<MiTvRemoteAppV11> with WidgetsBindingObserver {
-  late final RemoteControllerV11 _controller;
+class _MiTvRemoteAppV12State extends State<MiTvRemoteAppV12> with WidgetsBindingObserver {
+  late final RemoteControllerV12 _controller;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _controller = RemoteControllerV11()..init();
+    _controller = RemoteControllerV12()..init();
   }
 
   @override
@@ -50,7 +50,7 @@ class _MiTvRemoteAppV11State extends State<MiTvRemoteAppV11> with WidgetsBinding
       theme: AppThemeV2.dark,
       darkTheme: AppThemeV2.dark,
       themeMode: ThemeMode.dark,
-      home: RemoteScreenV11(controller: _controller),
+      home: RemoteScreenV12(controller: _controller),
     );
   }
 }

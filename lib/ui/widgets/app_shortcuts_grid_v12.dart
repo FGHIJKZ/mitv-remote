@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/app_shortcut_v2.dart';
 import '../../theme/app_theme_v2.dart';
 
-class AppGlassCardV9 extends StatefulWidget {
-  const AppGlassCardV9({
+class AppGlassCardV12 extends StatefulWidget {
+  const AppGlassCardV12({
     super.key,
     this.cardKey,
     required this.app,
@@ -21,10 +21,10 @@ class AppGlassCardV9 extends StatefulWidget {
   final VoidCallback? onLongPress;
 
   @override
-  State<AppGlassCardV9> createState() => _AppGlassCardV9State();
+  State<AppGlassCardV12> createState() => _AppGlassCardV12State();
 }
 
-class _AppGlassCardV9State extends State<AppGlassCardV9> {
+class _AppGlassCardV12State extends State<AppGlassCardV12> {
   bool _pressed = false;
 
   static Color _matteTintFor(AppShortcutV2 app) => switch (app.id) {
@@ -42,6 +42,63 @@ class _AppGlassCardV9State extends State<AppGlassCardV9> {
     const radius = 18.0;
     final isActive = widget.isActive;
 
+    // Full-bleed LinearGradient fills 100% corner-to-corner (no dark side vignettes).
+    final cardFill = LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color.lerp(const Color(0xFF211C33), tint, isActive ? 0.56 : 0.44)!,
+        Color.lerp(const Color(0xFF1A1629), tint, isActive ? 0.42 : 0.32)!,
+        Color.lerp(const Color(0xFF161324), tint, isActive ? 0.34 : 0.24)!,
+      ],
+    );
+
+    final innerRadius = BorderRadius.circular(isActive ? radius - 2.0 : radius);
+
+    final cardBody = ClipRRect(
+      borderRadius: innerRadius,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: cardFill,
+          borderRadius: innerRadius,
+          border: isActive
+              ? null
+              : Border.all(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  width: 1.0,
+                ),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: widget.cardKey,
+            borderRadius: innerRadius,
+            splashColor: tint.withValues(alpha: 0.28),
+            highlightColor: Colors.white.withValues(alpha: 0.08),
+            onHighlightChanged: (v) {
+              if (_pressed != v) setState(() => _pressed = v);
+            },
+            onTap: () {
+              HapticFeedback.selectionClick();
+              widget.onTap();
+            },
+            onLongPress: widget.onLongPress == null
+                ? null
+                : () {
+                    HapticFeedback.mediumImpact();
+                    widget.onLongPress!();
+                  },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: Center(
+                child: _MainBrandLockupV12(app: widget.app),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
     return Semantics(
       button: true,
       label: 'เปิด ${widget.app.label}',
@@ -50,7 +107,7 @@ class _AppGlassCardV9State extends State<AppGlassCardV9> {
         duration: const Duration(milliseconds: 90),
         curve: Curves.easeOut,
         child: Container(
-          padding: EdgeInsets.all(isActive ? 2.0 : 1.0),
+          padding: EdgeInsets.all(isActive ? 2.0 : 0.0),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(radius),
             gradient: isActive
@@ -64,12 +121,6 @@ class _AppGlassCardV9State extends State<AppGlassCardV9> {
                     ],
                   )
                 : null,
-            border: isActive
-                ? null
-                : Border.all(
-                    color: Colors.white.withValues(alpha: 0.14),
-                    width: 1.0,
-                  ),
             boxShadow: isActive
                 ? [
                     BoxShadow(
@@ -90,57 +141,15 @@ class _AppGlassCardV9State extends State<AppGlassCardV9> {
                     ),
                   ],
           ),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: BorderRadius.circular(radius - (isActive ? 2.0 : 1.0)),
-            clipBehavior: Clip.antiAlias,
-            child: Ink(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0, -0.1),
-                  radius: 1.15,
-                  colors: [
-                    Color.lerp(const Color(0xFF1D1A2D), tint, isActive ? 0.44 : 0.32)!,
-                    Color.lerp(const Color(0xFF1A1728), tint, 0.18)!,
-                    const Color(0xFF151322),
-                  ],
-                  stops: const [0.0, 0.62, 1.0],
-                ),
-              ),
-              child: InkWell(
-                key: widget.cardKey,
-                splashColor: tint.withValues(alpha: 0.28),
-                highlightColor: Colors.white.withValues(alpha: 0.06),
-                onHighlightChanged: (v) {
-                  if (_pressed != v) setState(() => _pressed = v);
-                },
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  widget.onTap();
-                },
-                onLongPress: widget.onLongPress == null
-                    ? null
-                    : () {
-                        HapticFeedback.mediumImpact();
-                        widget.onLongPress!();
-                      },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  child: Center(
-                    child: _MainBrandLockupV9(app: widget.app),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          child: cardBody,
         ),
       ),
     );
   }
 }
 
-class _MainBrandLockupV9 extends StatelessWidget {
-  const _MainBrandLockupV9({required this.app});
+class _MainBrandLockupV12 extends StatelessWidget {
+  const _MainBrandLockupV12({required this.app});
 
   final AppShortcutV2 app;
 
@@ -158,13 +167,20 @@ class _MainBrandLockupV9 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (app.id == 'seemoviethai') {
-      return Image.asset(
-        'assets/icons/logo_seemoviethai.png',
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.high,
-        errorBuilder: (_, _, _) => const Text(
-          'SEEMOVIEthai',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+      // Constrain height to 32px so the circular emblem matches the 28-30px icons on the other cards.
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox(
+          height: 32,
+          child: Image.asset(
+            'assets/icons/logo_seemoviethai.png',
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.high,
+            errorBuilder: (_, _, _) => const Text(
+              'SEEMOVIEthai',
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+            ),
+          ),
         ),
       );
     }
@@ -249,8 +265,8 @@ class _MainBrandLockupV9 extends StatelessWidget {
   }
 }
 
-class AppShortcutsGridV9 extends StatelessWidget {
-  const AppShortcutsGridV9({
+class AppShortcutsGridV12 extends StatelessWidget {
+  const AppShortcutsGridV12({
     super.key,
     required this.shortcuts,
     required this.activePackage,
@@ -304,8 +320,8 @@ class AppShortcutsGridV9 extends StatelessWidget {
           itemBuilder: (context, index) {
             final app = shortcuts[index];
             final isActive = activePackage != null && activePackage == app.packageName;
-            return AppGlassCardV9(
-              cardKey: Key('btn_shortcut_v9_$index'),
+            return AppGlassCardV12(
+              cardKey: Key('btn_shortcut_v12_$index'),
               app: app,
               isActive: isActive,
               onTap: () => onLaunch(app),

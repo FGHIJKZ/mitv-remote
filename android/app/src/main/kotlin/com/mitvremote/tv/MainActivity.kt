@@ -2,6 +2,7 @@
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -17,6 +18,33 @@ class MainActivity : FlutterActivity() {
     private var interceptVolumeKeys: Boolean = true
     @Volatile
     private var hwKeySink: EventChannel.EventSink? = null
+    @Volatile
+    private var shareSink: EventChannel.EventSink? = null
+    @Volatile
+    private var pendingSharedText: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        captureSharedIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureSharedIntent(intent)
+    }
+
+    private fun captureSharedIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND) return
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
+        if (text.isNullOrEmpty()) return
+        val sink = shareSink
+        if (sink != null) {
+            sink.success(text)
+        } else {
+            pendingSharedText = text
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -35,6 +63,18 @@ class MainActivity : FlutterActivity() {
 
                 override fun onCancel(arguments: Any?) {
                     hwKeySink = null
+                }
+            },
+        )
+
+        EventChannel(messenger, "tv_remote/share").setStreamHandler(
+            object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    shareSink = events
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    shareSink = null
                 }
             },
         )
@@ -60,6 +100,11 @@ class MainActivity : FlutterActivity() {
                 "setInterceptVolumeKeys" -> {
                     interceptVolumeKeys = call.argument<Boolean>("enabled") ?: true
                     result.success(true)
+                }
+                "getInitialSharedText" -> {
+                    val text = pendingSharedText
+                    pendingSharedText = null
+                    result.success(text)
                 }
                 else -> result.notImplemented()
             }
@@ -92,6 +137,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         hwKeySink = null
+        shareSink = null
         apkUpdaterBridge?.shutdown()
         tlsSocketBridge?.closeAll()
         super.onDestroy()

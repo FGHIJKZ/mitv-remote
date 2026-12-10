@@ -1,6 +1,6 @@
 {
-  "versionCode": 12,
-  "versionName": "1.4.0",
-  "notes": "1) เพิ่ม Quick Settings Tile ปุ่มลัด 'รีโมททีวี' บนแถบ Control Center ของ Poco F5\n2) เพิ่ม Sleep Timer ตั้งเวลาปิดทีวีได้อิสระ (ชั่วโมง+นาที หรือปุ่มลัด 15/30/60 นาที) พร้อมนับถอยหลังและยกเลิกได้\n3) เพิ่มปุ่ม 'วางและส่งจากคลิปบอร์ด' ในหน้าแป้นพิมพ์\n4) ลบ Wake-on-LAN ที่ทีวีไม่รองรับออกให้แอปคลีนขึ้น",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v11.apk"
+  "versionCode": 13,
+  "versionName": "1.5.0",
+  "notes": "1) แชร์ลิงก์ YouTube จากมือถือ → เปิดคลิปใน SmartTube บนทีวีทันที + ปุ่มวางลิงก์ YouTube ในเครื่องมือเพิ่มเติม\n2) ลบปุ่มกรอซ้าย-ขวา ขยายทัชแพดเต็มหน้าจอ และรองรับลากทัชแพดค้างเพื่อเลื่อนต่อเนื่องไม่ค้าง\n3) แถบระดับเสียงปัดซ้าย-ขวาเพื่อปรับเสียงได้\n4) แก้พื้นหลังปุ่มการ์ดแอป 4 ปุ่มให้สีเต็มปุ่ม 100% และปรับขนาดลูกกลม SEEMOVIEthai ให้สมดุลเท่าปุ่มอื่น",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v12.apk"
 }

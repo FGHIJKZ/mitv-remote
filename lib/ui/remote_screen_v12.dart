@@ -5,30 +5,33 @@ import 'package:material_ui/material_ui.dart';
 
 import '../protocol/ir_patterns.dart';
 import '../protocol/remote_codec_v4.dart';
-import '../state/remote_controller_v11.dart';
+import '../state/remote_controller_v12.dart';
 import '../theme/app_theme_v2.dart';
-import 'widgets/app_shortcuts_grid_v9.dart';
-import 'widgets/discovery_pairing_sheet_v11.dart';
+import 'widgets/app_shortcuts_grid_v12.dart';
+import 'widgets/discovery_pairing_sheet_v12.dart';
 import 'widgets/dpad_control_v9.dart';
-import 'widgets/touchpad_control_v10.dart';
-import 'widgets/update_dialog_v11.dart';
+import 'widgets/touchpad_control_v12.dart';
+import 'widgets/update_dialog_v12.dart';
 import 'widgets/utility_sheets_v2.dart';
-import 'widgets/utility_sheets_v11.dart';
+import 'widgets/utility_sheets_v12.dart';
 
-class RemoteScreenV11 extends StatefulWidget {
-  const RemoteScreenV11({super.key, required this.controller});
+class RemoteScreenV12 extends StatefulWidget {
+  const RemoteScreenV12({super.key, required this.controller});
 
-  final RemoteControllerV11 controller;
+  final RemoteControllerV12 controller;
 
   @override
-  State<RemoteScreenV11> createState() => _RemoteScreenV11State();
+  State<RemoteScreenV12> createState() => _RemoteScreenV12State();
 }
 
-class _RemoteScreenV11State extends State<RemoteScreenV11> {
+class _RemoteScreenV12State extends State<RemoteScreenV12> {
+  static const double _volSwipeStepPx = 18.0;
+
   bool _updateDialogOpen = false;
   int? _shownUpdateVersionCode;
+  double _volDragAccX = 0;
 
-  RemoteControllerV11 get controller => widget.controller;
+  RemoteControllerV12 get controller => widget.controller;
 
   @override
   void initState() {
@@ -38,7 +41,7 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
   }
 
   @override
-  void didUpdateWidget(covariant RemoteScreenV11 oldWidget) {
+  void didUpdateWidget(covariant RemoteScreenV12 oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_maybeShowUpdateDialog);
@@ -72,7 +75,7 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
         context: context,
         barrierDismissible: true,
         barrierColor: Colors.black.withValues(alpha: 0.72),
-        builder: (dialogContext) => UpdateDialogV11(
+        builder: (dialogContext) => UpdateDialogV12(
           controller: controller,
           update: update,
           onLater: () {
@@ -93,7 +96,7 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => DiscoveryPairingSheetV11(controller: controller),
+      builder: (_) => DiscoveryPairingSheetV12(controller: controller),
     );
   }
 
@@ -115,7 +118,7 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => QuickToolsSheetV11(controller: controller),
+      builder: (_) => QuickToolsSheetV12(controller: controller),
     );
   }
 
@@ -127,16 +130,16 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
       animation: controller,
       builder: (context, _) {
         final statusDotColor = switch (controller.status) {
-          ConnectionStatusV11.connected =>
+          ConnectionStatusV12.connected =>
             controller.isTvOn ? tokens.onlineGreen : tokens.warningAmber,
-          ConnectionStatusV11.connecting ||
-          ConnectionStatusV11.scanning ||
-          ConnectionStatusV11.pairing =>
+          ConnectionStatusV12.connecting ||
+          ConnectionStatusV12.scanning ||
+          ConnectionStatusV12.pairing =>
             tokens.warningAmber,
-          ConnectionStatusV11.offline => tokens.mutedText,
+          ConnectionStatusV12.offline => tokens.mutedText,
         };
 
-        final headerHeadline = controller.status == ConnectionStatusV11.connected && controller.isTvOn
+        final headerHeadline = controller.status == ConnectionStatusV12.connected && controller.isTvOn
             ? 'กำลังเปิด ${controller.currentAppTitle}'
             : controller.activeTv == null
                 ? 'แตะสถานะเพื่อจับคู่'
@@ -215,7 +218,7 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
                                           color: tokens.glassFill,
                                           shape: StadiumBorder(side: BorderSide(color: tokens.glassBorder)),
                                           child: InkWell(
-                                            key: const Key('btn_tv_selector_v11'),
+                                            key: const Key('btn_tv_selector_v12'),
                                             customBorder: const StadiumBorder(),
                                             onTap: () => _openDiscoverySheet(context),
                                             child: ConstrainedBox(
@@ -248,15 +251,15 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
                                         ),
                                       ),
                                       const SizedBox(width: 6),
-                                      _CompactTopCircleV11(
-                                        key: const Key('btn_settings_v11'),
+                                      _CompactTopCircleV12(
+                                        key: const Key('btn_settings_v12'),
                                         icon: Icons.settings_outlined,
                                         label: 'ตั้งค่าทีวี',
                                         onTap: controller.openTvSettings,
                                       ),
                                       const SizedBox(width: 6),
-                                      _CompactTopCircleV11(
-                                        key: const Key('btn_more_tools_v11'),
+                                      _CompactTopCircleV12(
+                                        key: const Key('btn_more_tools_v12'),
                                         icon: Icons.tune_rounded,
                                         label: 'เครื่องมือเพิ่มเติม',
                                         onTap: () => _openQuickTools(context),
@@ -268,7 +271,7 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
                                         child: GestureDetector(
                                           onLongPressStart: (_) {
                                             HapticFeedback.heavyImpact();
-                                            if (controller.controlMode == ControlModeV11.ir &&
+                                            if (controller.controlMode == ControlModeV12.ir &&
                                                 controller.hasIr) {
                                               controller.sendIr(IrAction.power);
                                             } else {
@@ -279,7 +282,7 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
                                             }
                                           },
                                           onLongPressEnd: (_) {
-                                            if (controller.controlMode != ControlModeV11.ir) {
+                                            if (controller.controlMode != ControlModeV12.ir) {
                                               controller.sendKey(
                                                 RemoteKeyCodeV4.power,
                                                 direction: RemoteDirectionV4.endLong,
@@ -292,7 +295,7 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
                                               side: BorderSide(color: tokens.powerRed, width: 1.5),
                                             ),
                                             child: InkWell(
-                                              key: const Key('btn_power_v11'),
+                                              key: const Key('btn_power_v12'),
                                               customBorder: const CircleBorder(),
                                               onTap: () {
                                                 HapticFeedback.heavyImpact();
@@ -320,7 +323,7 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
                                   if (controller.sleepTimerRemaining != null) ...[
                                     const SizedBox(height: 8),
                                     Container(
-                                      key: const Key('banner_sleep_timer_v11'),
+                                      key: const Key('banner_sleep_timer_v12'),
                                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                       decoration: BoxDecoration(
                                         color: tokens.purpleGlow.withValues(alpha: 0.16),
@@ -340,7 +343,7 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
                                             ),
                                           ),
                                           InkWell(
-                                            key: const Key('btn_cancel_sleep_banner_v11'),
+                                            key: const Key('btn_cancel_sleep_banner_v12'),
                                             borderRadius: BorderRadius.circular(8),
                                             onTap: () {
                                               HapticFeedback.lightImpact();
@@ -415,7 +418,7 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
                                   const SizedBox(height: 12),
 
                                   // UPPER-MIDDLE ZONE: 2x2 Main 4 App Shortcut Cards
-                                  AppShortcutsGridV9(
+                                  AppShortcutsGridV12(
                                     shortcuts: controller.shortcuts,
                                     activePackage: controller.currentAppPackage,
                                     onLaunch: controller.launchApp,
@@ -423,7 +426,7 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
                                       showModalBottomSheet<void>(
                                         context: context,
                                         isScrollControlled: true,
-                                        builder: (_) => AppShortcutPickerSheetV11(
+                                        builder: (_) => AppShortcutPickerSheetV12(
                                           slotIndex: index,
                                           current: current,
                                           onSelected: (picked) => controller.updateShortcut(index, picked),
@@ -450,8 +453,8 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
                                     ),
                                     child: Row(
                                       children: [
-                                        _VolCircleButtonV11(
-                                          key: const Key('btn_vol_down_v11'),
+                                        _VolCircleButtonV12(
+                                          key: const Key('btn_vol_down_v12'),
                                           icon: Icons.remove_rounded,
                                           label: 'ลดเสียง',
                                           onStep: () => controller.sendKey(
@@ -461,81 +464,107 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
                                         ),
                                         const SizedBox(width: 12),
                                         Expanded(
-                                          child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                                            children: [
-                                              Row(
-                                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                                children: [
-                                                  Expanded(
-                                                    child: Row(
-                                                      children: [
-                                                        Icon(
-                                                          controller.volumeMuted
-                                                              ? Icons.volume_off_rounded
-                                                              : Icons.volume_up_rounded,
-                                                          size: 16,
-                                                          color: tokens.mutedText,
-                                                        ),
-                                                        const SizedBox(width: 6),
-                                                        Flexible(
-                                                          child: Text(
-                                                            controller.volumeLevel != null
-                                                                ? 'เสียง $volLevel'
-                                                                : 'ระดับเสียง',
-                                                            maxLines: 1,
-                                                            overflow: TextOverflow.ellipsis,
-                                                            style: Theme.of(context)
-                                                                .textTheme
-                                                                .labelMedium
-                                                                ?.copyWith(fontWeight: FontWeight.w600),
+                                          child: GestureDetector(
+                                            key: const Key('vol_swipe_area_v12'),
+                                            behavior: HitTestBehavior.opaque,
+                                            onHorizontalDragStart: (_) => _volDragAccX = 0,
+                                            onHorizontalDragUpdate: (details) {
+                                              _volDragAccX += details.delta.dx;
+                                              while (_volDragAccX >= _volSwipeStepPx) {
+                                                _volDragAccX -= _volSwipeStepPx;
+                                                HapticFeedback.selectionClick();
+                                                controller.sendKey(
+                                                  RemoteKeyCodeV4.volumeUp,
+                                                  irFallback: IrAction.volumeUp,
+                                                );
+                                              }
+                                              while (_volDragAccX <= -_volSwipeStepPx) {
+                                                _volDragAccX += _volSwipeStepPx;
+                                                HapticFeedback.selectionClick();
+                                                controller.sendKey(
+                                                  RemoteKeyCodeV4.volumeDown,
+                                                  irFallback: IrAction.volumeDown,
+                                                );
+                                              }
+                                            },
+                                            onHorizontalDragEnd: (_) => _volDragAccX = 0,
+                                            onHorizontalDragCancel: () => _volDragAccX = 0,
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                                              children: [
+                                                Row(
+                                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                  children: [
+                                                    Expanded(
+                                                      child: Row(
+                                                        children: [
+                                                          Icon(
+                                                            controller.volumeMuted
+                                                                ? Icons.volume_off_rounded
+                                                                : Icons.volume_up_rounded,
+                                                            size: 16,
+                                                            color: tokens.mutedText,
                                                           ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 4),
-                                                  InkWell(
-                                                    key: const Key('btn_mute_v11'),
-                                                    borderRadius: BorderRadius.circular(8),
-                                                    onTap: () {
-                                                      HapticFeedback.lightImpact();
-                                                      controller.sendKey(RemoteKeyCodeV4.volumeMute);
-                                                    },
-                                                    child: Padding(
-                                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                                                      child: Text(
-                                                        controller.volumeMuted ? 'เปิดเสียง' : 'ปิดเสียง',
-                                                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                                                              color: tokens.cyanGlow,
-                                                              fontWeight: FontWeight.w700,
+                                                          const SizedBox(width: 6),
+                                                          Flexible(
+                                                            child: Text(
+                                                              controller.volumeLevel != null
+                                                                  ? 'เสียง $volLevel'
+                                                                  : 'ระดับเสียง',
+                                                              maxLines: 1,
+                                                              overflow: TextOverflow.ellipsis,
+                                                              style: Theme.of(context)
+                                                                  .textTheme
+                                                                  .labelMedium
+                                                                  ?.copyWith(fontWeight: FontWeight.w600),
                                                             ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 4),
+                                                    InkWell(
+                                                      key: const Key('btn_mute_v12'),
+                                                      borderRadius: BorderRadius.circular(8),
+                                                      onTap: () {
+                                                        HapticFeedback.lightImpact();
+                                                        controller.sendKey(RemoteKeyCodeV4.volumeMute);
+                                                      },
+                                                      child: Padding(
+                                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                                        child: Text(
+                                                          controller.volumeMuted ? 'เปิดเสียง' : 'ปิดเสียง',
+                                                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                                                color: tokens.cyanGlow,
+                                                                fontWeight: FontWeight.w700,
+                                                              ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                const SizedBox(height: 6),
+                                                ClipRRect(
+                                                  borderRadius: BorderRadius.circular(6),
+                                                  child: Container(
+                                                    height: 8,
+                                                    color: tokens.controlFill,
+                                                    alignment: Alignment.centerLeft,
+                                                    child: FractionallySizedBox(
+                                                      widthFactor: controller.volumeLevel != null ? volFraction : 0.5,
+                                                      child: Container(
+                                                        decoration: BoxDecoration(gradient: tokens.accentGradient),
                                                       ),
                                                     ),
                                                   ),
-                                                ],
-                                              ),
-                                              const SizedBox(height: 6),
-                                              ClipRRect(
-                                                borderRadius: BorderRadius.circular(6),
-                                                child: Container(
-                                                  height: 6,
-                                                  color: tokens.controlFill,
-                                                  alignment: Alignment.centerLeft,
-                                                  child: FractionallySizedBox(
-                                                    widthFactor: controller.volumeLevel != null ? volFraction : 0.5,
-                                                    child: Container(
-                                                      decoration: BoxDecoration(gradient: tokens.accentGradient),
-                                                    ),
-                                                  ),
                                                 ),
-                                              ),
-                                            ],
+                                              ],
+                                            ),
                                           ),
                                         ),
                                         const SizedBox(width: 12),
-                                        _VolCircleButtonV11(
-                                          key: const Key('btn_vol_up_v11'),
+                                        _VolCircleButtonV12(
+                                          key: const Key('btn_vol_up_v12'),
                                           icon: Icons.add_rounded,
                                           label: 'เพิ่มเสียง',
                                           onStep: () => controller.sendKey(
@@ -561,15 +590,15 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          _ModePillV11(
-                                            key: const Key('btn_mode_dpad_v11'),
+                                          _ModePillV12(
+                                            key: const Key('btn_mode_dpad_v12'),
                                             icon: Icons.gamepad_rounded,
                                             label: 'D-Pad',
                                             selected: !controller.useTouchpad,
                                             onTap: () => controller.setUseTouchpad(false),
                                           ),
-                                          _ModePillV11(
-                                            key: const Key('btn_mode_touchpad_v11'),
+                                          _ModePillV12(
+                                            key: const Key('btn_mode_touchpad_v12'),
                                             icon: Icons.touch_app_rounded,
                                             label: 'ทัชแพด',
                                             selected: controller.useTouchpad,
@@ -582,51 +611,30 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
 
                                   const SizedBox(height: 10),
 
-                                  // Rewind << | Hero D-Pad / Touchpad | Fast-Forward >>
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      crossAxisAlignment: CrossAxisAlignment.center,
-                                      children: [
-                                        _VolCircleButtonV11(
-                                          key: const Key('btn_rewind_v11'),
-                                          icon: Icons.fast_rewind_rounded,
-                                          label: 'กรอถอยหลัง',
-                                          onStep: () => controller.sendKey(RemoteKeyCodeV4.mediaRewind),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        AnimatedSwitcher(
-                                          duration: const Duration(milliseconds: 180),
-                                          child: controller.useTouchpad
-                                              ? TouchpadControlV10(
-                                                  key: const ValueKey('touchpad'),
-                                                  onKeyTap: (keyCode, irAction) =>
-                                                      controller.sendKey(keyCode, irFallback: irAction),
-                                                )
-                                              : DpadControlV9(
-                                                  key: const ValueKey('dpad'),
-                                                  onKeyTap: (keyCode, irAction) =>
-                                                      controller.sendKey(keyCode, irFallback: irAction),
-                                                  onKeyHoldStart: (keyCode) => controller.sendKey(
-                                                    keyCode,
-                                                    direction: RemoteDirectionV4.startLong,
-                                                  ),
-                                                  onKeyHoldEnd: (keyCode) => controller.sendKey(
-                                                    keyCode,
-                                                    direction: RemoteDirectionV4.endLong,
-                                                  ),
-                                                ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        _VolCircleButtonV11(
-                                          key: const Key('btn_fast_forward_v11'),
-                                          icon: Icons.fast_forward_rounded,
-                                          label: 'กรอเดินหน้า',
-                                          onStep: () => controller.sendKey(RemoteKeyCodeV4.mediaFastForward),
-                                        ),
-                                      ],
-                                    ),
+                                  // Hero D-Pad (centered) or Full-Width Touchpad
+                                  AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 180),
+                                    child: controller.useTouchpad
+                                        ? TouchpadControlV12(
+                                            key: const ValueKey('touchpad'),
+                                            onKeyTap: (keyCode, irAction) =>
+                                                controller.sendKey(keyCode, irFallback: irAction),
+                                          )
+                                        : Center(
+                                            key: const ValueKey('dpad'),
+                                            child: DpadControlV9(
+                                              onKeyTap: (keyCode, irAction) =>
+                                                  controller.sendKey(keyCode, irFallback: irAction),
+                                              onKeyHoldStart: (keyCode) => controller.sendKey(
+                                                keyCode,
+                                                direction: RemoteDirectionV4.startLong,
+                                              ),
+                                              onKeyHoldEnd: (keyCode) => controller.sendKey(
+                                                keyCode,
+                                                direction: RemoteDirectionV4.endLong,
+                                              ),
+                                            ),
+                                          ),
                                   ),
 
                                   const SizedBox(height: 14),
@@ -635,8 +643,8 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
-                                      _RoundActionV11(
-                                        key: const Key('btn_back_v11'),
+                                      _RoundActionV12(
+                                        key: const Key('btn_back_v12'),
                                         icon: Icons.undo_rounded,
                                         label: 'ย้อนกลับ',
                                         onTap: () => controller.sendKey(
@@ -644,8 +652,8 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
                                           irFallback: IrAction.back,
                                         ),
                                       ),
-                                      _RoundActionV11(
-                                        key: const Key('btn_home_v11'),
+                                      _RoundActionV12(
+                                        key: const Key('btn_home_v12'),
                                         icon: Icons.home_rounded,
                                         label: 'หน้าหลัก',
                                         onTap: () => controller.sendKey(
@@ -653,8 +661,8 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
                                           irFallback: IrAction.home,
                                         ),
                                       ),
-                                      _RoundActionV11(
-                                        key: const Key('btn_voice_v11'),
+                                      _RoundActionV12(
+                                        key: const Key('btn_voice_v12'),
                                         icon: controller.isVoiceListening
                                             ? Icons.graphic_eq_rounded
                                             : Icons.mic_rounded,
@@ -663,14 +671,14 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
                                         activeAlert: controller.isVoiceListening,
                                         onTap: () => controller.toggleVoiceSearch(),
                                       ),
-                                      _RoundActionV11(
-                                        key: const Key('btn_keyboard_v11'),
+                                      _RoundActionV12(
+                                        key: const Key('btn_keyboard_v12'),
                                         icon: Icons.keyboard_alt_outlined,
                                         label: 'พิมพ์',
                                         onTap: () => _openKeyboardSheet(context),
                                       ),
-                                      _RoundActionV11(
-                                        key: const Key('btn_play_pause_v11'),
+                                      _RoundActionV12(
+                                        key: const Key('btn_play_pause_v12'),
                                         icon: Icons.play_arrow_rounded,
                                         iconWidget: Row(
                                           mainAxisSize: MainAxisSize.min,
@@ -706,8 +714,8 @@ class _RemoteScreenV11State extends State<RemoteScreenV11> {
   }
 }
 
-class _ModePillV11 extends StatelessWidget {
-  const _ModePillV11({
+class _ModePillV12 extends StatelessWidget {
+  const _ModePillV12({
     super.key,
     required this.icon,
     required this.label,
@@ -759,8 +767,8 @@ class _ModePillV11 extends StatelessWidget {
   }
 }
 
-class _CompactTopCircleV11 extends StatelessWidget {
-  const _CompactTopCircleV11({
+class _CompactTopCircleV12 extends StatelessWidget {
+  const _CompactTopCircleV12({
     super.key,
     required this.icon,
     required this.label,
@@ -797,8 +805,8 @@ class _CompactTopCircleV11 extends StatelessWidget {
   }
 }
 
-class _RoundActionV11 extends StatelessWidget {
-  const _RoundActionV11({
+class _RoundActionV12 extends StatelessWidget {
+  const _RoundActionV12({
     super.key,
     required this.icon,
     this.iconWidget,
@@ -890,8 +898,8 @@ class _RoundActionV11 extends StatelessWidget {
   }
 }
 
-class _VolCircleButtonV11 extends StatefulWidget {
-  const _VolCircleButtonV11({
+class _VolCircleButtonV12 extends StatefulWidget {
+  const _VolCircleButtonV12({
     super.key,
     required this.icon,
     required this.label,
@@ -903,10 +911,10 @@ class _VolCircleButtonV11 extends StatefulWidget {
   final VoidCallback onStep;
 
   @override
-  State<_VolCircleButtonV11> createState() => _VolCircleButtonV11State();
+  State<_VolCircleButtonV12> createState() => _VolCircleButtonV12State();
 }
 
-class _VolCircleButtonV11State extends State<_VolCircleButtonV11> {
+class _VolCircleButtonV12State extends State<_VolCircleButtonV12> {
   Timer? _repeatTimer;
   bool _isHolding = false;
 

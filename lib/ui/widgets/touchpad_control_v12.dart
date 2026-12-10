@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,39 +8,76 @@ import '../../protocol/ir_patterns.dart';
 import '../../protocol/remote_codec_v4.dart';
 import '../../theme/app_theme_v2.dart';
 
-class TouchpadControlV10 extends StatefulWidget {
-  const TouchpadControlV10({
+class TouchpadControlV12 extends StatefulWidget {
+  const TouchpadControlV12({
     super.key,
     required this.onKeyTap,
+    this.repeatInterval = const Duration(milliseconds: 135),
   });
 
   final void Function(int keyCode, IrAction irAction) onKeyTap;
+  final Duration repeatInterval;
 
   @override
-  State<TouchpadControlV10> createState() => _TouchpadControlV10State();
+  State<TouchpadControlV12> createState() => _TouchpadControlV12State();
 }
 
-class _TouchpadControlV10State extends State<TouchpadControlV10> {
-  static const double _stepThreshold = 34.0;
+class _TouchpadControlV12State extends State<TouchpadControlV12> {
+  static const double _stepThreshold = 30.0;
 
   double _accX = 0;
   double _accY = 0;
   IconData? _flashIcon;
+  Timer? _holdTimer;
+  Timer? _flashClearTimer;
+  int? _heldKeyCode;
+  IrAction? _heldIrAction;
 
-  void _trigger(int keyCode, IrAction irAction, IconData icon) {
+  void _triggerSingle(int keyCode, IrAction irAction, IconData icon) {
     HapticFeedback.selectionClick();
     widget.onKeyTap(keyCode, irAction);
+    _flashClearTimer?.cancel();
     setState(() => _flashIcon = icon);
-    Future<void>.delayed(const Duration(milliseconds: 220), () {
-      if (mounted && _flashIcon == icon) {
+    _flashClearTimer = Timer(const Duration(milliseconds: 220), () {
+      if (mounted && _holdTimer == null) {
         setState(() => _flashIcon = null);
       }
     });
   }
 
-  void _onPanStart(DragStartDetails _) {
+  void _activateDragDirection(int keyCode, IrAction irAction, IconData icon) {
+    HapticFeedback.selectionClick();
+    widget.onKeyTap(keyCode, irAction);
+    _flashClearTimer?.cancel();
+    if (_flashIcon != icon) {
+      setState(() => _flashIcon = icon);
+    }
+    if (_heldKeyCode == keyCode && _holdTimer != null) return;
+
+    _holdTimer?.cancel();
+    _heldKeyCode = keyCode;
+    _heldIrAction = irAction;
+    _holdTimer = Timer.periodic(widget.repeatInterval, (_) {
+      if (!mounted || _heldKeyCode == null || _heldIrAction == null) return;
+      HapticFeedback.selectionClick();
+      widget.onKeyTap(_heldKeyCode!, _heldIrAction!);
+    });
+  }
+
+  void _stopDragHold() {
+    _holdTimer?.cancel();
+    _holdTimer = null;
+    _heldKeyCode = null;
+    _heldIrAction = null;
     _accX = 0;
     _accY = 0;
+    if (mounted && _flashIcon != null) {
+      setState(() => _flashIcon = null);
+    }
+  }
+
+  void _onPanStart(DragStartDetails _) {
+    _stopDragHold();
   }
 
   void _onPanUpdate(DragUpdateDetails details) {
@@ -46,17 +86,33 @@ class _TouchpadControlV10State extends State<TouchpadControlV10> {
 
     if (_accX.abs() >= _stepThreshold && _accX.abs() >= _accY.abs()) {
       if (_accX > 0) {
-        _trigger(RemoteKeyCodeV4.dpadRight, IrAction.dpadRight, Icons.keyboard_arrow_right_rounded);
+        _activateDragDirection(
+          RemoteKeyCodeV4.dpadRight,
+          IrAction.dpadRight,
+          Icons.keyboard_arrow_right_rounded,
+        );
       } else {
-        _trigger(RemoteKeyCodeV4.dpadLeft, IrAction.dpadLeft, Icons.keyboard_arrow_left_rounded);
+        _activateDragDirection(
+          RemoteKeyCodeV4.dpadLeft,
+          IrAction.dpadLeft,
+          Icons.keyboard_arrow_left_rounded,
+        );
       }
       _accX = 0;
       _accY = 0;
     } else if (_accY.abs() >= _stepThreshold && _accY.abs() > _accX.abs()) {
       if (_accY > 0) {
-        _trigger(RemoteKeyCodeV4.dpadDown, IrAction.dpadDown, Icons.keyboard_arrow_down_rounded);
+        _activateDragDirection(
+          RemoteKeyCodeV4.dpadDown,
+          IrAction.dpadDown,
+          Icons.keyboard_arrow_down_rounded,
+        );
       } else {
-        _trigger(RemoteKeyCodeV4.dpadUp, IrAction.dpadUp, Icons.keyboard_arrow_up_rounded);
+        _activateDragDirection(
+          RemoteKeyCodeV4.dpadUp,
+          IrAction.dpadUp,
+          Icons.keyboard_arrow_up_rounded,
+        );
       }
       _accX = 0;
       _accY = 0;
@@ -64,14 +120,21 @@ class _TouchpadControlV10State extends State<TouchpadControlV10> {
   }
 
   @override
+  void dispose() {
+    _holdTimer?.cancel();
+    _flashClearTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
 
     return Semantics(
-      label: 'ทัชแพดควบคุมทิศทาง ปัดเพื่อเลื่อน แตะเพื่อตกลง กดค้างเพื่อย้อนกลับ',
+      label: 'ทัชแพดควบคุมทิศทาง ลากค้างเพื่อเลื่อนต่อเนื่อง แตะเพื่อตกลง กดค้างเพื่อย้อนกลับ',
       child: Container(
-        key: const Key('touchpad_surface_v10'),
-        width: 224,
+        key: const Key('touchpad_surface_v12'),
+        width: double.infinity,
         height: 224,
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
@@ -95,13 +158,24 @@ class _TouchpadControlV10State extends State<TouchpadControlV10> {
           clipBehavior: Clip.antiAlias,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () => _trigger(RemoteKeyCodeV4.dpadCenter, IrAction.ok, Icons.check_circle_outline_rounded),
+            dragStartBehavior: DragStartBehavior.down,
+            onTap: () => _triggerSingle(
+              RemoteKeyCodeV4.dpadCenter,
+              IrAction.ok,
+              Icons.check_circle_outline_rounded,
+            ),
             onLongPress: () {
               HapticFeedback.mediumImpact();
-              _trigger(RemoteKeyCodeV4.back, IrAction.back, Icons.undo_rounded);
+              _triggerSingle(
+                RemoteKeyCodeV4.back,
+                IrAction.back,
+                Icons.undo_rounded,
+              );
             },
             onPanStart: _onPanStart,
             onPanUpdate: _onPanUpdate,
+            onPanEnd: (_) => _stopDragHold(),
+            onPanCancel: _stopDragHold,
             child: Ink(
               decoration: BoxDecoration(
                 gradient: const RadialGradient(
@@ -109,7 +183,7 @@ class _TouchpadControlV10State extends State<TouchpadControlV10> {
                     Color(0xFF211D3F),
                     Color(0xFF131126),
                   ],
-                  radius: 0.92,
+                  radius: 0.95,
                 ),
                 border: Border.all(
                   color: Colors.white.withValues(alpha: 0.08),
@@ -121,19 +195,35 @@ class _TouchpadControlV10State extends State<TouchpadControlV10> {
                 children: [
                   Positioned(
                     top: 12,
-                    child: Icon(Icons.keyboard_arrow_up_rounded, size: 18, color: tokens.mutedText.withValues(alpha: 0.45)),
+                    child: Icon(
+                      Icons.keyboard_arrow_up_rounded,
+                      size: 18,
+                      color: tokens.mutedText.withValues(alpha: 0.45),
+                    ),
                   ),
                   Positioned(
                     bottom: 12,
-                    child: Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: tokens.mutedText.withValues(alpha: 0.45)),
+                    child: Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 18,
+                      color: tokens.mutedText.withValues(alpha: 0.45),
+                    ),
                   ),
                   Positioned(
-                    left: 12,
-                    child: Icon(Icons.keyboard_arrow_left_rounded, size: 18, color: tokens.mutedText.withValues(alpha: 0.45)),
+                    left: 14,
+                    child: Icon(
+                      Icons.keyboard_arrow_left_rounded,
+                      size: 18,
+                      color: tokens.mutedText.withValues(alpha: 0.45),
+                    ),
                   ),
                   Positioned(
-                    right: 12,
-                    child: Icon(Icons.keyboard_arrow_right_rounded, size: 18, color: tokens.mutedText.withValues(alpha: 0.45)),
+                    right: 14,
+                    child: Icon(
+                      Icons.keyboard_arrow_right_rounded,
+                      size: 18,
+                      color: tokens.mutedText.withValues(alpha: 0.45),
+                    ),
                   ),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 120),
@@ -141,7 +231,7 @@ class _TouchpadControlV10State extends State<TouchpadControlV10> {
                         ? Icon(
                             _flashIcon,
                             key: ValueKey(_flashIcon),
-                            size: 46,
+                            size: 48,
                             color: tokens.cyanGlow,
                           )
                         : Column(
@@ -151,7 +241,7 @@ class _TouchpadControlV10State extends State<TouchpadControlV10> {
                               Icon(Icons.touch_app_rounded, size: 28, color: Colors.white.withValues(alpha: 0.72)),
                               const SizedBox(height: 6),
                               Text(
-                                'ปัดเพื่อเลื่อน • แตะตกลง',
+                                'ปัดหรือลากค้างเพื่อเลื่อน • แตะตกลง',
                                 style: TextStyle(
                                   color: tokens.mutedText,
                                   fontSize: 12,

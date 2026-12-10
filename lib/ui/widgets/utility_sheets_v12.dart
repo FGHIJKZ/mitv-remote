@@ -4,24 +4,24 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/app_shortcut_v2.dart';
 import '../../protocol/ir_patterns.dart';
 import '../../protocol/remote_codec_v4.dart';
-import '../../services/update_checker_v11.dart';
-import '../../state/remote_controller_v11.dart';
+import '../../services/update_checker_v12.dart';
+import '../../state/remote_controller_v12.dart';
 import '../../theme/app_theme_v2.dart';
 
-class QuickToolsSheetV11 extends StatefulWidget {
-  const QuickToolsSheetV11({super.key, required this.controller});
+class QuickToolsSheetV12 extends StatefulWidget {
+  const QuickToolsSheetV12({super.key, required this.controller});
 
-  final RemoteControllerV11 controller;
+  final RemoteControllerV12 controller;
 
   @override
-  State<QuickToolsSheetV11> createState() => _QuickToolsSheetV11State();
+  State<QuickToolsSheetV12> createState() => _QuickToolsSheetV12State();
 }
 
-class _QuickToolsSheetV11State extends State<QuickToolsSheetV11> {
+class _QuickToolsSheetV12State extends State<QuickToolsSheetV12> {
   final TextEditingController _hoursCtrl = TextEditingController();
   final TextEditingController _minutesCtrl = TextEditingController();
 
-  RemoteControllerV11 get controller => widget.controller;
+  RemoteControllerV12 get controller => widget.controller;
 
   @override
   void dispose() {
@@ -72,7 +72,7 @@ class _QuickToolsSheetV11State extends State<QuickToolsSheetV11> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      'v${UpdateCheckerV11.currentVersionName}',
+                      'v${UpdateCheckerV12.currentVersionName}',
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(color: tokens.mutedText),
                     ),
                   ],
@@ -88,10 +88,10 @@ class _QuickToolsSheetV11State extends State<QuickToolsSheetV11> {
                             child: Text('โหมด Wi-Fi'),
                           ),
                         ),
-                        selected: controller.controlMode == ControlModeV11.wifi,
+                        selected: controller.controlMode == ControlModeV12.wifi,
                         onSelected: (_) {
                           HapticFeedback.selectionClick();
-                          controller.setControlMode(ControlModeV11.wifi);
+                          controller.setControlMode(ControlModeV12.wifi);
                         },
                       ),
                     ),
@@ -104,11 +104,11 @@ class _QuickToolsSheetV11State extends State<QuickToolsSheetV11> {
                             child: Text('โหมดอินฟราเรด (IR)'),
                           ),
                         ),
-                        selected: controller.controlMode == ControlModeV11.ir,
+                        selected: controller.controlMode == ControlModeV12.ir,
                         onSelected: controller.hasIr
                             ? (_) {
                                 HapticFeedback.selectionClick();
-                                controller.setControlMode(ControlModeV11.ir);
+                                controller.setControlMode(ControlModeV12.ir);
                               }
                             : null,
                       ),
@@ -157,20 +157,20 @@ class _QuickToolsSheetV11State extends State<QuickToolsSheetV11> {
                   itemBuilder: (context, index) {
                     final d = digits[index];
                     if (d == -1) {
-                      return _NumBtnV11(
+                      return _NumBtnV12(
                         label: 'ย้อนกลับ',
                         color: tokens.controlFill,
                         onTap: () => controller.sendKey(RemoteKeyCodeV4.back, irFallback: IrAction.back),
                       );
                     }
                     if (d == -2) {
-                      return _NumBtnV11(
+                      return _NumBtnV12(
                         label: 'ลบ',
                         color: tokens.controlFill,
                         onTap: controller.sendBackspace,
                       );
                     }
-                    return _NumBtnV11(
+                    return _NumBtnV12(
                       label: '$d',
                       color: tokens.glassFill,
                       onTap: () => controller.sendKey(RemoteKeyCodeV4.digitKeyCode(d)!),
@@ -179,7 +179,7 @@ class _QuickToolsSheetV11State extends State<QuickToolsSheetV11> {
                 ),
                 const SizedBox(height: 8),
                 SwitchListTile(
-                  key: const Key('switch_hw_vol_v11'),
+                  key: const Key('switch_hw_vol_v12'),
                   contentPadding: EdgeInsets.zero,
                   title: const Text('ใช้ปุ่มข้างเครื่องคุมเสียงทีวี'),
                   subtitle: Text(
@@ -241,7 +241,7 @@ class _QuickToolsSheetV11State extends State<QuickToolsSheetV11> {
                   children: [
                     Expanded(
                       child: TextField(
-                        key: const Key('input_sleep_hours_v11'),
+                        key: const Key('input_sleep_hours_v12'),
                         controller: _hoursCtrl,
                         keyboardType: TextInputType.number,
                         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -256,7 +256,7 @@ class _QuickToolsSheetV11State extends State<QuickToolsSheetV11> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
-                        key: const Key('input_sleep_minutes_v11'),
+                        key: const Key('input_sleep_minutes_v12'),
                         controller: _minutesCtrl,
                         keyboardType: TextInputType.number,
                         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -270,7 +270,7 @@ class _QuickToolsSheetV11State extends State<QuickToolsSheetV11> {
                     ),
                     const SizedBox(width: 8),
                     FilledButton(
-                      key: const Key('btn_start_sleep_v11'),
+                      key: const Key('btn_start_sleep_v12'),
                       onPressed: _applyCustomSleepTimer,
                       child: const Text('ตั้งเวลา'),
                     ),
@@ -279,7 +279,7 @@ class _QuickToolsSheetV11State extends State<QuickToolsSheetV11> {
                 if (controller.sleepTimerRemaining != null) ...[
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
-                    key: const Key('btn_cancel_sleep_v11'),
+                    key: const Key('btn_cancel_sleep_v12'),
                     onPressed: () {
                       HapticFeedback.lightImpact();
                       controller.cancelSleepTimer();
@@ -290,7 +290,20 @@ class _QuickToolsSheetV11State extends State<QuickToolsSheetV11> {
                 ],
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
-                  key: const Key('btn_check_update_v11'),
+                  key: const Key('btn_paste_youtube_v12'),
+                  onPressed: () async {
+                    HapticFeedback.mediumImpact();
+                    final data = await Clipboard.getData(Clipboard.kTextPlain);
+                    final raw = data?.text ?? '';
+                    await controller.handleSharedText(raw);
+                    if (context.mounted) Navigator.of(context).pop();
+                  },
+                  icon: const Icon(Icons.smart_display_rounded, size: 18),
+                  label: const Text('วางลิงก์ YouTube เปิดบนทีวี'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const Key('btn_check_update_v12'),
                   onPressed: controller.isCheckingUpdate
                       ? null
                       : () async {
@@ -312,8 +325,8 @@ class _QuickToolsSheetV11State extends State<QuickToolsSheetV11> {
   }
 }
 
-class _NumBtnV11 extends StatelessWidget {
-  const _NumBtnV11({required this.label, required this.color, required this.onTap});
+class _NumBtnV12 extends StatelessWidget {
+  const _NumBtnV12({required this.label, required this.color, required this.onTap});
 
   final String label;
   final Color color;
@@ -341,8 +354,8 @@ class _NumBtnV11 extends StatelessWidget {
   }
 }
 
-class AppShortcutPickerSheetV11 extends StatefulWidget {
-  const AppShortcutPickerSheetV11({
+class AppShortcutPickerSheetV12 extends StatefulWidget {
+  const AppShortcutPickerSheetV12({
     super.key,
     required this.slotIndex,
     required this.current,
@@ -354,10 +367,10 @@ class AppShortcutPickerSheetV11 extends StatefulWidget {
   final ValueChanged<AppShortcutV2> onSelected;
 
   @override
-  State<AppShortcutPickerSheetV11> createState() => _AppShortcutPickerSheetV11State();
+  State<AppShortcutPickerSheetV12> createState() => _AppShortcutPickerSheetV12State();
 }
 
-class _AppShortcutPickerSheetV11State extends State<AppShortcutPickerSheetV11> {
+class _AppShortcutPickerSheetV12State extends State<AppShortcutPickerSheetV12> {
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _urlCtrl = TextEditingController();
 
