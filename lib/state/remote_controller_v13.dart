@@ -11,7 +11,7 @@ import '../protocol/ir_patterns.dart';
 import '../protocol/polo_codec.dart';
 import '../protocol/proto_wire.dart';
 import '../protocol/remote_codec_v4.dart';
-import '../services/update_checker_v14.dart';
+import '../services/update_checker_v15.dart';
 import '../services/youtube_link_parser_v14.dart';
 
 enum ControlModeV13 { wifi, ir }
@@ -248,11 +248,11 @@ class MethodChannelTvTransportV13 implements TvTransportV13 {
 class RemoteControllerV13 extends ChangeNotifier {
   RemoteControllerV13({
     TvTransportV13? transport,
-    UpdateCheckerV14? updateChecker,
+    UpdateCheckerV15? updateChecker,
     this.reconnectBaseDelay = const Duration(seconds: 4),
     this.watchdogTimeout = const Duration(seconds: 30),
   })  : _transport = transport ?? MethodChannelTvTransportV13(),
-        _updateChecker = updateChecker ?? UpdateCheckerV14();
+        _updateChecker = updateChecker ?? UpdateCheckerV15();
 
   static const _prefSavedTv = 'saved_tv_device_v3';
   static const _prefPairedIps = 'paired_tv_ips_v3';
@@ -263,7 +263,7 @@ class RemoteControllerV13 extends ChangeNotifier {
   static const String _remoteChannel = 'remote';
 
   final TvTransportV13 _transport;
-  final UpdateCheckerV14 _updateChecker;
+  final UpdateCheckerV15 _updateChecker;
   final Duration reconnectBaseDelay;
   final Duration watchdogTimeout;
 
@@ -301,7 +301,7 @@ class RemoteControllerV13 extends ChangeNotifier {
   String? thaiStatusNotice;
   String? errorMessage;
 
-  AppUpdateInfoV14? availableUpdate;
+  AppUpdateInfoV15? availableUpdate;
   bool isCheckingUpdate = false;
   bool isDownloadingUpdate = false;
   double updateDownloadProgress = 0.0;
@@ -388,7 +388,7 @@ class RemoteControllerV13 extends ChangeNotifier {
       final info = await _updateChecker.checkForUpdate();
       availableUpdate = info;
       if (!silent && info == null) {
-        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV14.currentVersionName})';
+        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV15.currentVersionName})';
       }
     } finally {
       isCheckingUpdate = false;
@@ -977,6 +977,20 @@ class RemoteControllerV13 extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_prefShortcuts, AppShortcutV2.encodeList(shortcuts));
     notifyListeners();
+  }
+
+  Future<void> swapShortcuts(int fromIndex, int toIndex) async {
+    if (fromIndex == toIndex) return;
+    if (fromIndex < 0 || fromIndex >= shortcuts.length) return;
+    if (toIndex < 0 || toIndex >= shortcuts.length) return;
+    final updated = List<AppShortcutV2>.from(shortcuts);
+    final temp = updated[fromIndex];
+    updated[fromIndex] = updated[toIndex];
+    updated[toIndex] = temp;
+    shortcuts = updated;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefShortcuts, AppShortcutV2.encodeList(shortcuts));
   }
 
   void clearError() {

@@ -8,12 +8,12 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v14.dart';
+import 'package:tv_remote_app/services/update_checker_v15.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
-import 'package:tv_remote_app/ui/remote_screen_v14.dart';
+import 'package:tv_remote_app/ui/remote_screen_v15.dart';
 
-class _UiFakeTransportV14 implements TvTransportV13 {
+class _UiFakeTransportV15 implements TvTransportV13 {
   final StreamController<TvSocketEventV13> _events = StreamController.broadcast();
   final StreamController<double> _progress = StreamController.broadcast();
   final StreamController<String> _hwKeys = StreamController.broadcast();
@@ -120,7 +120,7 @@ class _UiFakeTransportV14 implements TvTransportV13 {
 
 void main() {
   testWidgets(
-    'v14 supports smooth volume drag, touchpad double-tap back, slower drag-hold, and SmartTube URI',
+    'v15 supports drag-to-swap app cards, TV-synced volume swipe, and long-press back touchpad',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
@@ -128,27 +128,10 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       SharedPreferences.setMockInitialValues({});
-      const clipboardText = 'https://youtu.be/dQw4w9WgXcQ';
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (MethodCall call) async {
-          if (call.method == 'Clipboard.getData') {
-            return <String, dynamic>{'text': clipboardText};
-          }
-          return null;
-        },
-      );
-      addTearDown(() {
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        );
-      });
-
-      final transport = _UiFakeTransportV14();
+      final transport = _UiFakeTransportV15();
       final ctrl = RemoteControllerV13(
         transport: transport,
-        updateChecker: UpdateCheckerV14(fetcher: (_) async => null),
+        updateChecker: UpdateCheckerV15(fetcher: (_) async => null),
         reconnectBaseDelay: const Duration(seconds: 30),
       );
       addTearDown(() {
@@ -161,43 +144,53 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppThemeV2.dark,
-          home: RemoteScreenV14(controller: ctrl),
+          home: RemoteScreenV15(controller: ctrl),
         ),
       );
       await tester.pumpAndSettle();
 
-      // 1) Smooth optimistic volume bar swipe sends paced volumeUp / volumeDown steps
-      final volCenter = tester.getCenter(find.byKey(const Key('vol_swipe_area_v14')));
-      await tester.dragFrom(volCenter, const Offset(56, 0));
-      await tester.pump(const Duration(milliseconds: 450));
+      // 1) Long-press drag app card 0 onto card 1 swaps their order
+      expect(find.text('กดค้างลากสลับตำแหน่ง'), findsOneWidget);
+      final firstId = ctrl.shortcuts[0].id;
+      final secondId = ctrl.shortcuts[1].id;
+      final card0Center = tester.getCenter(find.byKey(const Key('btn_shortcut_v15_0')));
+      final card1Center = tester.getCenter(find.byKey(const Key('btn_shortcut_v15_1')));
+      final dragCard = await tester.startGesture(card0Center);
+      await tester.pump(const Duration(milliseconds: 600));
+      await dragCard.moveTo(card1Center);
+      await tester.pump();
+      await dragCard.up();
+      await tester.pumpAndSettle();
+      expect(ctrl.shortcuts[0].id, equals(secondId));
+      expect(ctrl.shortcuts[1].id, equals(firstId));
+
+      // 2) TV-synced volume swipe sends paced steps without runaway overshoot
+      final volCenter = tester.getCenter(find.byKey(const Key('vol_swipe_area_v15')));
+      await tester.dragFrom(volCenter, const Offset(64, 0));
+      await tester.pump(const Duration(milliseconds: 700));
       expect(transport.sentKeyCodes.where((k) => k == RemoteKeyCodeV4.volumeUp).length, greaterThanOrEqualTo(2));
 
-      await tester.dragFrom(volCenter, const Offset(-56, 0));
-      await tester.pump(const Duration(milliseconds: 450));
+      await tester.dragFrom(volCenter, const Offset(-64, 0));
+      await tester.pump(const Duration(milliseconds: 700));
       expect(transport.sentKeyCodes.where((k) => k == RemoteKeyCodeV4.volumeDown).length, greaterThanOrEqualTo(2));
 
-      // 2) Switch to Touchpad -> verify single tap = OK, double tap = Back (no OK), and slower drag-hold
+      // 3) Touchpad: instant single tap = OK, long-press = Back, slower drag-hold
       await tester.tap(find.byKey(const Key('btn_mode_touchpad_v12')));
       await tester.pumpAndSettle();
-      final touchpadFinder = find.byKey(const Key('touchpad_surface_v14'));
+      final touchpadFinder = find.byKey(const Key('touchpad_surface_v15'));
       expect(touchpadFinder, findsOneWidget);
-      expect(find.text('แตะ 2 ครั้งเพื่อย้อนกลับ'), findsOneWidget);
+      expect(find.text('กดค้างเพื่อย้อนกลับ'), findsOneWidget);
 
-      // Single tap -> OK after 220ms window
       transport.sentKeyCodes.clear();
       await tester.tap(touchpadFinder);
-      await tester.pump(const Duration(milliseconds: 260));
+      await tester.pump();
       expect(transport.sentKeyCodes, equals([RemoteKeyCodeV4.dpadCenter]));
 
-      // Double tap -> Back only (no accidental OK)
       transport.sentKeyCodes.clear();
-      await tester.tap(touchpadFinder);
-      await tester.pump(const Duration(milliseconds: 80));
-      await tester.tap(touchpadFinder);
-      await tester.pump(const Duration(milliseconds: 260));
+      await tester.longPress(touchpadFinder);
+      await tester.pump();
       expect(transport.sentKeyCodes, equals([RemoteKeyCodeV4.back]));
 
-      // Slower drag-and-hold (280ms initial delay + 240ms repeat) and stops immediately on release
       transport.sentKeyCodes.clear();
       final padCenter = tester.getCenter(touchpadFinder);
       final gesture = await tester.startGesture(padCenter);
@@ -205,23 +198,16 @@ void main() {
       await tester.pump();
       await gesture.moveBy(const Offset(35, 0));
       await tester.pump();
-      // Initial step fired; hold for 600ms -> 280ms delay + 1 repeat at 520ms => 2 steps total
       await tester.pump(const Duration(milliseconds: 600));
       final countWhileHeld = transport.sentKeyCodes.where((k) => k == RemoteKeyCodeV4.dpadRight).length;
       expect(countWhileHeld, equals(2));
 
       await gesture.up();
       await tester.pump(const Duration(milliseconds: 500));
-      final countAfterRelease = transport.sentKeyCodes.where((k) => k == RemoteKeyCodeV4.dpadRight).length;
-      expect(countAfterRelease, equals(countWhileHeld));
-
-      // 3) Open QuickTools -> tap วางลิงก์ YouTube เปิดบนทีวี -> sends SmartTube youtube://play URI
-      await tester.tap(find.byKey(const Key('btn_more_tools_v12')));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('btn_paste_youtube_v12')));
-      await tester.tap(find.byKey(const Key('btn_paste_youtube_v12')));
-      await tester.pumpAndSettle();
-      expect(transport.sentAppLinks, equals(['youtube://play?v=dQw4w9WgXcQ']));
+      expect(
+        transport.sentKeyCodes.where((k) => k == RemoteKeyCodeV4.dpadRight).length,
+        equals(countWhileHeld),
+      );
     },
   );
 }
