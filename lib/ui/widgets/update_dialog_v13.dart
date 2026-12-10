@@ -1,20 +1,20 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../services/update_checker_v12.dart';
-import '../../state/remote_controller_v12.dart';
+import '../../services/update_checker_v13.dart';
+import '../../state/remote_controller_v13.dart';
 import '../../theme/app_theme_v2.dart';
 
-class UpdateDialogV12 extends StatelessWidget {
-  const UpdateDialogV12({
+class UpdateDialogV13 extends StatelessWidget {
+  const UpdateDialogV13({
     super.key,
     required this.controller,
     required this.update,
     required this.onLater,
   });
 
-  final RemoteControllerV12 controller;
-  final AppUpdateInfoV12 update;
+  final RemoteControllerV13 controller;
+  final AppUpdateInfoV13 update;
   final VoidCallback onLater;
 
   @override
@@ -117,7 +117,7 @@ class UpdateDialogV12 extends StatelessWidget {
                                             borderRadius: BorderRadius.circular(8),
                                           ),
                                           child: Text(
-                                            'v${UpdateCheckerV12.currentVersionName} → v${update.versionName}',
+                                            'v${UpdateCheckerV13.currentVersionName} → v${update.versionName}',
                                             style: const TextStyle(
                                               color: Color(0xFFD6D8E8),
                                               fontSize: 12,

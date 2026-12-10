@@ -5,33 +5,33 @@ import 'package:material_ui/material_ui.dart';
 
 import '../protocol/ir_patterns.dart';
 import '../protocol/remote_codec_v4.dart';
-import '../state/remote_controller_v12.dart';
+import '../state/remote_controller_v13.dart';
 import '../theme/app_theme_v2.dart';
-import 'widgets/app_shortcuts_grid_v12.dart';
-import 'widgets/discovery_pairing_sheet_v12.dart';
+import 'widgets/app_shortcuts_grid_v13.dart';
+import 'widgets/discovery_pairing_sheet_v13.dart';
 import 'widgets/dpad_control_v9.dart';
 import 'widgets/touchpad_control_v12.dart';
-import 'widgets/update_dialog_v12.dart';
+import 'widgets/update_dialog_v13.dart';
 import 'widgets/utility_sheets_v2.dart';
-import 'widgets/utility_sheets_v12.dart';
+import 'widgets/utility_sheets_v13.dart';
 
-class RemoteScreenV12 extends StatefulWidget {
-  const RemoteScreenV12({super.key, required this.controller});
+class RemoteScreenV13 extends StatefulWidget {
+  const RemoteScreenV13({super.key, required this.controller});
 
-  final RemoteControllerV12 controller;
+  final RemoteControllerV13 controller;
 
   @override
-  State<RemoteScreenV12> createState() => _RemoteScreenV12State();
+  State<RemoteScreenV13> createState() => _RemoteScreenV13State();
 }
 
-class _RemoteScreenV12State extends State<RemoteScreenV12> {
+class _RemoteScreenV13State extends State<RemoteScreenV13> {
   static const double _volSwipeStepPx = 18.0;
 
   bool _updateDialogOpen = false;
   int? _shownUpdateVersionCode;
   double _volDragAccX = 0;
 
-  RemoteControllerV12 get controller => widget.controller;
+  RemoteControllerV13 get controller => widget.controller;
 
   @override
   void initState() {
@@ -41,7 +41,7 @@ class _RemoteScreenV12State extends State<RemoteScreenV12> {
   }
 
   @override
-  void didUpdateWidget(covariant RemoteScreenV12 oldWidget) {
+  void didUpdateWidget(covariant RemoteScreenV13 oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_maybeShowUpdateDialog);
@@ -75,7 +75,7 @@ class _RemoteScreenV12State extends State<RemoteScreenV12> {
         context: context,
         barrierDismissible: true,
         barrierColor: Colors.black.withValues(alpha: 0.72),
-        builder: (dialogContext) => UpdateDialogV12(
+        builder: (dialogContext) => UpdateDialogV13(
           controller: controller,
           update: update,
           onLater: () {
@@ -96,7 +96,7 @@ class _RemoteScreenV12State extends State<RemoteScreenV12> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => DiscoveryPairingSheetV12(controller: controller),
+      builder: (_) => DiscoveryPairingSheetV13(controller: controller),
     );
   }
 
@@ -118,7 +118,7 @@ class _RemoteScreenV12State extends State<RemoteScreenV12> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => QuickToolsSheetV12(controller: controller),
+      builder: (_) => QuickToolsSheetV13(controller: controller),
     );
   }
 
@@ -130,16 +130,16 @@ class _RemoteScreenV12State extends State<RemoteScreenV12> {
       animation: controller,
       builder: (context, _) {
         final statusDotColor = switch (controller.status) {
-          ConnectionStatusV12.connected =>
+          ConnectionStatusV13.connected =>
             controller.isTvOn ? tokens.onlineGreen : tokens.warningAmber,
-          ConnectionStatusV12.connecting ||
-          ConnectionStatusV12.scanning ||
-          ConnectionStatusV12.pairing =>
+          ConnectionStatusV13.connecting ||
+          ConnectionStatusV13.scanning ||
+          ConnectionStatusV13.pairing =>
             tokens.warningAmber,
-          ConnectionStatusV12.offline => tokens.mutedText,
+          ConnectionStatusV13.offline => tokens.mutedText,
         };
 
-        final headerHeadline = controller.status == ConnectionStatusV12.connected && controller.isTvOn
+        final headerHeadline = controller.status == ConnectionStatusV13.connected && controller.isTvOn
             ? 'กำลังเปิด ${controller.currentAppTitle}'
             : controller.activeTv == null
                 ? 'แตะสถานะเพื่อจับคู่'
@@ -271,7 +271,7 @@ class _RemoteScreenV12State extends State<RemoteScreenV12> {
                                         child: GestureDetector(
                                           onLongPressStart: (_) {
                                             HapticFeedback.heavyImpact();
-                                            if (controller.controlMode == ControlModeV12.ir &&
+                                            if (controller.controlMode == ControlModeV13.ir &&
                                                 controller.hasIr) {
                                               controller.sendIr(IrAction.power);
                                             } else {
@@ -282,7 +282,7 @@ class _RemoteScreenV12State extends State<RemoteScreenV12> {
                                             }
                                           },
                                           onLongPressEnd: (_) {
-                                            if (controller.controlMode != ControlModeV12.ir) {
+                                            if (controller.controlMode != ControlModeV13.ir) {
                                               controller.sendKey(
                                                 RemoteKeyCodeV4.power,
                                                 direction: RemoteDirectionV4.endLong,
@@ -418,7 +418,7 @@ class _RemoteScreenV12State extends State<RemoteScreenV12> {
                                   const SizedBox(height: 12),
 
                                   // UPPER-MIDDLE ZONE: 2x2 Main 4 App Shortcut Cards
-                                  AppShortcutsGridV12(
+                                  AppShortcutsGridV13(
                                     shortcuts: controller.shortcuts,
                                     activePackage: controller.currentAppPackage,
                                     onLaunch: controller.launchApp,
@@ -426,7 +426,7 @@ class _RemoteScreenV12State extends State<RemoteScreenV12> {
                                       showModalBottomSheet<void>(
                                         context: context,
                                         isScrollControlled: true,
-                                        builder: (_) => AppShortcutPickerSheetV12(
+                                        builder: (_) => AppShortcutPickerSheetV13(
                                           slotIndex: index,
                                           current: current,
                                           onSelected: (picked) => controller.updateShortcut(index, picked),

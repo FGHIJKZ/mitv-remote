@@ -4,8 +4,39 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/app_shortcut_v2.dart';
 import '../../theme/app_theme_v2.dart';
 
-class AppGlassCardV12 extends StatefulWidget {
-  const AppGlassCardV12({
+class _EllipticalGlowTransform extends GradientTransform {
+  const _EllipticalGlowTransform({this.scaleX = 1.65});
+
+  final double scaleX;
+
+  @override
+  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) {
+    final cx = bounds.center.dx;
+    final cy = bounds.center.dy;
+    return Matrix4.translationValues(cx, cy, 0)
+      ..multiply(Matrix4.diagonal3Values(scaleX, 1.0, 1.0))
+      ..multiply(Matrix4.translationValues(-cx, -cy, 0));
+  }
+}
+
+class _CardMattePalette {
+  const _CardMattePalette({
+    required this.idleCenter,
+    required this.idleEdge,
+    required this.activeCenter,
+    required this.activeEdge,
+    required this.splash,
+  });
+
+  final Color idleCenter;
+  final Color idleEdge;
+  final Color activeCenter;
+  final Color activeEdge;
+  final Color splash;
+}
+
+class AppGlassCardV13 extends StatefulWidget {
+  const AppGlassCardV13({
     super.key,
     this.cardKey,
     required this.app,
@@ -21,36 +52,71 @@ class AppGlassCardV12 extends StatefulWidget {
   final VoidCallback? onLongPress;
 
   @override
-  State<AppGlassCardV12> createState() => _AppGlassCardV12State();
+  State<AppGlassCardV13> createState() => _AppGlassCardV13State();
 }
 
-class _AppGlassCardV12State extends State<AppGlassCardV12> {
+class _AppGlassCardV13State extends State<AppGlassCardV13> {
   bool _pressed = false;
 
-  static Color _matteTintFor(AppShortcutV2 app) => switch (app.id) {
-        'seemoviethai' => const Color(0xFF9C4221),
-        'smarttube' => const Color(0xFF881337),
-        'playstore' || 'play_store' => const Color(0xFF1E3A5F),
-        'yamby' => const Color(0xFF581C87),
-        _ => Color(app.brandColorHex),
+  static _CardMattePalette _paletteFor(AppShortcutV2 app) => switch (app.id) {
+        // Warm bronze-terracotta matte (active pops warmly like MONOMAX reference)
+        'seemoviethai' => const _CardMattePalette(
+            idleCenter: Color(0xFF4B302C),
+            idleEdge: Color(0xFF2D1E25),
+            activeCenter: Color(0xFF9E6846),
+            activeEdge: Color(0xFF5D3A30),
+            splash: Color(0xFFB45309),
+          ),
+        // Deep burgundy-crimson matte (like YouTube / Netflix reference)
+        'smarttube' => const _CardMattePalette(
+            idleCenter: Color(0xFF432333),
+            idleEdge: Color(0xFF271A29),
+            activeCenter: Color(0xFF8A3047),
+            activeEdge: Color(0xFF4E2133),
+            splash: Color(0xFFE11D48),
+          ),
+        // Calm navy-slate matte (like Disney+ reference)
+        'playstore' || 'play_store' => const _CardMattePalette(
+            idleCenter: Color(0xFF33405E),
+            idleEdge: Color(0xFF22293F),
+            activeCenter: Color(0xFF486694),
+            activeEdge: Color(0xFF2B3E5E),
+            splash: Color(0xFF38BDF8),
+          ),
+        // Muted plum-violet matte (like oneD reference)
+        'yamby' => const _CardMattePalette(
+            idleCenter: Color(0xFF483369),
+            idleEdge: Color(0xFF2E2246),
+            activeCenter: Color(0xFF724CA6),
+            activeEdge: Color(0xFF442E68),
+            splash: Color(0xFFA855F7),
+          ),
+        _ => _CardMattePalette(
+            idleCenter: Color.lerp(const Color(0xFF2B2540), Color(app.brandColorHex), 0.24)!,
+            idleEdge: Color.lerp(const Color(0xFF1F1B30), Color(app.brandColorHex), 0.12)!,
+            activeCenter: Color.lerp(const Color(0xFF3A3154), Color(app.brandColorHex), 0.48)!,
+            activeEdge: Color.lerp(const Color(0xFF27213B), Color(app.brandColorHex), 0.28)!,
+            splash: Color(app.brandColorHex),
+          ),
       };
 
   @override
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
-    final tint = _matteTintFor(widget.app);
-    const radius = 18.0;
+    final palette = _paletteFor(widget.app);
+    const radius = 22.0;
     final isActive = widget.isActive;
 
-    // Full-bleed LinearGradient fills 100% corner-to-corner (no dark side vignettes).
-    final cardFill = LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
+    // Elliptical matte frosted glow: fills 100% of card width in its own hue, no dark cutouts.
+    final cardFill = RadialGradient(
+      center: const Alignment(0, -0.04),
+      radius: 0.95,
+      transform: const _EllipticalGlowTransform(scaleX: 1.65),
       colors: [
-        Color.lerp(const Color(0xFF211C33), tint, isActive ? 0.56 : 0.44)!,
-        Color.lerp(const Color(0xFF1A1629), tint, isActive ? 0.42 : 0.32)!,
-        Color.lerp(const Color(0xFF161324), tint, isActive ? 0.34 : 0.24)!,
+        isActive ? palette.activeCenter : palette.idleCenter,
+        isActive ? palette.activeEdge : palette.idleEdge,
       ],
+      stops: const [0.0, 1.0],
     );
 
     final innerRadius = BorderRadius.circular(isActive ? radius - 2.0 : radius);
@@ -59,12 +125,13 @@ class _AppGlassCardV12State extends State<AppGlassCardV12> {
       borderRadius: innerRadius,
       child: DecoratedBox(
         decoration: BoxDecoration(
+          color: isActive ? palette.activeEdge : palette.idleEdge,
           gradient: cardFill,
           borderRadius: innerRadius,
           border: isActive
               ? null
               : Border.all(
-                  color: Colors.white.withValues(alpha: 0.16),
+                  color: Colors.white.withValues(alpha: 0.11),
                   width: 1.0,
                 ),
         ),
@@ -73,8 +140,8 @@ class _AppGlassCardV12State extends State<AppGlassCardV12> {
           child: InkWell(
             key: widget.cardKey,
             borderRadius: innerRadius,
-            splashColor: tint.withValues(alpha: 0.28),
-            highlightColor: Colors.white.withValues(alpha: 0.08),
+            splashColor: palette.splash.withValues(alpha: 0.26),
+            highlightColor: Colors.white.withValues(alpha: 0.06),
             onHighlightChanged: (v) {
               if (_pressed != v) setState(() => _pressed = v);
             },
@@ -89,9 +156,9 @@ class _AppGlassCardV12State extends State<AppGlassCardV12> {
                     widget.onLongPress!();
                   },
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: Center(
-                child: _MainBrandLockupV12(app: widget.app),
+                child: _MainBrandLockupV13(app: widget.app),
               ),
             ),
           ),
@@ -135,7 +202,7 @@ class _AppGlassCardV12State extends State<AppGlassCardV12> {
                   ]
                 : [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.22),
+                      color: Colors.black.withValues(alpha: 0.20),
                       blurRadius: 10,
                       offset: const Offset(0, 3),
                     ),
@@ -148,8 +215,8 @@ class _AppGlassCardV12State extends State<AppGlassCardV12> {
   }
 }
 
-class _MainBrandLockupV12 extends StatelessWidget {
-  const _MainBrandLockupV12({required this.app});
+class _MainBrandLockupV13 extends StatelessWidget {
+  const _MainBrandLockupV13({required this.app});
 
   final AppShortcutV2 app;
 
@@ -166,28 +233,27 @@ class _MainBrandLockupV12 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (app.id == 'seemoviethai') {
-      // Constrain height to 32px so the circular emblem matches the 28-30px icons on the other cards.
-      return FittedBox(
-        fit: BoxFit.scaleDown,
-        child: SizedBox(
-          height: 32,
-          child: Image.asset(
-            'assets/icons/logo_seemoviethai.png',
-            fit: BoxFit.contain,
-            filterQuality: FilterQuality.high,
-            errorBuilder: (_, _, _) => const Text(
-              'SEEMOVIEthai',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
-            ),
-          ),
-        ),
-      );
-    }
-
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: switch (app.id) {
+        'seemoviethai' => Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              _logoAsset('assets/icons/logo_seemoviethai_icon.png', 30, 30),
+              const SizedBox(width: 7),
+              Image.asset(
+                'assets/icons/logo_seemoviethai_wordmark.png',
+                height: 24,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+                errorBuilder: (_, _, _) => const Text(
+                  'SEEMOVIEthai',
+                  style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
         'smarttube' => Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -265,8 +331,8 @@ class _MainBrandLockupV12 extends StatelessWidget {
   }
 }
 
-class AppShortcutsGridV12 extends StatelessWidget {
-  const AppShortcutsGridV12({
+class AppShortcutsGridV13 extends StatelessWidget {
+  const AppShortcutsGridV13({
     super.key,
     required this.shortcuts,
     required this.activePackage,
@@ -315,13 +381,13 @@ class AppShortcutsGridV12 extends StatelessWidget {
             crossAxisCount: 2,
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 2.25,
+            childAspectRatio: 2.08,
           ),
           itemBuilder: (context, index) {
             final app = shortcuts[index];
             final isActive = activePackage != null && activePackage == app.packageName;
-            return AppGlassCardV12(
-              cardKey: Key('btn_shortcut_v12_$index'),
+            return AppGlassCardV13(
+              cardKey: Key('btn_shortcut_v13_$index'),
               app: app,
               isActive: isActive,
               onTap: () => onLaunch(app),

@@ -4,24 +4,24 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/app_shortcut_v2.dart';
 import '../../protocol/ir_patterns.dart';
 import '../../protocol/remote_codec_v4.dart';
-import '../../services/update_checker_v12.dart';
-import '../../state/remote_controller_v12.dart';
+import '../../services/update_checker_v13.dart';
+import '../../state/remote_controller_v13.dart';
 import '../../theme/app_theme_v2.dart';
 
-class QuickToolsSheetV12 extends StatefulWidget {
-  const QuickToolsSheetV12({super.key, required this.controller});
+class QuickToolsSheetV13 extends StatefulWidget {
+  const QuickToolsSheetV13({super.key, required this.controller});
 
-  final RemoteControllerV12 controller;
+  final RemoteControllerV13 controller;
 
   @override
-  State<QuickToolsSheetV12> createState() => _QuickToolsSheetV12State();
+  State<QuickToolsSheetV13> createState() => _QuickToolsSheetV13State();
 }
 
-class _QuickToolsSheetV12State extends State<QuickToolsSheetV12> {
+class _QuickToolsSheetV13State extends State<QuickToolsSheetV13> {
   final TextEditingController _hoursCtrl = TextEditingController();
   final TextEditingController _minutesCtrl = TextEditingController();
 
-  RemoteControllerV12 get controller => widget.controller;
+  RemoteControllerV13 get controller => widget.controller;
 
   @override
   void dispose() {
@@ -72,7 +72,7 @@ class _QuickToolsSheetV12State extends State<QuickToolsSheetV12> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      'v${UpdateCheckerV12.currentVersionName}',
+                      'v${UpdateCheckerV13.currentVersionName}',
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(color: tokens.mutedText),
                     ),
                   ],
@@ -88,10 +88,10 @@ class _QuickToolsSheetV12State extends State<QuickToolsSheetV12> {
                             child: Text('โหมด Wi-Fi'),
                           ),
                         ),
-                        selected: controller.controlMode == ControlModeV12.wifi,
+                        selected: controller.controlMode == ControlModeV13.wifi,
                         onSelected: (_) {
                           HapticFeedback.selectionClick();
-                          controller.setControlMode(ControlModeV12.wifi);
+                          controller.setControlMode(ControlModeV13.wifi);
                         },
                       ),
                     ),
@@ -104,11 +104,11 @@ class _QuickToolsSheetV12State extends State<QuickToolsSheetV12> {
                             child: Text('โหมดอินฟราเรด (IR)'),
                           ),
                         ),
-                        selected: controller.controlMode == ControlModeV12.ir,
+                        selected: controller.controlMode == ControlModeV13.ir,
                         onSelected: controller.hasIr
                             ? (_) {
                                 HapticFeedback.selectionClick();
-                                controller.setControlMode(ControlModeV12.ir);
+                                controller.setControlMode(ControlModeV13.ir);
                               }
                             : null,
                       ),
@@ -354,8 +354,8 @@ class _NumBtnV12 extends StatelessWidget {
   }
 }
 
-class AppShortcutPickerSheetV12 extends StatefulWidget {
-  const AppShortcutPickerSheetV12({
+class AppShortcutPickerSheetV13 extends StatefulWidget {
+  const AppShortcutPickerSheetV13({
     super.key,
     required this.slotIndex,
     required this.current,
@@ -367,10 +367,10 @@ class AppShortcutPickerSheetV12 extends StatefulWidget {
   final ValueChanged<AppShortcutV2> onSelected;
 
   @override
-  State<AppShortcutPickerSheetV12> createState() => _AppShortcutPickerSheetV12State();
+  State<AppShortcutPickerSheetV13> createState() => _AppShortcutPickerSheetV13State();
 }
 
-class _AppShortcutPickerSheetV12State extends State<AppShortcutPickerSheetV12> {
+class _AppShortcutPickerSheetV13State extends State<AppShortcutPickerSheetV13> {
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _urlCtrl = TextEditingController();
 

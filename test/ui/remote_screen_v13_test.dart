@@ -8,13 +8,13 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v12.dart';
-import 'package:tv_remote_app/state/remote_controller_v12.dart';
+import 'package:tv_remote_app/services/update_checker_v13.dart';
+import 'package:tv_remote_app/state/remote_controller_v13.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
-import 'package:tv_remote_app/ui/remote_screen_v12.dart';
+import 'package:tv_remote_app/ui/remote_screen_v13.dart';
 
-class _UiFakeTransportV12 implements TvTransportV12 {
-  final StreamController<TvSocketEventV12> _events = StreamController.broadcast();
+class _UiFakeTransportV12 implements TvTransportV13 {
+  final StreamController<TvSocketEventV13> _events = StreamController.broadcast();
   final StreamController<double> _progress = StreamController.broadcast();
   final StreamController<String> _hwKeys = StreamController.broadcast();
   final StreamController<String> _shares = StreamController.broadcast();
@@ -24,7 +24,7 @@ class _UiFakeTransportV12 implements TvTransportV12 {
   final List<String> sentAppLinks = [];
 
   @override
-  Stream<TvSocketEventV12> get socketEvents => _events.stream;
+  Stream<TvSocketEventV13> get socketEvents => _events.stream;
 
   @override
   Stream<double> get updateDownloadProgressStream => _progress.stream;
@@ -65,7 +65,7 @@ class _UiFakeTransportV12 implements TvTransportV12 {
       final start = ProtoWriter()..writeVarint(1, 1);
       final msg = (ProtoWriter()..writeMessage(40, start)).toBytes();
       scheduleMicrotask(() {
-        _events.add(TvSocketEventV12(channelId: 'remote', type: 'data', bytes: frameMessage(msg)));
+        _events.add(TvSocketEventV13(channelId: 'remote', type: 'data', bytes: frameMessage(msg)));
       });
     }
   }
@@ -103,7 +103,7 @@ class _UiFakeTransportV12 implements TvTransportV12 {
   Future<void> closeSocket(String channelId) async {}
 
   @override
-  Future<TlsCertParamsV12> getCertParams(String channelId) async => TlsCertParamsV12(
+  Future<TlsCertParamsV13> getCertParams(String channelId) async => TlsCertParamsV13(
         clientModulus: Uint8List(4),
         clientExponent: Uint8List(4),
         serverModulus: Uint8List(4),
@@ -146,9 +146,9 @@ void main() {
       });
 
       final transport = _UiFakeTransportV12();
-      final ctrl = RemoteControllerV12(
+      final ctrl = RemoteControllerV13(
         transport: transport,
-        updateChecker: UpdateCheckerV12(fetcher: (_) async => null),
+        updateChecker: UpdateCheckerV13(fetcher: (_) async => null),
         reconnectBaseDelay: const Duration(seconds: 30),
       );
       addTearDown(() {
@@ -161,7 +161,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppThemeV2.dark,
-          home: RemoteScreenV12(controller: ctrl),
+          home: RemoteScreenV13(controller: ctrl),
         ),
       );
       await tester.pumpAndSettle();

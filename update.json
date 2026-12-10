@@ -1,6 +1,6 @@
 {
-  "versionCode": 13,
-  "versionName": "1.5.0",
-  "notes": "1) แชร์ลิงก์ YouTube จากมือถือ → เปิดคลิปใน SmartTube บนทีวีทันที + ปุ่มวางลิงก์ YouTube ในเครื่องมือเพิ่มเติม\n2) ลบปุ่มกรอซ้าย-ขวา ขยายทัชแพดเต็มหน้าจอ และรองรับลากทัชแพดค้างเพื่อเลื่อนต่อเนื่องไม่ค้าง\n3) แถบระดับเสียงปัดซ้าย-ขวาเพื่อปรับเสียงได้\n4) แก้พื้นหลังปุ่มการ์ดแอป 4 ปุ่มให้สีเต็มปุ่ม 100% และปรับขนาดลูกกลม SEEMOVIEthai ให้สมดุลเท่าปุ่มอื่น",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v12.apk"
+  "versionCode": 14,
+  "versionName": "1.5.1",
+  "notes": "1) เซ็น APK ด้วย Release Keystore ส่วนตัว + ลบสิทธิ์ RECORD_AUDIO ที่ไม่ได้ใช้ และเลิกใช้ obfuscate เพื่อลดการแจ้งเตือน Google Play Protect\n2) ปรับพื้นหลังการ์ด 4 แอปเป็นโทน Matte Frosted นุ่มละมุนเต็มขอบ มุมโค้ง 22px แยกความสว่างตอนปกติ/Active ชัดเจน\n3) แยกขนาดเฉพาะลูกกลม SEEMOVIEthai (30x30) ให้เท่าปุ่มอื่นโดยคงขนาดตัวหนังสือเท่าเดิม\n(หมายเหตุ: เวอร์ชั่นนี้เปลี่ยนลายเซ็นเป็น Release Key กรุณาลบแอปเดิมออก 1 ครั้งก่อนติดตั้ง)",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v13.apk"
 }
