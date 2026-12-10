@@ -7,7 +7,7 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v13.dart';
+import 'package:tv_remote_app/services/update_checker_v14.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 
 class _FakeTransportV12 implements TvTransportV13 {
@@ -114,7 +114,7 @@ void main() {
     final transport = _FakeTransportV12();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV13(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV14(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -144,7 +144,7 @@ void main() {
     final transport = _FakeTransportV12();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV13(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV14(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -161,7 +161,7 @@ void main() {
 
     await ctrl.connectRemote(const TvDevice(ip: '192.168.1.52', name: 'MiTV'));
     await Future<void>.delayed(const Duration(milliseconds: 50));
-    expect(transport.sentAppLinks, equals(['https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=15s']));
+    expect(transport.sentAppLinks, equals(['youtube://play?v=dQw4w9WgXcQ&t=15s']));
 
     // Connected share -> sent immediately
     final liveOk = await ctrl.handleSharedText('https://youtube.com/shorts/1234567890A');
@@ -169,8 +169,8 @@ void main() {
     expect(
       transport.sentAppLinks,
       equals([
-        'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=15s',
-        'https://www.youtube.com/watch?v=1234567890A',
+        'youtube://play?v=dQw4w9WgXcQ&t=15s',
+        'youtube://play?v=1234567890A',
       ]),
     );
   });

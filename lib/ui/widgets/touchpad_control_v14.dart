@@ -8,28 +8,34 @@ import '../../protocol/ir_patterns.dart';
 import '../../protocol/remote_codec_v4.dart';
 import '../../theme/app_theme_v2.dart';
 
-class TouchpadControlV12 extends StatefulWidget {
-  const TouchpadControlV12({
+class TouchpadControlV14 extends StatefulWidget {
+  const TouchpadControlV14({
     super.key,
     required this.onKeyTap,
-    this.repeatInterval = const Duration(milliseconds: 135),
+    this.initialHoldDelay = const Duration(milliseconds: 280),
+    this.repeatInterval = const Duration(milliseconds: 240),
+    this.doubleTapWindow = const Duration(milliseconds: 220),
   });
 
   final void Function(int keyCode, IrAction irAction) onKeyTap;
+  final Duration initialHoldDelay;
   final Duration repeatInterval;
+  final Duration doubleTapWindow;
 
   @override
-  State<TouchpadControlV12> createState() => _TouchpadControlV12State();
+  State<TouchpadControlV14> createState() => _TouchpadControlV14State();
 }
 
-class _TouchpadControlV12State extends State<TouchpadControlV12> {
+class _TouchpadControlV14State extends State<TouchpadControlV14> {
   static const double _stepThreshold = 30.0;
 
   double _accX = 0;
   double _accY = 0;
   IconData? _flashIcon;
+  Timer? _initialDelayTimer;
   Timer? _holdTimer;
   Timer? _flashClearTimer;
+  Timer? _singleTapTimer;
   int? _heldKeyCode;
   IrAction? _heldIrAction;
 
@@ -39,32 +45,73 @@ class _TouchpadControlV12State extends State<TouchpadControlV12> {
     _flashClearTimer?.cancel();
     setState(() => _flashIcon = icon);
     _flashClearTimer = Timer(const Duration(milliseconds: 220), () {
-      if (mounted && _holdTimer == null) {
+      if (mounted && _heldKeyCode == null) {
         setState(() => _flashIcon = null);
       }
     });
   }
 
+  void _handleTap() {
+    if (_singleTapTimer != null && _singleTapTimer!.isActive) {
+      // Second tap within window -> Back (cancels pending OK tap).
+      _singleTapTimer!.cancel();
+      _singleTapTimer = null;
+      HapticFeedback.mediumImpact();
+      _triggerSingle(
+        RemoteKeyCodeV4.back,
+        IrAction.back,
+        Icons.undo_rounded,
+      );
+      return;
+    }
+
+    _singleTapTimer = Timer(widget.doubleTapWindow, () {
+      _singleTapTimer = null;
+      if (!mounted) return;
+      _triggerSingle(
+        RemoteKeyCodeV4.dpadCenter,
+        IrAction.ok,
+        Icons.check_circle_outline_rounded,
+      );
+    });
+  }
+
   void _activateDragDirection(int keyCode, IrAction irAction, IconData icon) {
+    // Already holding in this direction: let the steady timer drive scrolling
+    // instead of double-firing on every pan update.
+    if (_heldKeyCode == keyCode &&
+        (_initialDelayTimer?.isActive == true || _holdTimer?.isActive == true)) {
+      return;
+    }
+
+    _initialDelayTimer?.cancel();
+    _holdTimer?.cancel();
+    _singleTapTimer?.cancel();
+    _singleTapTimer = null;
+
+    _heldKeyCode = keyCode;
+    _heldIrAction = irAction;
+
     HapticFeedback.selectionClick();
     widget.onKeyTap(keyCode, irAction);
     _flashClearTimer?.cancel();
     if (_flashIcon != icon) {
       setState(() => _flashIcon = icon);
     }
-    if (_heldKeyCode == keyCode && _holdTimer != null) return;
 
-    _holdTimer?.cancel();
-    _heldKeyCode = keyCode;
-    _heldIrAction = irAction;
-    _holdTimer = Timer.periodic(widget.repeatInterval, (_) {
-      if (!mounted || _heldKeyCode == null || _heldIrAction == null) return;
-      HapticFeedback.selectionClick();
-      widget.onKeyTap(_heldKeyCode!, _heldIrAction!);
+    _initialDelayTimer = Timer(widget.initialHoldDelay, () {
+      if (!mounted || _heldKeyCode != keyCode) return;
+      _holdTimer = Timer.periodic(widget.repeatInterval, (_) {
+        if (!mounted || _heldKeyCode == null || _heldIrAction == null) return;
+        HapticFeedback.selectionClick();
+        widget.onKeyTap(_heldKeyCode!, _heldIrAction!);
+      });
     });
   }
 
   void _stopDragHold() {
+    _initialDelayTimer?.cancel();
+    _initialDelayTimer = null;
     _holdTimer?.cancel();
     _holdTimer = null;
     _heldKeyCode = null;
@@ -77,6 +124,8 @@ class _TouchpadControlV12State extends State<TouchpadControlV12> {
   }
 
   void _onPanStart(DragStartDetails _) {
+    _singleTapTimer?.cancel();
+    _singleTapTimer = null;
     _stopDragHold();
   }
 
@@ -121,8 +170,10 @@ class _TouchpadControlV12State extends State<TouchpadControlV12> {
 
   @override
   void dispose() {
+    _initialDelayTimer?.cancel();
     _holdTimer?.cancel();
     _flashClearTimer?.cancel();
+    _singleTapTimer?.cancel();
     super.dispose();
   }
 
@@ -131,9 +182,9 @@ class _TouchpadControlV12State extends State<TouchpadControlV12> {
     final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
 
     return Semantics(
-      label: 'ทัชแพดควบคุมทิศทาง ลากค้างเพื่อเลื่อนต่อเนื่อง แตะเพื่อตกลง กดค้างเพื่อย้อนกลับ',
+      label: 'ทัชแพดควบคุมทิศทาง ลากค้างเพื่อเลื่อนต่อเนื่อง แตะเพื่อตกลง แตะ 2 ครั้งเพื่อย้อนกลับ',
       child: Container(
-        key: const Key('touchpad_surface_v12'),
+        key: const Key('touchpad_surface_v14'),
         width: double.infinity,
         height: 224,
         padding: const EdgeInsets.all(2),
@@ -159,19 +210,7 @@ class _TouchpadControlV12State extends State<TouchpadControlV12> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             dragStartBehavior: DragStartBehavior.down,
-            onTap: () => _triggerSingle(
-              RemoteKeyCodeV4.dpadCenter,
-              IrAction.ok,
-              Icons.check_circle_outline_rounded,
-            ),
-            onLongPress: () {
-              HapticFeedback.mediumImpact();
-              _triggerSingle(
-                RemoteKeyCodeV4.back,
-                IrAction.back,
-                Icons.undo_rounded,
-              );
-            },
+            onTap: _handleTap,
             onPanStart: _onPanStart,
             onPanUpdate: _onPanUpdate,
             onPanEnd: (_) => _stopDragHold(),
@@ -250,7 +289,7 @@ class _TouchpadControlV12State extends State<TouchpadControlV12> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'กดค้างเพื่อย้อนกลับ',
+                                'แตะ 2 ครั้งเพื่อย้อนกลับ',
                                 style: TextStyle(
                                   color: tokens.mutedText.withValues(alpha: 0.72),
                                   fontSize: 11,

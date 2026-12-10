@@ -1,6 +1,6 @@
 {
-  "versionCode": 14,
-  "versionName": "1.5.1",
-  "notes": "1) เซ็น APK ด้วย Release Keystore ส่วนตัว + ลบสิทธิ์ RECORD_AUDIO ที่ไม่ได้ใช้ และเลิกใช้ obfuscate เพื่อลดการแจ้งเตือน Google Play Protect\n2) ปรับพื้นหลังการ์ด 4 แอปเป็นโทน Matte Frosted นุ่มละมุนเต็มขอบ มุมโค้ง 22px แยกความสว่างตอนปกติ/Active ชัดเจน\n3) แยกขนาดเฉพาะลูกกลม SEEMOVIEthai (30x30) ให้เท่าปุ่มอื่นโดยคงขนาดตัวหนังสือเท่าเดิม\n(หมายเหตุ: เวอร์ชั่นนี้เปลี่ยนลายเซ็นเป็น Release Key กรุณาลบแอปเดิมออก 1 ครั้งก่อนติดตั้ง)",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v13.apk"
+  "versionCode": 15,
+  "versionName": "1.5.2",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v14.apk",
+  "notes": "1) ปรับพื้นหลังปุ่มการ์ด Matte Frosted ใหม่ให้เห็นแสงฟุ้งนุ่มหลังโลโก้และผิวกระจกฝ้าลอยชัดแบบรูปอ้างอิง\n2) ปรับขนาดตัวหนังสือปุ่มการ์ดทั้ง 4 แอปให้เท่ากันทุกอัน (ยึด SmartTube เป็นหลัก)\n3) แก้แถบสไลด์เพิ่ม/ลดเสียงให้ลื่นตามนิ้วทันทีไม่หน่วง\n4) ปรับทัชแพดเป็นแตะ 2 ครั้งติดกันเพื่อย้อนกลับแทนกดค้าง และชะลอความเร็วตอนลากค้างให้คุมง่ายขึ้น\n5) แก้แชร์ลิงก์ YouTube ให้ยิงตรงเข้า SmartTube (youtube://play?v=...) แทน YouTube ทางการ"
 }

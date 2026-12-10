@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,29 +8,36 @@ import '../protocol/ir_patterns.dart';
 import '../protocol/remote_codec_v4.dart';
 import '../state/remote_controller_v13.dart';
 import '../theme/app_theme_v2.dart';
-import 'widgets/app_shortcuts_grid_v13.dart';
+import 'widgets/app_shortcuts_grid_v14.dart';
 import 'widgets/discovery_pairing_sheet_v13.dart';
 import 'widgets/dpad_control_v9.dart';
-import 'widgets/touchpad_control_v12.dart';
+import 'widgets/touchpad_control_v14.dart';
 import 'widgets/update_dialog_v13.dart';
 import 'widgets/utility_sheets_v2.dart';
 import 'widgets/utility_sheets_v13.dart';
 
-class RemoteScreenV13 extends StatefulWidget {
-  const RemoteScreenV13({super.key, required this.controller});
+class RemoteScreenV14 extends StatefulWidget {
+  const RemoteScreenV14({super.key, required this.controller});
 
   final RemoteControllerV13 controller;
 
   @override
-  State<RemoteScreenV13> createState() => _RemoteScreenV13State();
+  State<RemoteScreenV14> createState() => _RemoteScreenV14State();
 }
 
-class _RemoteScreenV13State extends State<RemoteScreenV13> {
-  static const double _volSwipeStepPx = 18.0;
+class _RemoteScreenV14State extends State<RemoteScreenV14> {
+  static const double _volSwipeStepPx = 14.0;
+  static const Duration _volDrainInterval = Duration(milliseconds: 55);
 
   bool _updateDialogOpen = false;
   int? _shownUpdateVersionCode;
+
+  bool _isDraggingVol = false;
+  double _dragVolFraction = 0.5;
   double _volDragAccX = 0;
+  int _pendingVolSteps = 0;
+  Timer? _volDrainTimer;
+  Timer? _volReleaseTimer;
 
   RemoteControllerV13 get controller => widget.controller;
 
@@ -41,7 +49,7 @@ class _RemoteScreenV13State extends State<RemoteScreenV13> {
   }
 
   @override
-  void didUpdateWidget(covariant RemoteScreenV13 oldWidget) {
+  void didUpdateWidget(covariant RemoteScreenV14 oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_maybeShowUpdateDialog);
@@ -51,8 +59,85 @@ class _RemoteScreenV13State extends State<RemoteScreenV13> {
 
   @override
   void dispose() {
+    _volDrainTimer?.cancel();
+    _volReleaseTimer?.cancel();
     controller.removeListener(_maybeShowUpdateDialog);
     super.dispose();
+  }
+
+  void _sendOneVolStep(bool isUp) {
+    HapticFeedback.selectionClick();
+    controller.sendKey(
+      isUp ? RemoteKeyCodeV4.volumeUp : RemoteKeyCodeV4.volumeDown,
+      irFallback: isUp ? IrAction.volumeUp : IrAction.volumeDown,
+    );
+  }
+
+  void _ensureVolDrainTimer() {
+    if (_volDrainTimer != null && _volDrainTimer!.isActive) return;
+    if (_pendingVolSteps == 0) return;
+
+    // Fire the first step immediately for instant tactile + TV response.
+    final firstUp = _pendingVolSteps > 0;
+    _pendingVolSteps += firstUp ? -1 : 1;
+    _sendOneVolStep(firstUp);
+
+    if (_pendingVolSteps == 0) return;
+    _volDrainTimer = Timer.periodic(_volDrainInterval, (timer) {
+      if (!mounted || _pendingVolSteps == 0) {
+        timer.cancel();
+        _volDrainTimer = null;
+        return;
+      }
+      final up = _pendingVolSteps > 0;
+      _pendingVolSteps += up ? -1 : 1;
+      _sendOneVolStep(up);
+      if (_pendingVolSteps == 0) {
+        timer.cancel();
+        _volDrainTimer = null;
+      }
+    });
+  }
+
+  void _onVolDragStart(double initialFraction) {
+    _volReleaseTimer?.cancel();
+    _volDragAccX = 0;
+    setState(() {
+      _isDraggingVol = true;
+      _dragVolFraction = initialFraction;
+    });
+  }
+
+  void _onVolDragUpdate(double dx, double trackWidth) {
+    final safeWidth = trackWidth > 20 ? trackWidth : 180.0;
+    setState(() {
+      _dragVolFraction = (_dragVolFraction + dx / safeWidth).clamp(0.0, 1.0);
+    });
+
+    _volDragAccX += dx;
+    var queued = false;
+    while (_volDragAccX >= _volSwipeStepPx) {
+      _volDragAccX -= _volSwipeStepPx;
+      _pendingVolSteps++;
+      queued = true;
+    }
+    while (_volDragAccX <= -_volSwipeStepPx) {
+      _volDragAccX += _volSwipeStepPx;
+      _pendingVolSteps--;
+      queued = true;
+    }
+    if (queued) {
+      _ensureVolDrainTimer();
+    }
+  }
+
+  void _onVolDragEnd() {
+    _volDragAccX = 0;
+    _volReleaseTimer?.cancel();
+    _volReleaseTimer = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      setState(() => _isDraggingVol = false);
+    });
   }
 
   void _maybeShowUpdateDialog() {
@@ -149,7 +234,14 @@ class _RemoteScreenV13State extends State<RemoteScreenV13> {
         final volMax = (controller.volumeMax == null || controller.volumeMax == 0)
             ? 100
             : controller.volumeMax!;
-        final volFraction = (volLevel / volMax).clamp(0.0, 1.0);
+        final reportedFraction =
+            controller.volumeLevel != null ? (volLevel / volMax).clamp(0.0, 1.0) : 0.5;
+        final displayVolFraction = _isDraggingVol ? _dragVolFraction : reportedFraction;
+        final displayVolLabel = _isDraggingVol && controller.volumeLevel != null
+            ? 'เสียง ${(displayVolFraction * volMax).round()}'
+            : controller.volumeLevel != null
+                ? 'เสียง $volLevel'
+                : 'ระดับเสียง';
         final bannerMsg = controller.errorMessage ?? controller.thaiStatusNotice;
 
         return Scaffold(
@@ -251,14 +343,14 @@ class _RemoteScreenV13State extends State<RemoteScreenV13> {
                                         ),
                                       ),
                                       const SizedBox(width: 6),
-                                      _CompactTopCircleV12(
+                                      _CompactTopCircleV14(
                                         key: const Key('btn_settings_v12'),
                                         icon: Icons.settings_outlined,
                                         label: 'ตั้งค่าทีวี',
                                         onTap: controller.openTvSettings,
                                       ),
                                       const SizedBox(width: 6),
-                                      _CompactTopCircleV12(
+                                      _CompactTopCircleV14(
                                         key: const Key('btn_more_tools_v12'),
                                         icon: Icons.tune_rounded,
                                         label: 'เครื่องมือเพิ่มเติม',
@@ -418,7 +510,7 @@ class _RemoteScreenV13State extends State<RemoteScreenV13> {
                                   const SizedBox(height: 12),
 
                                   // UPPER-MIDDLE ZONE: 2x2 Main 4 App Shortcut Cards
-                                  AppShortcutsGridV13(
+                                  AppShortcutsGridV14(
                                     shortcuts: controller.shortcuts,
                                     activePackage: controller.currentAppPackage,
                                     onLaunch: controller.launchApp,
@@ -443,17 +535,21 @@ class _RemoteScreenV13State extends State<RemoteScreenV13> {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  // Horizontal Volume Bar Card
+                                  // Horizontal Volume Bar Card with Smooth Optimistic Scrubbing
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                                     decoration: BoxDecoration(
                                       color: tokens.glassFill,
                                       borderRadius: BorderRadius.circular(24),
-                                      border: Border.all(color: tokens.glassBorder),
+                                      border: Border.all(
+                                        color: _isDraggingVol
+                                            ? tokens.cyanGlow.withValues(alpha: 0.55)
+                                            : tokens.glassBorder,
+                                      ),
                                     ),
                                     child: Row(
                                       children: [
-                                        _VolCircleButtonV12(
+                                        _VolCircleButtonV14(
                                           key: const Key('btn_vol_down_v12'),
                                           icon: Icons.remove_rounded,
                                           label: 'ลดเสียง',
@@ -464,106 +560,135 @@ class _RemoteScreenV13State extends State<RemoteScreenV13> {
                                         ),
                                         const SizedBox(width: 12),
                                         Expanded(
-                                          child: GestureDetector(
-                                            key: const Key('vol_swipe_area_v12'),
-                                            behavior: HitTestBehavior.opaque,
-                                            onHorizontalDragStart: (_) => _volDragAccX = 0,
-                                            onHorizontalDragUpdate: (details) {
-                                              _volDragAccX += details.delta.dx;
-                                              while (_volDragAccX >= _volSwipeStepPx) {
-                                                _volDragAccX -= _volSwipeStepPx;
-                                                HapticFeedback.selectionClick();
-                                                controller.sendKey(
-                                                  RemoteKeyCodeV4.volumeUp,
-                                                  irFallback: IrAction.volumeUp,
-                                                );
-                                              }
-                                              while (_volDragAccX <= -_volSwipeStepPx) {
-                                                _volDragAccX += _volSwipeStepPx;
-                                                HapticFeedback.selectionClick();
-                                                controller.sendKey(
-                                                  RemoteKeyCodeV4.volumeDown,
-                                                  irFallback: IrAction.volumeDown,
-                                                );
-                                              }
-                                            },
-                                            onHorizontalDragEnd: (_) => _volDragAccX = 0,
-                                            onHorizontalDragCancel: () => _volDragAccX = 0,
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                                              children: [
-                                                Row(
-                                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          child: LayoutBuilder(
+                                            builder: (context, volBox) {
+                                              final trackWidth = volBox.maxWidth;
+                                              return GestureDetector(
+                                                key: const Key('vol_swipe_area_v14'),
+                                                behavior: HitTestBehavior.opaque,
+                                                dragStartBehavior: DragStartBehavior.down,
+                                                onHorizontalDragStart: (_) =>
+                                                    _onVolDragStart(reportedFraction),
+                                                onHorizontalDragUpdate: (details) =>
+                                                    _onVolDragUpdate(details.delta.dx, trackWidth),
+                                                onHorizontalDragEnd: (_) => _onVolDragEnd(),
+                                                onHorizontalDragCancel: _onVolDragEnd,
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.stretch,
                                                   children: [
-                                                    Expanded(
-                                                      child: Row(
-                                                        children: [
-                                                          Icon(
-                                                            controller.volumeMuted
-                                                                ? Icons.volume_off_rounded
-                                                                : Icons.volume_up_rounded,
-                                                            size: 16,
-                                                            color: tokens.mutedText,
+                                                    Row(
+                                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                      children: [
+                                                        Expanded(
+                                                          child: Row(
+                                                            children: [
+                                                              Icon(
+                                                                controller.volumeMuted
+                                                                    ? Icons.volume_off_rounded
+                                                                    : Icons.volume_up_rounded,
+                                                                size: 16,
+                                                                color: _isDraggingVol
+                                                                    ? tokens.cyanGlow
+                                                                    : tokens.mutedText,
+                                                              ),
+                                                              const SizedBox(width: 6),
+                                                              Flexible(
+                                                                child: Text(
+                                                                  displayVolLabel,
+                                                                  maxLines: 1,
+                                                                  overflow: TextOverflow.ellipsis,
+                                                                  style: Theme.of(context)
+                                                                      .textTheme
+                                                                      .labelMedium
+                                                                      ?.copyWith(fontWeight: FontWeight.w600),
+                                                                ),
+                                                              ),
+                                                            ],
                                                           ),
-                                                          const SizedBox(width: 6),
-                                                          Flexible(
+                                                        ),
+                                                        const SizedBox(width: 4),
+                                                        InkWell(
+                                                          key: const Key('btn_mute_v12'),
+                                                          borderRadius: BorderRadius.circular(8),
+                                                          onTap: () {
+                                                            HapticFeedback.lightImpact();
+                                                            controller.sendKey(RemoteKeyCodeV4.volumeMute);
+                                                          },
+                                                          child: Padding(
+                                                            padding: const EdgeInsets.symmetric(
+                                                              horizontal: 6,
+                                                              vertical: 4,
+                                                            ),
                                                             child: Text(
-                                                              controller.volumeLevel != null
-                                                                  ? 'เสียง $volLevel'
-                                                                  : 'ระดับเสียง',
-                                                              maxLines: 1,
-                                                              overflow: TextOverflow.ellipsis,
+                                                              controller.volumeMuted ? 'เปิดเสียง' : 'ปิดเสียง',
                                                               style: Theme.of(context)
                                                                   .textTheme
                                                                   .labelMedium
-                                                                  ?.copyWith(fontWeight: FontWeight.w600),
+                                                                  ?.copyWith(
+                                                                    color: tokens.cyanGlow,
+                                                                    fontWeight: FontWeight.w700,
+                                                                  ),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    const SizedBox(height: 6),
+                                                    SizedBox(
+                                                      height: 16,
+                                                      child: Stack(
+                                                        alignment: Alignment.centerLeft,
+                                                        clipBehavior: Clip.none,
+                                                        children: [
+                                                          ClipRRect(
+                                                            borderRadius: BorderRadius.circular(6),
+                                                            child: Container(
+                                                              height: 8,
+                                                              width: double.infinity,
+                                                              color: tokens.controlFill,
+                                                              alignment: Alignment.centerLeft,
+                                                              child: FractionallySizedBox(
+                                                                widthFactor: displayVolFraction,
+                                                                child: Container(
+                                                                  decoration: BoxDecoration(
+                                                                    gradient: tokens.accentGradient,
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          Positioned(
+                                                            left: (displayVolFraction * trackWidth - 7)
+                                                                .clamp(0.0, (trackWidth - 14).clamp(0.0, trackWidth)),
+                                                            child: AnimatedContainer(
+                                                              duration: const Duration(milliseconds: 80),
+                                                              width: _isDraggingVol ? 16 : 12,
+                                                              height: _isDraggingVol ? 16 : 12,
+                                                              decoration: BoxDecoration(
+                                                                shape: BoxShape.circle,
+                                                                color: Colors.white,
+                                                                boxShadow: [
+                                                                  BoxShadow(
+                                                                    color: tokens.cyanGlow.withValues(
+                                                                      alpha: _isDraggingVol ? 0.85 : 0.45,
+                                                                    ),
+                                                                    blurRadius: _isDraggingVol ? 10 : 5,
+                                                                  ),
+                                                                ],
+                                                              ),
                                                             ),
                                                           ),
                                                         ],
                                                       ),
                                                     ),
-                                                    const SizedBox(width: 4),
-                                                    InkWell(
-                                                      key: const Key('btn_mute_v12'),
-                                                      borderRadius: BorderRadius.circular(8),
-                                                      onTap: () {
-                                                        HapticFeedback.lightImpact();
-                                                        controller.sendKey(RemoteKeyCodeV4.volumeMute);
-                                                      },
-                                                      child: Padding(
-                                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                                                        child: Text(
-                                                          controller.volumeMuted ? 'เปิดเสียง' : 'ปิดเสียง',
-                                                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                                                                color: tokens.cyanGlow,
-                                                                fontWeight: FontWeight.w700,
-                                                              ),
-                                                        ),
-                                                      ),
-                                                    ),
                                                   ],
                                                 ),
-                                                const SizedBox(height: 6),
-                                                ClipRRect(
-                                                  borderRadius: BorderRadius.circular(6),
-                                                  child: Container(
-                                                    height: 8,
-                                                    color: tokens.controlFill,
-                                                    alignment: Alignment.centerLeft,
-                                                    child: FractionallySizedBox(
-                                                      widthFactor: controller.volumeLevel != null ? volFraction : 0.5,
-                                                      child: Container(
-                                                        decoration: BoxDecoration(gradient: tokens.accentGradient),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
+                                              );
+                                            },
                                           ),
                                         ),
                                         const SizedBox(width: 12),
-                                        _VolCircleButtonV12(
+                                        _VolCircleButtonV14(
                                           key: const Key('btn_vol_up_v12'),
                                           icon: Icons.add_rounded,
                                           label: 'เพิ่มเสียง',
@@ -590,14 +715,14 @@ class _RemoteScreenV13State extends State<RemoteScreenV13> {
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          _ModePillV12(
+                                          _ModePillV14(
                                             key: const Key('btn_mode_dpad_v12'),
                                             icon: Icons.gamepad_rounded,
                                             label: 'D-Pad',
                                             selected: !controller.useTouchpad,
                                             onTap: () => controller.setUseTouchpad(false),
                                           ),
-                                          _ModePillV12(
+                                          _ModePillV14(
                                             key: const Key('btn_mode_touchpad_v12'),
                                             icon: Icons.touch_app_rounded,
                                             label: 'ทัชแพด',
@@ -615,7 +740,7 @@ class _RemoteScreenV13State extends State<RemoteScreenV13> {
                                   AnimatedSwitcher(
                                     duration: const Duration(milliseconds: 180),
                                     child: controller.useTouchpad
-                                        ? TouchpadControlV12(
+                                        ? TouchpadControlV14(
                                             key: const ValueKey('touchpad'),
                                             onKeyTap: (keyCode, irAction) =>
                                                 controller.sendKey(keyCode, irFallback: irAction),
@@ -643,7 +768,7 @@ class _RemoteScreenV13State extends State<RemoteScreenV13> {
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
-                                      _RoundActionV12(
+                                      _RoundActionV14(
                                         key: const Key('btn_back_v12'),
                                         icon: Icons.undo_rounded,
                                         label: 'ย้อนกลับ',
@@ -652,7 +777,7 @@ class _RemoteScreenV13State extends State<RemoteScreenV13> {
                                           irFallback: IrAction.back,
                                         ),
                                       ),
-                                      _RoundActionV12(
+                                      _RoundActionV14(
                                         key: const Key('btn_home_v12'),
                                         icon: Icons.home_rounded,
                                         label: 'หน้าหลัก',
@@ -661,7 +786,7 @@ class _RemoteScreenV13State extends State<RemoteScreenV13> {
                                           irFallback: IrAction.home,
                                         ),
                                       ),
-                                      _RoundActionV12(
+                                      _RoundActionV14(
                                         key: const Key('btn_voice_v12'),
                                         icon: controller.isVoiceListening
                                             ? Icons.graphic_eq_rounded
@@ -671,13 +796,13 @@ class _RemoteScreenV13State extends State<RemoteScreenV13> {
                                         activeAlert: controller.isVoiceListening,
                                         onTap: () => controller.toggleVoiceSearch(),
                                       ),
-                                      _RoundActionV12(
+                                      _RoundActionV14(
                                         key: const Key('btn_keyboard_v12'),
                                         icon: Icons.keyboard_alt_outlined,
                                         label: 'พิมพ์',
                                         onTap: () => _openKeyboardSheet(context),
                                       ),
-                                      _RoundActionV12(
+                                      _RoundActionV14(
                                         key: const Key('btn_play_pause_v12'),
                                         icon: Icons.play_arrow_rounded,
                                         iconWidget: Row(
@@ -714,8 +839,8 @@ class _RemoteScreenV13State extends State<RemoteScreenV13> {
   }
 }
 
-class _ModePillV12 extends StatelessWidget {
-  const _ModePillV12({
+class _ModePillV14 extends StatelessWidget {
+  const _ModePillV14({
     super.key,
     required this.icon,
     required this.label,
@@ -767,8 +892,8 @@ class _ModePillV12 extends StatelessWidget {
   }
 }
 
-class _CompactTopCircleV12 extends StatelessWidget {
-  const _CompactTopCircleV12({
+class _CompactTopCircleV14 extends StatelessWidget {
+  const _CompactTopCircleV14({
     super.key,
     required this.icon,
     required this.label,
@@ -805,8 +930,8 @@ class _CompactTopCircleV12 extends StatelessWidget {
   }
 }
 
-class _RoundActionV12 extends StatelessWidget {
-  const _RoundActionV12({
+class _RoundActionV14 extends StatelessWidget {
+  const _RoundActionV14({
     super.key,
     required this.icon,
     this.iconWidget,
@@ -898,8 +1023,8 @@ class _RoundActionV12 extends StatelessWidget {
   }
 }
 
-class _VolCircleButtonV12 extends StatefulWidget {
-  const _VolCircleButtonV12({
+class _VolCircleButtonV14 extends StatefulWidget {
+  const _VolCircleButtonV14({
     super.key,
     required this.icon,
     required this.label,
@@ -911,10 +1036,10 @@ class _VolCircleButtonV12 extends StatefulWidget {
   final VoidCallback onStep;
 
   @override
-  State<_VolCircleButtonV12> createState() => _VolCircleButtonV12State();
+  State<_VolCircleButtonV14> createState() => _VolCircleButtonV14State();
 }
 
-class _VolCircleButtonV12State extends State<_VolCircleButtonV12> {
+class _VolCircleButtonV14State extends State<_VolCircleButtonV14> {
   Timer? _repeatTimer;
   bool _isHolding = false;
 

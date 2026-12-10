@@ -3,22 +3,22 @@ import 'package:material_ui/material_ui.dart';
 
 import 'state/remote_controller_v13.dart';
 import 'theme/app_theme_v2.dart';
-import 'ui/remote_screen_v13.dart';
+import 'ui/remote_screen_v14.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  runApp(const MiTvRemoteAppV13());
+  runApp(const MiTvRemoteAppV14());
 }
 
-class MiTvRemoteAppV13 extends StatefulWidget {
-  const MiTvRemoteAppV13({super.key});
+class MiTvRemoteAppV14 extends StatefulWidget {
+  const MiTvRemoteAppV14({super.key});
 
   @override
-  State<MiTvRemoteAppV13> createState() => _MiTvRemoteAppV13State();
+  State<MiTvRemoteAppV14> createState() => _MiTvRemoteAppV14State();
 }
 
-class _MiTvRemoteAppV13State extends State<MiTvRemoteAppV13> with WidgetsBindingObserver {
+class _MiTvRemoteAppV14State extends State<MiTvRemoteAppV14> with WidgetsBindingObserver {
   late final RemoteControllerV13 _controller;
 
   @override
@@ -50,7 +50,7 @@ class _MiTvRemoteAppV13State extends State<MiTvRemoteAppV13> with WidgetsBinding
       theme: AppThemeV2.dark,
       darkTheme: AppThemeV2.dark,
       themeMode: ThemeMode.dark,
-      home: RemoteScreenV13(controller: _controller),
+      home: RemoteScreenV14(controller: _controller),
     );
   }
 }
