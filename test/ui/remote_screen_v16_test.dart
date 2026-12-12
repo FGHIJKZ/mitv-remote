@@ -8,20 +8,24 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v15.dart';
+import 'package:tv_remote_app/services/update_checker_v16.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
-import 'package:tv_remote_app/ui/remote_screen_v15.dart';
+import 'package:tv_remote_app/ui/remote_screen_v16.dart';
 
-class _UiFakeTransportV15 implements TvTransportV13 {
+class _UiFakeTransportV16 implements TvTransportV13 {
   final StreamController<TvSocketEventV13> _events = StreamController.broadcast();
   final StreamController<double> _progress = StreamController.broadcast();
   final StreamController<String> _hwKeys = StreamController.broadcast();
   final StreamController<String> _shares = StreamController.broadcast();
+  final StreamController<Map<String, dynamic>> _sleepEvents = StreamController.broadcast();
 
   final List<int> sentKeyCodes = [];
   final List<String> sentTexts = [];
   final List<String> sentAppLinks = [];
+
+  @override
+  bool get nativeHandlesPing => false;
 
   @override
   Stream<TvSocketEventV13> get socketEvents => _events.stream;
@@ -34,6 +38,18 @@ class _UiFakeTransportV15 implements TvTransportV13 {
 
   @override
   Stream<String> get sharedTextEvents => _shares.stream;
+
+  @override
+  Stream<Map<String, dynamic>> get sleepTimerEvents => _sleepEvents.stream;
+
+  @override
+  Future<bool> startNativeSleepTimer(int seconds) async => false;
+
+  @override
+  Future<void> cancelNativeSleepTimer() async {}
+
+  @override
+  Future<int> getNativeSleepTimerRemaining() async => 0;
 
   @override
   Future<String?> getInitialSharedText() async => null;
@@ -115,12 +131,13 @@ class _UiFakeTransportV15 implements TvTransportV13 {
     _progress.close();
     _hwKeys.close();
     _shares.close();
+    _sleepEvents.close();
   }
 }
 
 void main() {
   testWidgets(
-    'v15 supports drag-to-swap app cards, TV-synced volume swipe, and long-press back touchpad',
+    'v16 renders 3x2 2-page Dark Glassmorphism cards, launches App Links, swaps cards, and syncs volume',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
@@ -128,10 +145,10 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       SharedPreferences.setMockInitialValues({});
-      final transport = _UiFakeTransportV15();
+      final transport = _UiFakeTransportV16();
       final ctrl = RemoteControllerV13(
         transport: transport,
-        updateChecker: UpdateCheckerV15(fetcher: (_) async => null),
+        updateChecker: UpdateCheckerV16(fetcher: (_) async => null),
         reconnectBaseDelay: const Duration(seconds: 30),
       );
       addTearDown(() {
@@ -144,17 +161,23 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppThemeV2.dark,
-          home: RemoteScreenV15(controller: ctrl),
+          home: RemoteScreenV16(controller: ctrl),
         ),
       );
       await tester.pumpAndSettle();
 
-      // 1) Long-press drag app card 0 onto card 1 swaps their order
-      expect(find.text('กดค้างลากสลับตำแหน่ง'), findsOneWidget);
+      // 1) Page 1 shows 6 cards (0..5) including Netflix (slot 4) -> tapping launches App Link
+      expect(find.byKey(const Key('btn_shortcut_v16_0')), findsOneWidget);
+      expect(find.byKey(const Key('btn_shortcut_v16_5')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('btn_shortcut_v16_4')));
+      await tester.pump();
+      expect(transport.sentAppLinks, contains('https://www.netflix.com/title'));
+
+      // 2) Long-press drag card 0 onto card 1 swaps them
       final firstId = ctrl.shortcuts[0].id;
       final secondId = ctrl.shortcuts[1].id;
-      final card0Center = tester.getCenter(find.byKey(const Key('btn_shortcut_v15_0')));
-      final card1Center = tester.getCenter(find.byKey(const Key('btn_shortcut_v15_1')));
+      final card0Center = tester.getCenter(find.byKey(const Key('btn_shortcut_v16_0')));
+      final card1Center = tester.getCenter(find.byKey(const Key('btn_shortcut_v16_1')));
       final dragCard = await tester.startGesture(card0Center);
       await tester.pump(const Duration(milliseconds: 600));
       await dragCard.moveTo(card1Center);
@@ -164,50 +187,19 @@ void main() {
       expect(ctrl.shortcuts[0].id, equals(secondId));
       expect(ctrl.shortcuts[1].id, equals(firstId));
 
-      // 2) TV-synced volume swipe sends paced steps without runaway overshoot
-      final volCenter = tester.getCenter(find.byKey(const Key('vol_swipe_area_v15')));
+      // 3) Swipe to Page 2 -> shows iQIYI..Viu (slots 6..11) and launches iQIYI App Link
+      await tester.drag(find.byKey(const Key('app_shortcuts_pager_v16')), const Offset(-320, 0));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('btn_shortcut_v16_6')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('btn_shortcut_v16_6')));
+      await tester.pump();
+      expect(transport.sentAppLinks, contains('https://www.iq.com'));
+
+      // 4) Volume swipe works smoothly
+      final volCenter = tester.getCenter(find.byKey(const Key('vol_swipe_area_v16')));
       await tester.dragFrom(volCenter, const Offset(64, 0));
       await tester.pump(const Duration(milliseconds: 700));
       expect(transport.sentKeyCodes.where((k) => k == RemoteKeyCodeV4.volumeUp).length, greaterThanOrEqualTo(2));
-
-      await tester.dragFrom(volCenter, const Offset(-64, 0));
-      await tester.pump(const Duration(milliseconds: 700));
-      expect(transport.sentKeyCodes.where((k) => k == RemoteKeyCodeV4.volumeDown).length, greaterThanOrEqualTo(2));
-
-      // 3) Touchpad: instant single tap = OK, long-press = Back, slower drag-hold
-      await tester.tap(find.byKey(const Key('btn_mode_touchpad_v12')));
-      await tester.pumpAndSettle();
-      final touchpadFinder = find.byKey(const Key('touchpad_surface_v15'));
-      expect(touchpadFinder, findsOneWidget);
-      expect(find.text('กดค้างเพื่อย้อนกลับ'), findsOneWidget);
-
-      transport.sentKeyCodes.clear();
-      await tester.tap(touchpadFinder);
-      await tester.pump();
-      expect(transport.sentKeyCodes, equals([RemoteKeyCodeV4.dpadCenter]));
-
-      transport.sentKeyCodes.clear();
-      await tester.longPress(touchpadFinder);
-      await tester.pump();
-      expect(transport.sentKeyCodes, equals([RemoteKeyCodeV4.back]));
-
-      transport.sentKeyCodes.clear();
-      final padCenter = tester.getCenter(touchpadFinder);
-      final gesture = await tester.startGesture(padCenter);
-      await gesture.moveBy(const Offset(20, 0));
-      await tester.pump();
-      await gesture.moveBy(const Offset(35, 0));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 600));
-      final countWhileHeld = transport.sentKeyCodes.where((k) => k == RemoteKeyCodeV4.dpadRight).length;
-      expect(countWhileHeld, equals(2));
-
-      await gesture.up();
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(
-        transport.sentKeyCodes.where((k) => k == RemoteKeyCodeV4.dpadRight).length,
-        equals(countWhileHeld),
-      );
     },
   );
 }

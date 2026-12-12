@@ -8,7 +8,7 @@ import '../protocol/ir_patterns.dart';
 import '../protocol/remote_codec_v4.dart';
 import '../state/remote_controller_v13.dart';
 import '../theme/app_theme_v2.dart';
-import 'widgets/app_shortcuts_grid_v15.dart';
+import 'widgets/app_shortcuts_grid_v16.dart';
 import 'widgets/discovery_pairing_sheet_v13.dart';
 import 'widgets/dpad_control_v9.dart';
 import 'widgets/touchpad_control_v15.dart';
@@ -16,16 +16,16 @@ import 'widgets/update_dialog_v13.dart';
 import 'widgets/utility_sheets_v2.dart';
 import 'widgets/utility_sheets_v13.dart';
 
-class RemoteScreenV15 extends StatefulWidget {
-  const RemoteScreenV15({super.key, required this.controller});
+class RemoteScreenV16 extends StatefulWidget {
+  const RemoteScreenV16({super.key, required this.controller});
 
   final RemoteControllerV13 controller;
 
   @override
-  State<RemoteScreenV15> createState() => _RemoteScreenV15State();
+  State<RemoteScreenV16> createState() => _RemoteScreenV16State();
 }
 
-class _RemoteScreenV15State extends State<RemoteScreenV15> {
+class _RemoteScreenV16State extends State<RemoteScreenV16> {
   static const double _volSwipeStepPx = 16.0;
   static const Duration _volDrainInterval = Duration(milliseconds: 95);
   static const int _maxPendingVolLead = 2;
@@ -54,7 +54,7 @@ class _RemoteScreenV15State extends State<RemoteScreenV15> {
   }
 
   @override
-  void didUpdateWidget(covariant RemoteScreenV15 oldWidget) {
+  void didUpdateWidget(covariant RemoteScreenV16 oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_onControllerChanged);
@@ -72,7 +72,6 @@ class _RemoteScreenV15State extends State<RemoteScreenV15> {
 
   void _onControllerChanged() {
     _maybeShowUpdateDialog();
-    // Release optimistic lock early as soon as TV catches up to our last sent step.
     if (!_isDraggingVol &&
         _syncedVolLevel != null &&
         _pendingVolSteps == 0 &&
@@ -118,7 +117,6 @@ class _RemoteScreenV15State extends State<RemoteScreenV15> {
     if (_volDrainTimer != null && _volDrainTimer!.isActive) return;
     if (_pendingVolSteps == 0) return;
 
-    // Fire the first step immediately, then pace subsequent steps to TV speed (95ms).
     final firstUp = _pendingVolSteps > 0;
     _pendingVolSteps += firstUp ? -1 : 1;
     _sendOneVolStep(firstUp);
@@ -376,14 +374,14 @@ class _RemoteScreenV15State extends State<RemoteScreenV15> {
                                         ),
                                       ),
                                       const SizedBox(width: 6),
-                                      _CompactTopCircleV15(
+                                      _CompactTopCircleV16(
                                         key: const Key('btn_settings_v12'),
                                         icon: Icons.settings_outlined,
                                         label: 'ตั้งค่าทีวี',
                                         onTap: controller.openTvSettings,
                                       ),
                                       const SizedBox(width: 6),
-                                      _CompactTopCircleV15(
+                                      _CompactTopCircleV16(
                                         key: const Key('btn_more_tools_v12'),
                                         icon: Icons.tune_rounded,
                                         label: 'เครื่องมือเพิ่มเติม',
@@ -542,8 +540,8 @@ class _RemoteScreenV15State extends State<RemoteScreenV15> {
 
                                   const SizedBox(height: 12),
 
-                                  // UPPER-MIDDLE ZONE: 2x2 Main 4 App Shortcut Cards (long-press drag to swap)
-                                  AppShortcutsGridV15(
+                                  // UPPER-MIDDLE ZONE: 3x2 Dark Glassmorphism App Cards (2 swipeable pages = 12 apps)
+                                  AppShortcutsGridV16(
                                     shortcuts: controller.shortcuts,
                                     activePackage: controller.currentAppPackage,
                                     onLaunch: controller.launchApp,
@@ -552,13 +550,12 @@ class _RemoteScreenV15State extends State<RemoteScreenV15> {
                                 ],
                               ),
 
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 12),
 
                               // LOWER THUMB ZONE: Volume Bar -> Hero D-Pad -> Bottom 5-Button Dock
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  // Horizontal Volume Bar Card synced 1:1 with TV steps
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                                     decoration: BoxDecoration(
@@ -572,7 +569,7 @@ class _RemoteScreenV15State extends State<RemoteScreenV15> {
                                     ),
                                     child: Row(
                                       children: [
-                                        _VolCircleButtonV15(
+                                        _VolCircleButtonV16(
                                           key: const Key('btn_vol_down_v12'),
                                           icon: Icons.remove_rounded,
                                           label: 'ลดเสียง',
@@ -584,7 +581,7 @@ class _RemoteScreenV15State extends State<RemoteScreenV15> {
                                             builder: (context, volBox) {
                                               final trackWidth = volBox.maxWidth;
                                               return GestureDetector(
-                                                key: const Key('vol_swipe_area_v15'),
+                                                key: const Key('vol_swipe_area_v16'),
                                                 behavior: HitTestBehavior.opaque,
                                                 dragStartBehavior: DragStartBehavior.down,
                                                 onHorizontalDragStart: (_) => _onVolDragStart(),
@@ -711,7 +708,7 @@ class _RemoteScreenV15State extends State<RemoteScreenV15> {
                                           ),
                                         ),
                                         const SizedBox(width: 12),
-                                        _VolCircleButtonV15(
+                                        _VolCircleButtonV16(
                                           key: const Key('btn_vol_up_v12'),
                                           icon: Icons.add_rounded,
                                           label: 'เพิ่มเสียง',
@@ -723,7 +720,6 @@ class _RemoteScreenV15State extends State<RemoteScreenV15> {
 
                                   const SizedBox(height: 10),
 
-                                  // Compact D-Pad | Touchpad mode toggle
                                   Center(
                                     child: Container(
                                       padding: const EdgeInsets.all(3),
@@ -735,14 +731,14 @@ class _RemoteScreenV15State extends State<RemoteScreenV15> {
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          _ModePillV15(
+                                          _ModePillV16(
                                             key: const Key('btn_mode_dpad_v12'),
                                             icon: Icons.gamepad_rounded,
                                             label: 'D-Pad',
                                             selected: !controller.useTouchpad,
                                             onTap: () => controller.setUseTouchpad(false),
                                           ),
-                                          _ModePillV15(
+                                          _ModePillV16(
                                             key: const Key('btn_mode_touchpad_v12'),
                                             icon: Icons.touch_app_rounded,
                                             label: 'ทัชแพด',
@@ -756,7 +752,6 @@ class _RemoteScreenV15State extends State<RemoteScreenV15> {
 
                                   const SizedBox(height: 10),
 
-                                  // Hero D-Pad (centered) or Full-Width Touchpad
                                   AnimatedSwitcher(
                                     duration: const Duration(milliseconds: 180),
                                     child: controller.useTouchpad
@@ -784,11 +779,10 @@ class _RemoteScreenV15State extends State<RemoteScreenV15> {
 
                                   const SizedBox(height: 14),
 
-                                  // Bottom 5-Button Action Dock (easiest one-handed reach)
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
-                                      _RoundActionV15(
+                                      _RoundActionV16(
                                         key: const Key('btn_back_v12'),
                                         icon: Icons.undo_rounded,
                                         label: 'ย้อนกลับ',
@@ -797,7 +791,7 @@ class _RemoteScreenV15State extends State<RemoteScreenV15> {
                                           irFallback: IrAction.back,
                                         ),
                                       ),
-                                      _RoundActionV15(
+                                      _RoundActionV16(
                                         key: const Key('btn_home_v12'),
                                         icon: Icons.home_rounded,
                                         label: 'หน้าหลัก',
@@ -806,7 +800,7 @@ class _RemoteScreenV15State extends State<RemoteScreenV15> {
                                           irFallback: IrAction.home,
                                         ),
                                       ),
-                                      _RoundActionV15(
+                                      _RoundActionV16(
                                         key: const Key('btn_voice_v12'),
                                         icon: controller.isVoiceListening
                                             ? Icons.graphic_eq_rounded
@@ -816,13 +810,13 @@ class _RemoteScreenV15State extends State<RemoteScreenV15> {
                                         activeAlert: controller.isVoiceListening,
                                         onTap: () => controller.toggleVoiceSearch(),
                                       ),
-                                      _RoundActionV15(
+                                      _RoundActionV16(
                                         key: const Key('btn_keyboard_v12'),
                                         icon: Icons.keyboard_alt_outlined,
                                         label: 'พิมพ์',
                                         onTap: () => _openKeyboardSheet(context),
                                       ),
-                                      _RoundActionV15(
+                                      _RoundActionV16(
                                         key: const Key('btn_play_pause_v12'),
                                         icon: Icons.play_arrow_rounded,
                                         iconWidget: Row(
@@ -859,8 +853,8 @@ class _RemoteScreenV15State extends State<RemoteScreenV15> {
   }
 }
 
-class _ModePillV15 extends StatelessWidget {
-  const _ModePillV15({
+class _ModePillV16 extends StatelessWidget {
+  const _ModePillV16({
     super.key,
     required this.icon,
     required this.label,
@@ -912,8 +906,8 @@ class _ModePillV15 extends StatelessWidget {
   }
 }
 
-class _CompactTopCircleV15 extends StatelessWidget {
-  const _CompactTopCircleV15({
+class _CompactTopCircleV16 extends StatelessWidget {
+  const _CompactTopCircleV16({
     super.key,
     required this.icon,
     required this.label,
@@ -950,8 +944,8 @@ class _CompactTopCircleV15 extends StatelessWidget {
   }
 }
 
-class _RoundActionV15 extends StatelessWidget {
-  const _RoundActionV15({
+class _RoundActionV16 extends StatelessWidget {
+  const _RoundActionV16({
     super.key,
     required this.icon,
     this.iconWidget,
@@ -1043,8 +1037,8 @@ class _RoundActionV15 extends StatelessWidget {
   }
 }
 
-class _VolCircleButtonV15 extends StatefulWidget {
-  const _VolCircleButtonV15({
+class _VolCircleButtonV16 extends StatefulWidget {
+  const _VolCircleButtonV16({
     super.key,
     required this.icon,
     required this.label,
@@ -1056,10 +1050,10 @@ class _VolCircleButtonV15 extends StatefulWidget {
   final VoidCallback onStep;
 
   @override
-  State<_VolCircleButtonV15> createState() => _VolCircleButtonV15State();
+  State<_VolCircleButtonV16> createState() => _VolCircleButtonV16State();
 }
 
-class _VolCircleButtonV15State extends State<_VolCircleButtonV15> {
+class _VolCircleButtonV16State extends State<_VolCircleButtonV16> {
   Timer? _repeatTimer;
   bool _isHolding = false;
 

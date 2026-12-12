@@ -62,12 +62,67 @@ class ApkUpdaterBridge(
         }
     }
 
+    @Suppress("DEPRECATION")
+    private fun isValidCachedApk(file: File): Boolean {
+        if (!file.exists() || file.length() < 1_000_000L) return false
+        return try {
+            activity.packageManager.getPackageArchiveInfo(file.absolutePath, 0) != null
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun launchInstaller(apkFile: File, result: MethodChannel.Result) {
+        emitProgress(1.0, "installing")
+        mainHandler.post {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                !activity.packageManager.canRequestPackageInstalls()
+            ) {
+                val permIntent = Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:${activity.packageName}"),
+                ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+                activity.startActivity(permIntent)
+                result.success("NEED_PERMISSION")
+                return@post
+            }
+
+            val uri = FileProvider.getUriForFile(
+                activity,
+                "${activity.packageName}.fileprovider",
+                apkFile,
+            )
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            activity.startActivity(installIntent)
+            result.success("INSTALLING")
+        }
+    }
+
     private fun downloadAndInstall(apkUrl: String, result: MethodChannel.Result) {
         executor.execute {
             try {
-                emitProgress(0.02, "downloading")
                 val dir = File(activity.cacheDir, "updates").apply { mkdirs() }
-                val apkFile = File(dir, "tv_remote_update.apk")
+                val cacheKey = apkUrl.hashCode().toUInt().toString(16)
+                val apkFile = File(dir, "tv_remote_$cacheKey.apk")
+
+                // Reuse previously downloaded APK for this exact URL if intact.
+                if (isValidCachedApk(apkFile)) {
+                    launchInstaller(apkFile, result)
+                    return@execute
+                }
+
+                // Clean stale cached files before downloading a fresh copy.
+                dir.listFiles()?.forEach { old ->
+                    if (old.name != apkFile.name) old.delete()
+                }
+
+                emitProgress(0.02, "downloading")
+                val tmpFile = File(dir, "tv_remote_$cacheKey.tmp")
+                if (tmpFile.exists()) tmpFile.delete()
 
                 var currentUrl = apkUrl
                 var conn: HttpURLConnection? = null
@@ -101,7 +156,7 @@ class ApkUpdaterBridge(
                     var lastEmit = 0L
 
                     connection.inputStream.use { input ->
-                        FileOutputStream(apkFile).use { output ->
+                        FileOutputStream(tmpFile).use { output ->
                             val buf = ByteArray(16384)
                             while (true) {
                                 val read = input.read(buf)
@@ -121,37 +176,25 @@ class ApkUpdaterBridge(
                             }
                         }
                     }
+                    if (total > 0 && downloaded < total) {
+                        tmpFile.delete()
+                        throw Exception("ดาวน์โหลดไม่สมบูรณ์")
+                    }
                 } finally {
                     connection.disconnect()
                 }
 
-                emitProgress(1.0, "installing")
-                mainHandler.post {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                        !activity.packageManager.canRequestPackageInstalls()
-                    ) {
-                        val permIntent = Intent(
-                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                            Uri.parse("package:${activity.packageName}"),
-                        ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-                        activity.startActivity(permIntent)
-                        result.success("NEED_PERMISSION")
-                        return@post
-                    }
-
-                    val uri = FileProvider.getUriForFile(
-                        activity,
-                        "${activity.packageName}.fileprovider",
-                        apkFile,
-                    )
-                    val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(uri, "application/vnd.android.package-archive")
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                    activity.startActivity(installIntent)
-                    result.success("INSTALLING")
+                if (apkFile.exists()) apkFile.delete()
+                if (!tmpFile.renameTo(apkFile)) {
+                    tmpFile.copyTo(apkFile, overwrite = true)
+                    tmpFile.delete()
                 }
+                if (!isValidCachedApk(apkFile)) {
+                    apkFile.delete()
+                    throw Exception("ไฟล์ติดตั้งเสียหาย กรุณาลองใหม่")
+                }
+
+                launchInstaller(apkFile, result)
             } catch (e: Exception) {
                 emitProgress(0.0, "error")
                 mainHandler.post {

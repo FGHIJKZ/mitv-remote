@@ -1,8 +1,13 @@
 ﻿package com.mitvremote.tv
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -10,6 +15,7 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var tlsSocketBridge: TlsSocketBridge? = null
     private var voiceSpeechBridge: VoiceSpeechBridge? = null
     private var apkUpdaterBridge: ApkUpdaterBridge? = null
@@ -20,6 +26,8 @@ class MainActivity : FlutterActivity() {
     private var hwKeySink: EventChannel.EventSink? = null
     @Volatile
     private var shareSink: EventChannel.EventSink? = null
+    @Volatile
+    private var sleepTimerSink: EventChannel.EventSink? = null
     @Volatile
     private var pendingSharedText: String? = null
 
@@ -78,6 +86,60 @@ class MainActivity : FlutterActivity() {
                 }
             },
         )
+
+        EventChannel(messenger, "tv_remote/sleep_timer_events").setStreamHandler(
+            object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    sleepTimerSink = events
+                    SleepTimerService.onEventListener = { payload ->
+                        mainHandler.post { sleepTimerSink?.success(payload) }
+                    }
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    sleepTimerSink = null
+                    SleepTimerService.onEventListener = null
+                }
+            },
+        )
+
+        MethodChannel(messenger, "tv_remote/sleep_timer").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "start" -> {
+                    val secs = call.argument<Int>("seconds") ?: 0
+                    if (secs <= 0) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4216)
+                    }
+                    val serviceIntent = Intent(this, SleepTimerService::class.java).apply {
+                        action = SleepTimerService.ACTION_START
+                        putExtra(SleepTimerService.EXTRA_DURATION_SECONDS, secs)
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        startForegroundService(serviceIntent)
+                    } else {
+                        startService(serviceIntent)
+                    }
+                    result.success(true)
+                }
+                "cancel" -> {
+                    val cancelIntent = Intent(this, SleepTimerService::class.java).apply {
+                        action = SleepTimerService.ACTION_CANCEL
+                    }
+                    startService(cancelIntent)
+                    result.success(true)
+                }
+                "getRemaining" -> {
+                    result.success(SleepTimerService.currentRemainingSeconds())
+                }
+                else -> result.notImplemented()
+            }
+        }
 
         MethodChannel(messenger, "tv_remote/system").setMethodCallHandler { call, result ->
             when (call.method) {
@@ -138,6 +200,8 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         hwKeySink = null
         shareSink = null
+        sleepTimerSink = null
+        SleepTimerService.onEventListener = null
         apkUpdaterBridge?.shutdown()
         tlsSocketBridge?.closeAll()
         super.onDestroy()

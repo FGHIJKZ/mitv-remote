@@ -52,14 +52,15 @@ class AppShortcutV2 {
   }
 
   static const List<AppShortcutV2> presets = [
+    // Page 1 (3x2 = 6 cards): 4 core apps + Netflix & Disney+
     AppShortcutV2(
       id: 'yamby',
       label: 'Yamby',
       packageName: 'com.hush.yamby',
       launchStrategy: AppLaunchStrategy.homeRowSlot,
       homeSlotIndex: 0,
-      assetPath: 'assets/icons/yamby.png',
-      brandColorHex: 0xFFF472B6,
+      assetPath: 'assets/icons/logo_yamby.png',
+      brandColorHex: 0xFFA855F7,
     ),
     AppShortcutV2(
       id: 'smarttube',
@@ -68,7 +69,7 @@ class AppShortcutV2 {
       launchStrategy: AppLaunchStrategy.homeRowSlot,
       homeSlotIndex: 1,
       appLink: 'vnd.youtube.launch://',
-      assetPath: 'assets/icons/smarttube.png',
+      assetPath: 'assets/icons/logo_smarttube.png',
       brandColorHex: 0xFFEF4444,
     ),
     AppShortcutV2(
@@ -77,8 +78,8 @@ class AppShortcutV2 {
       packageName: 'com.seemoviethai.tv',
       launchStrategy: AppLaunchStrategy.homeRowSlot,
       homeSlotIndex: 2,
-      assetPath: 'assets/icons/seemoviethai.webp',
-      brandColorHex: 0xFFF59E0B,
+      assetPath: 'assets/icons/logo_seemoviethai_icon.png',
+      brandColorHex: 0xFFD97706,
     ),
     AppShortcutV2(
       id: 'playstore',
@@ -86,12 +87,87 @@ class AppShortcutV2 {
       packageName: 'com.android.vending',
       launchStrategy: AppLaunchStrategy.appLink,
       appLink: 'https://play.google.com/store',
-      assetPath: 'assets/icons/playstore.webp',
+      assetPath: 'assets/icons/logo_playstore.png',
       brandColorHex: 0xFF38BDF8,
+    ),
+    AppShortcutV2(
+      id: 'netflix',
+      label: 'Netflix',
+      packageName: 'com.netflix.ninja',
+      launchStrategy: AppLaunchStrategy.appLink,
+      appLink: 'https://www.netflix.com/title',
+      assetPath: 'assets/icons/logo_netflix.png',
+      brandColorHex: 0xFFE50914,
+    ),
+    AppShortcutV2(
+      id: 'disney_hotstar',
+      label: 'Disney+',
+      packageName: 'in.startv.hotstar.dplus.tv',
+      launchStrategy: AppLaunchStrategy.appLink,
+      appLink: 'https://www.hotstar.com/th',
+      assetPath: 'assets/icons/logo_disney.png',
+      brandColorHex: 0xFF1D4ED8,
+    ),
+    // Page 2 (3x2 = 6 cards): Thai & Asian streaming apps
+    AppShortcutV2(
+      id: 'iqiyi',
+      label: 'iQIYI',
+      packageName: 'com.iqiyi.i18n.tv',
+      launchStrategy: AppLaunchStrategy.appLink,
+      appLink: 'https://www.iq.com',
+      assetPath: 'assets/icons/logo_iqiyi.png',
+      brandColorHex: 0xFF16A34A,
+    ),
+    AppShortcutV2(
+      id: 'wetv',
+      label: 'WeTV',
+      packageName: 'com.tencent.qqlivei18n',
+      launchStrategy: AppLaunchStrategy.appLink,
+      appLink: 'https://wetv.vip',
+      assetPath: 'assets/icons/logo_wetv.png',
+      brandColorHex: 0xFF0EA5E9,
+    ),
+    AppShortcutV2(
+      id: 'ais_play',
+      label: 'AIS PLAY',
+      packageName: 'com.ais.mimo.aisplay.tv',
+      launchStrategy: AppLaunchStrategy.appLink,
+      appLink: 'https://aisplay.ais.co.th',
+      assetPath: 'assets/icons/logo_aisplay.png',
+      brandColorHex: 0xFF84CC16,
+    ),
+    AppShortcutV2(
+      id: 'monomax',
+      label: 'MONOMAX',
+      packageName: 'com.doonung.dtv',
+      launchStrategy: AppLaunchStrategy.appLink,
+      appLink: 'https://www.monomax.me',
+      assetPath: 'assets/icons/logo_monomax.png',
+      brandColorHex: 0xFFEA580C,
+    ),
+    AppShortcutV2(
+      id: 'oned',
+      label: 'oneD',
+      packageName: 'com.gmm.onehd',
+      launchStrategy: AppLaunchStrategy.appLink,
+      appLink: 'https://www.oned.net',
+      assetPath: 'assets/icons/logo_oned.png',
+      brandColorHex: 0xFF9333EA,
+    ),
+    AppShortcutV2(
+      id: 'viu',
+      label: 'Viu',
+      packageName: 'com.viu.tv',
+      launchStrategy: AppLaunchStrategy.appLink,
+      appLink: 'https://www.viu.com',
+      assetPath: 'assets/icons/logo_viu.png',
+      brandColorHex: 0xFFEAB308,
     ),
   ];
 
   static List<AppShortcutV2> defaultFour() => presets.take(4).toList(growable: false);
+
+  static List<AppShortcutV2> defaultTwelve() => presets.take(12).toList(growable: false);
 
   static String friendlyAppName(String? packageName) {
     switch (packageName) {
@@ -109,6 +185,28 @@ class AppShortcutV2 {
         return 'YouTube';
       case 'com.netflix.ninja':
         return 'Netflix';
+      case 'in.startv.hotstar.dplus.tv':
+      case 'in.startv.hotstar':
+      case 'com.disney.disneyplus':
+        return 'Disney+';
+      case 'com.iqiyi.i18n.tv':
+      case 'com.iqiyi.i18n':
+        return 'iQIYI';
+      case 'com.tencent.qqlivei18n':
+      case 'com.ktcp.video':
+        return 'WeTV';
+      case 'com.ais.mimo.aisplay.tv':
+      case 'com.ais.mimo.aisplay':
+        return 'AIS PLAY';
+      case 'com.doonung.dtv':
+      case 'com.monomax':
+        return 'MONOMAX';
+      case 'com.gmm.onehd':
+      case 'com.gmm.oned':
+        return 'oneD';
+      case 'com.viu.tv':
+      case 'com.vuclip.viu':
+        return 'Viu';
       case 'com.google.android.katniss':
         return 'ค้นหา Google';
       case 'com.xiaomi.mitv.mediaexplorer':
@@ -128,23 +226,26 @@ class AppShortcutV2 {
       jsonEncode(shortcuts.map((s) => s.toJson()).toList());
 
   static List<AppShortcutV2> decodeList(String? raw) {
-    if (raw == null || raw.isEmpty) return defaultFour();
+    if (raw == null || raw.isEmpty) return defaultTwelve();
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
-      final items = decoded
+      final saved = decoded
           .whereType<Map<String, dynamic>>()
           .map(AppShortcutV2.fromJson)
-          .take(4)
+          .take(12)
           .toList();
-      if (items.length < 4) {
-        final fallback = defaultFour();
-        for (var i = items.length; i < 4; i++) {
-          items.add(fallback[i]);
+      final seenIds = saved.map((s) => s.id).toSet();
+      // Preserve user's saved card order and append any newly introduced presets up to 12.
+      for (final preset in presets) {
+        if (saved.length >= 12) break;
+        if (!seenIds.contains(preset.id)) {
+          saved.add(preset);
+          seenIds.add(preset.id);
         }
       }
-      return items;
+      return saved;
     } catch (_) {
-      return defaultFour();
+      return defaultTwelve();
     }
   }
 }

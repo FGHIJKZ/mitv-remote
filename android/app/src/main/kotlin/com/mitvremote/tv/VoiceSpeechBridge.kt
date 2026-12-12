@@ -1,6 +1,7 @@
 package com.mitvremote.tv
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.speech.RecognizerIntent
 import io.flutter.plugin.common.BinaryMessenger
@@ -32,14 +33,13 @@ class VoiceSpeechBridge(
                     putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
                 }
-                if (intent.resolveActivity(activity.packageManager) == null) {
-                    result.error("NO_SPEECH", "เครื่องนี้ไม่มีบริการรับรู้เสียงพูดของ Google", null)
-                    return
-                }
                 pendingResult?.success(null)
                 pendingResult = result
                 try {
                     activity.startActivityForResult(intent, REQUEST_SPEECH)
+                } catch (_: ActivityNotFoundException) {
+                    pendingResult = null
+                    result.error("NO_SPEECH", "เครื่องนี้ไม่มีบริการรับรู้เสียงพูดของ Google", null)
                 } catch (e: Exception) {
                     pendingResult = null
                     result.error("SPEECH_ERR", e.message, null)

@@ -7,18 +7,24 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v15.dart';
+import 'package:tv_remote_app/services/update_checker_v16.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 
-class _FakeTransportV12 implements TvTransportV13 {
+class _FakeTransportV16 implements TvTransportV13 {
   final StreamController<TvSocketEventV13> _events = StreamController.broadcast();
   final StreamController<double> _progress = StreamController.broadcast();
   final StreamController<String> _hwKeys = StreamController.broadcast();
   final StreamController<String> _shares = StreamController.broadcast();
+  final StreamController<Map<String, dynamic>> _sleepEvents = StreamController.broadcast();
 
   final List<int> sentKeyCodes = [];
   final List<String> sentAppLinks = [];
+  final List<(int imeCounter, int fieldCounter, String text)> sentImeEdits = [];
+  int connectCount = 0;
   String? initialSharedText;
+
+  @override
+  bool get nativeHandlesPing => false;
 
   @override
   Stream<TvSocketEventV13> get socketEvents => _events.stream;
@@ -31,6 +37,18 @@ class _FakeTransportV12 implements TvTransportV13 {
 
   @override
   Stream<String> get sharedTextEvents => _shares.stream;
+
+  @override
+  Stream<Map<String, dynamic>> get sleepTimerEvents => _sleepEvents.stream;
+
+  @override
+  Future<bool> startNativeSleepTimer(int seconds) async => false;
+
+  @override
+  Future<void> cancelNativeSleepTimer() async {}
+
+  @override
+  Future<int> getNativeSleepTimerRemaining() async => 0;
 
   @override
   Future<String?> getInitialSharedText() async {
@@ -60,14 +78,17 @@ class _FakeTransportV12 implements TvTransportV13 {
   @override
   Future<void> openUrl(String url) async {}
 
+  void emitRemoteFrame(Uint8List payload) {
+    _events.add(TvSocketEventV13(channelId: 'remote', type: 'data', bytes: frameMessage(payload)));
+  }
+
   @override
   Future<void> connectSocket(String channelId, String host, int port) async {
     if (channelId == 'remote') {
+      connectCount++;
       final start = ProtoWriter()..writeVarint(1, 1);
       final msg = (ProtoWriter()..writeMessage(40, start)).toBytes();
-      scheduleMicrotask(() {
-        _events.add(TvSocketEventV13(channelId: 'remote', type: 'data', bytes: frameMessage(msg)));
-      });
+      scheduleMicrotask(() => emitRemoteFrame(msg));
     }
   }
 
@@ -80,6 +101,20 @@ class _FakeTransportV12 implements TvTransportV13 {
       if (keyMsg != null) {
         final keyCode = readProtoFields(keyMsg)[1]?.first.varint;
         if (keyCode != null) sentKeyCodes.add(keyCode);
+      }
+      final batchMsg = fields[21]?.first.bytes;
+      if (batchMsg != null) {
+        final batchFields = readProtoFields(batchMsg);
+        final imeC = batchFields[1]?.first.asInt() ?? 0;
+        final fldC = batchFields[2]?.first.asInt() ?? 0;
+        final editInfo = batchFields[3]?.first.bytes;
+        if (editInfo != null) {
+          final imeObj = readProtoFields(editInfo)[2]?.first.bytes;
+          if (imeObj != null) {
+            final text = readProtoFields(imeObj)[3]?.first.asString() ?? '';
+            sentImeEdits.add((imeC, fldC, text));
+          }
+        }
       }
       final appLinkMsg = fields[90]?.first.bytes;
       if (appLinkMsg != null) {
@@ -105,16 +140,17 @@ class _FakeTransportV12 implements TvTransportV13 {
     _progress.close();
     _hwKeys.close();
     _shares.close();
+    _sleepEvents.close();
   }
 }
 
 void main() {
   test('Sleep Timer counts down custom duration, fires Power at 0, and supports cancel', () async {
     SharedPreferences.setMockInitialValues({});
-    final transport = _FakeTransportV12();
+    final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV15(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV16(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -129,7 +165,7 @@ void main() {
     expect(ctrl.sleepTimerRemaining, equals(const Duration(seconds: 2)));
     expect(ctrl.sleepTimerFormatted, equals('00:02'));
 
-    await Future<void>.delayed(const Duration(milliseconds: 2300));
+    await Future<void>.delayed(const Duration(milliseconds: 2400));
     expect(ctrl.sleepTimerRemaining, isNull);
     expect(transport.sentKeyCodes, contains(RemoteKeyCodeV4.power));
 
@@ -139,12 +175,12 @@ void main() {
     expect(ctrl.sleepTimerRemaining, isNull);
   });
 
-  test('Share YouTube link sends AppLink immediately when connected and queues when offline', () async {
+  test('Share YouTube link sends SmartTube URI immediately when connected and queues when offline', () async {
     SharedPreferences.setMockInitialValues({});
-    final transport = _FakeTransportV12();
+    final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV15(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV16(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -154,7 +190,6 @@ void main() {
 
     await ctrl.init();
 
-    // Offline share -> queued, then flushed automatically on connect
     final queuedOk = await ctrl.handleSharedText('ดูคลิปนี้ https://youtu.be/dQw4w9WgXcQ?t=15s');
     expect(queuedOk, isTrue);
     expect(transport.sentAppLinks, isEmpty);
@@ -163,7 +198,6 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect(transport.sentAppLinks, equals(['youtube://play?v=dQw4w9WgXcQ&t=15s']));
 
-    // Connected share -> sent immediately
     final liveOk = await ctrl.handleSharedText('https://youtube.com/shorts/1234567890A');
     expect(liveOk, isTrue);
     expect(
@@ -173,5 +207,52 @@ void main() {
         'youtube://play?v=1234567890A',
       ]),
     );
+  });
+
+  test('IME counter resets to 0 on proto3 omitted field and sendText auto-reconnects', () async {
+    SharedPreferences.setMockInitialValues({});
+    final transport = _FakeTransportV16();
+    final ctrl = RemoteControllerV13(
+      transport: transport,
+      updateChecker: UpdateCheckerV16(fetcher: (_) async => null),
+      reconnectBaseDelay: const Duration(seconds: 30),
+    );
+    addTearDown(() {
+      ctrl.dispose();
+      transport.dispose();
+    });
+
+    await ctrl.init();
+    const tv = TvDevice(ip: '192.168.1.52', name: 'MiTV');
+    ctrl.pairedIps.add(tv.ip);
+    ctrl.activeTv = tv;
+
+    // Single-flight connectRemote deduplicates concurrent calls
+    final results = await Future.wait([ctrl.connectRemote(tv), ctrl.connectRemote(tv)]);
+    expect(results, equals([true, true]));
+    expect(transport.connectCount, equals(1));
+
+    // TV sends imeKeyInject with imeCounter=3, fieldCounter=5
+    final appInfo1 = ProtoWriter()
+      ..writeVarint(1, 3)
+      ..writeString(12, 'org.smarttube.stable');
+    final status1 = ProtoWriter()..writeVarint(1, 5);
+    final inject1 = ProtoWriter()
+      ..writeMessage(1, appInfo1)
+      ..writeMessage(2, status1);
+    transport.emitRemoteFrame((ProtoWriter()..writeMessage(20, inject1)).toBytes());
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await ctrl.sendText('หนังไทย');
+    expect(transport.sentImeEdits.last, equals((3, 5, 'หนังไทย')));
+
+    // TV switches field and omits fieldCounter (proto3 0) -> must reset to 0, NOT stay stuck at 5!
+    final appInfo2 = ProtoWriter()
+      ..writeVarint(1, 4)
+      ..writeString(12, 'com.netflix.ninja');
+    final inject2 = ProtoWriter()..writeMessage(1, appInfo2);
+    transport.emitRemoteFrame((ProtoWriter()..writeMessage(20, inject2)).toBytes());
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await ctrl.sendText('action');
+    expect(transport.sentImeEdits.last, equals((4, 0, 'action')));
   });
 }

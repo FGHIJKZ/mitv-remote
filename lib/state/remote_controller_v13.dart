@@ -11,7 +11,7 @@ import '../protocol/ir_patterns.dart';
 import '../protocol/polo_codec.dart';
 import '../protocol/proto_wire.dart';
 import '../protocol/remote_codec_v4.dart';
-import '../services/update_checker_v15.dart';
+import '../services/update_checker_v16.dart';
 import '../services/youtube_link_parser_v14.dart';
 
 enum ControlModeV13 { wifi, ir }
@@ -47,10 +47,15 @@ class TvSocketEventV13 {
 }
 
 abstract interface class TvTransportV13 {
+  bool get nativeHandlesPing;
   Stream<TvSocketEventV13> get socketEvents;
   Stream<double> get updateDownloadProgressStream;
   Stream<String> get hardwareKeyEvents;
   Stream<String> get sharedTextEvents;
+  Stream<Map<String, dynamic>> get sleepTimerEvents;
+  Future<bool> startNativeSleepTimer(int seconds);
+  Future<void> cancelNativeSleepTimer();
+  Future<int> getNativeSleepTimerRemaining();
   Future<String?> getInitialSharedText();
   Future<void> setInterceptVolumeKeys(bool enabled);
   Future<String> downloadAndInstallApk(String url);
@@ -76,11 +81,52 @@ class MethodChannelTvTransportV13 implements TvTransportV13 {
   static const _updaterEvents = EventChannel('tv_remote/updater_progress');
   static const _hwKeyEvents = EventChannel('tv_remote/hw_keys');
   static const _shareEvents = EventChannel('tv_remote/share');
+  static const _sleepTimerMethod = MethodChannel('tv_remote/sleep_timer');
+  static const _sleepTimerEvents = EventChannel('tv_remote/sleep_timer_events');
 
   Stream<TvSocketEventV13>? _cachedEvents;
   Stream<double>? _cachedUpdateProgress;
   Stream<String>? _cachedHwKeys;
   Stream<String>? _cachedSharedTexts;
+  Stream<Map<String, dynamic>>? _cachedSleepTimerEvents;
+
+  @override
+  bool get nativeHandlesPing => true;
+
+  @override
+  Stream<Map<String, dynamic>> get sleepTimerEvents {
+    _cachedSleepTimerEvents ??= _sleepTimerEvents
+        .receiveBroadcastStream()
+        .where((e) => e is Map)
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .asBroadcastStream();
+    return _cachedSleepTimerEvents!;
+  }
+
+  @override
+  Future<bool> startNativeSleepTimer(int seconds) async {
+    try {
+      return (await _sleepTimerMethod.invokeMethod<bool>('start', {'seconds': seconds})) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> cancelNativeSleepTimer() async {
+    try {
+      await _sleepTimerMethod.invokeMethod<bool>('cancel');
+    } catch (_) {}
+  }
+
+  @override
+  Future<int> getNativeSleepTimerRemaining() async {
+    try {
+      return (await _sleepTimerMethod.invokeMethod<int>('getRemaining')) ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
 
   @override
   Stream<String> get hardwareKeyEvents {
@@ -248,11 +294,11 @@ class MethodChannelTvTransportV13 implements TvTransportV13 {
 class RemoteControllerV13 extends ChangeNotifier {
   RemoteControllerV13({
     TvTransportV13? transport,
-    UpdateCheckerV15? updateChecker,
-    this.reconnectBaseDelay = const Duration(seconds: 4),
-    this.watchdogTimeout = const Duration(seconds: 30),
+    UpdateCheckerV16? updateChecker,
+    this.reconnectBaseDelay = const Duration(milliseconds: 1500),
+    this.watchdogTimeout = const Duration(seconds: 60),
   })  : _transport = transport ?? MethodChannelTvTransportV13(),
-        _updateChecker = updateChecker ?? UpdateCheckerV15();
+        _updateChecker = updateChecker ?? UpdateCheckerV16();
 
   static const _prefSavedTv = 'saved_tv_device_v3';
   static const _prefPairedIps = 'paired_tv_ips_v3';
@@ -263,7 +309,7 @@ class RemoteControllerV13 extends ChangeNotifier {
   static const String _remoteChannel = 'remote';
 
   final TvTransportV13 _transport;
-  final UpdateCheckerV15 _updateChecker;
+  final UpdateCheckerV16 _updateChecker;
   final Duration reconnectBaseDelay;
   final Duration watchdogTimeout;
 
@@ -271,7 +317,9 @@ class RemoteControllerV13 extends ChangeNotifier {
   StreamSubscription<double>? _updateProgressSub;
   StreamSubscription<String>? _hwKeySub;
   StreamSubscription<String>? _shareSub;
+  StreamSubscription<Map<String, dynamic>>? _sleepTimerEventSub;
   String? _pendingSharedYoutubeUrl;
+  Future<bool>? _connectInFlight;
   final FrameSplitter _pairingSplitter = FrameSplitter();
   final FrameSplitter _remoteSplitter = FrameSplitter();
 
@@ -291,7 +339,7 @@ class RemoteControllerV13 extends ChangeNotifier {
   List<TvDevice> discoveredTvs = const [];
   TvDevice? activeTv;
   Set<String> pairedIps = {};
-  List<AppShortcutV2> shortcuts = AppShortcutV2.defaultFour();
+  List<AppShortcutV2> shortcuts = AppShortcutV2.defaultTwelve();
 
   ControlModeV13 controlMode = ControlModeV13.wifi;
   ConnectionStatusV13 status = ConnectionStatusV13.offline;
@@ -301,7 +349,7 @@ class RemoteControllerV13 extends ChangeNotifier {
   String? thaiStatusNotice;
   String? errorMessage;
 
-  AppUpdateInfoV15? availableUpdate;
+  AppUpdateInfoV16? availableUpdate;
   bool isCheckingUpdate = false;
   bool isDownloadingUpdate = false;
   double updateDownloadProgress = 0.0;
@@ -329,6 +377,8 @@ class RemoteControllerV13 extends ChangeNotifier {
   int _activeFeatures = RemoteFeatureV4.defaultClientMask;
   int _imeCounter = 0;
   int _imeFieldCounter = 0;
+  bool _hasImeCounter = false;
+  bool _hasImeFieldCounter = false;
 
   String get connectionBadgeThai => switch (status) {
         ConnectionStatusV13.connected => isTvOn ? 'ออนไลน์' : 'ทีวีปิดอยู่',
@@ -350,6 +400,11 @@ class RemoteControllerV13 extends ChangeNotifier {
     _shareSub = _transport.sharedTextEvents.listen((text) {
       unawaited(handleSharedText(text));
     });
+    _sleepTimerEventSub = _transport.sleepTimerEvents.listen(_onNativeSleepTimerEvent);
+    final nativeRemaining = await _transport.getNativeSleepTimerRemaining();
+    if (nativeRemaining > 0) {
+      sleepTimerRemaining = Duration(seconds: nativeRemaining);
+    }
     hasIr = await _transport.hasIrEmitter();
 
     final prefs = await SharedPreferences.getInstance();
@@ -388,7 +443,7 @@ class RemoteControllerV13 extends ChangeNotifier {
       final info = await _updateChecker.checkForUpdate();
       availableUpdate = info;
       if (!silent && info == null) {
-        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV15.currentVersionName})';
+        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV16.currentVersionName})';
       }
     } finally {
       isCheckingUpdate = false;
@@ -543,7 +598,20 @@ class RemoteControllerV13 extends ChangeNotifier {
     }
   }
 
-  Future<bool> connectRemote(TvDevice device, {bool isAutoReconnect = false}) async {
+  Future<bool> connectRemote(TvDevice device, {bool isAutoReconnect = false}) {
+    final inFlight = _connectInFlight;
+    if (inFlight != null && activeTv?.ip == device.ip) {
+      return inFlight;
+    }
+    final future = _connectRemoteInternal(device, isAutoReconnect: isAutoReconnect);
+    _connectInFlight = future;
+    future.whenComplete(() {
+      if (_connectInFlight == future) _connectInFlight = null;
+    });
+    return future;
+  }
+
+  Future<bool> _connectRemoteInternal(TvDevice device, {bool isAutoReconnect = false}) async {
     _cancelReconnect();
     _manualDisconnect = false;
     activeTv = device;
@@ -555,6 +623,10 @@ class RemoteControllerV13 extends ChangeNotifier {
       notifyListeners();
     }
     _remoteSplitter.clear();
+    _imeCounter = 0;
+    _imeFieldCounter = 0;
+    _hasImeCounter = false;
+    _hasImeFieldCounter = false;
 
     try {
       _remoteReadyCompleter = Completer<void>();
@@ -618,6 +690,35 @@ class RemoteControllerV13 extends ChangeNotifier {
     await prefs.setBool(_prefHwVolEnabled, enabled);
   }
 
+  void _onNativeSleepTimerEvent(Map<String, dynamic> event) {
+    if (_disposed) return;
+    final type = event['type'] as String?;
+    if (type == 'tick') {
+      final rem = (event['remaining'] as num?)?.toInt() ?? 0;
+      if (rem > 0) {
+        _sleepTimer?.cancel();
+        _sleepTimer = null;
+        sleepTimerRemaining = Duration(seconds: rem);
+        notifyListeners();
+      }
+    } else if (type == 'cancelled') {
+      _sleepTimer?.cancel();
+      _sleepTimer = null;
+      if (sleepTimerRemaining != null) {
+        sleepTimerRemaining = null;
+        thaiStatusNotice = 'ยกเลิกการตั้งเวลาปิดทีวีแล้ว';
+        notifyListeners();
+      }
+    } else if (type == 'expired') {
+      _sleepTimer?.cancel();
+      _sleepTimer = null;
+      sleepTimerRemaining = null;
+      thaiStatusNotice = 'ครบเวลาตั้งปิดทีวีแล้ว ส่งคำสั่งปิดทีวีเรียบร้อย';
+      notifyListeners();
+      unawaited(sendKey(RemoteKeyCodeV4.power, irFallback: IrAction.power));
+    }
+  }
+
   void startSleepTimer(Duration duration) {
     if (duration <= Duration.zero) return;
     _sleepTimer?.cancel();
@@ -625,6 +726,16 @@ class RemoteControllerV13 extends ChangeNotifier {
     thaiStatusNotice = 'ตั้งเวลาปิดทีวีใน $sleepTimerFormatted แล้ว';
     notifyListeners();
 
+    unawaited(
+      _transport.startNativeSleepTimer(duration.inSeconds).then((startedNative) {
+        if (_disposed || sleepTimerRemaining == null || startedNative) return;
+        _startLocalSleepTimerFallback();
+      }),
+    );
+  }
+
+  void _startLocalSleepTimerFallback() {
+    _sleepTimer?.cancel();
     _sleepTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_disposed) {
         timer.cancel();
@@ -648,6 +759,7 @@ class RemoteControllerV13 extends ChangeNotifier {
   void cancelSleepTimer() {
     _sleepTimer?.cancel();
     _sleepTimer = null;
+    unawaited(_transport.cancelNativeSleepTimer());
     if (sleepTimerRemaining != null) {
       sleepTimerRemaining = null;
       thaiStatusNotice = 'ยกเลิกการตั้งเวลาปิดทีวีแล้ว';
@@ -736,18 +848,32 @@ class RemoteControllerV13 extends ChangeNotifier {
       return;
     }
     if (status != ConnectionStatusV13.connected) {
-      errorMessage = 'กรุณาเชื่อมต่อทีวีผ่าน Wi-Fi ก่อนส่งข้อความ';
-      notifyListeners();
-      return;
+      if (activeTv != null && pairedIps.contains(activeTv!.ip)) {
+        final ok = await connectRemote(activeTv!);
+        if (!ok) return;
+      } else {
+        errorMessage = 'กรุณาเชื่อมต่อทีวีผ่าน Wi-Fi ก่อนส่งข้อความ';
+        notifyListeners();
+        return;
+      }
     }
-    final bytes = frameMessage(
-      RemoteCodecV4.encodeImeBatchEdit(
-        text: text,
-        imeCounter: _imeCounter,
-        fieldCounter: _imeFieldCounter,
-      ),
-    );
-    await _transport.sendBytes(_remoteChannel, bytes);
+    try {
+      final bytes = frameMessage(
+        RemoteCodecV4.encodeImeBatchEdit(
+          text: text,
+          imeCounter: _imeCounter,
+          fieldCounter: _imeFieldCounter,
+        ),
+      );
+      await _transport.sendBytes(_remoteChannel, bytes);
+    } catch (_) {
+      _cancelWatchdog();
+      status = ConnectionStatusV13.offline;
+      isTvOn = false;
+      _onTvUnavailable('การเชื่อมต่อทีวีหลุดขณะส่งข้อความ');
+      _scheduleReconnectIfPaired();
+      notifyListeners();
+    }
   }
 
   Future<void> sendBackspace() => sendKey(RemoteKeyCodeV4.del);
@@ -800,6 +926,16 @@ class RemoteControllerV13 extends ChangeNotifier {
 
   void onAppResumed() {
     if (_disposed || _manualDisconnect) return;
+    unawaited(
+      _transport.getNativeSleepTimerRemaining().then((rem) {
+        if (_disposed) return;
+        final next = rem > 0 ? Duration(seconds: rem) : null;
+        if (next != sleepTimerRemaining) {
+          sleepTimerRemaining = next;
+          notifyListeners();
+        }
+      }),
+    );
     final tv = activeTv;
     if (tv == null || !pairedIps.contains(tv.ip)) return;
     if (status == ConnectionStatusV13.offline) {
@@ -905,7 +1041,9 @@ class RemoteControllerV13 extends ChangeNotifier {
         'ais_play': ['เอไอเอส', 'ais play'],
         'monomax': ['โมโนแมกซ์', 'monomax'],
         'oned': ['วันดี', 'oned', 'one d'],
-        'prime_video': ['ไพรม์', 'prime'],
+        'iqiyi': ['อ้ายฉีอี้', 'iqiyi'],
+        'wetv': ['วีทีวี', 'wetv', 'we tv'],
+        'viu': ['วิว', 'viu'],
       };
       for (final entry in appMatchers.entries) {
         if (entry.value.any((kw) => lower.contains(kw))) {
@@ -970,7 +1108,7 @@ class RemoteControllerV13 extends ChangeNotifier {
   }
 
   Future<void> updateShortcut(int index, AppShortcutV2 shortcut) async {
-    if (index < 0 || index >= 4) return;
+    if (index < 0 || index >= shortcuts.length) return;
     final updated = List<AppShortcutV2>.from(shortcuts);
     updated[index] = shortcut;
     shortcuts = updated;
@@ -1171,12 +1309,14 @@ class RemoteControllerV13 extends ChangeNotifier {
         _flushPendingSharedYoutube();
         notifyListeners();
       case RemoteMessageKindV4.pingRequest:
-        unawaited(
-          _transport.sendBytes(
-            _remoteChannel,
-            frameMessage(RemoteCodecV4.encodePingResponse(msg.pingVal1 ?? 0)),
-          ),
-        );
+        if (!_transport.nativeHandlesPing) {
+          unawaited(
+            _transport.sendBytes(
+              _remoteChannel,
+              frameMessage(RemoteCodecV4.encodePingResponse(msg.pingVal1 ?? 0)),
+            ),
+          );
+        }
       case RemoteMessageKindV4.setVolumeLevel:
         volumeLevel = msg.volumeLevel;
         volumeMax = msg.volumeMax;
@@ -1186,13 +1326,22 @@ class RemoteControllerV13 extends ChangeNotifier {
         if (msg.currentAppPackage != null && msg.currentAppPackage!.isNotEmpty) {
           currentAppPackage = msg.currentAppPackage;
         }
-        if (msg.imeCounter != null) _imeCounter = msg.imeCounter!;
-        if (msg.imeFieldCounter != null) _imeFieldCounter = msg.imeFieldCounter!;
+        // In proto3, omitted varint fields decode as null and mean 0.
+        _imeCounter = msg.imeCounter ?? 0;
+        _imeFieldCounter = msg.imeFieldCounter ?? 0;
+        _hasImeCounter = _imeCounter != 0;
+        _hasImeFieldCounter = _imeFieldCounter != 0;
         notifyListeners();
       case RemoteMessageKindV4.imeShowRequest:
+        _imeFieldCounter = msg.imeFieldCounter ?? 0;
+        _hasImeFieldCounter = true;
       case RemoteMessageKindV4.imeBatchEdit:
-        if (msg.imeCounter != null) _imeCounter = msg.imeCounter!;
-        if (msg.imeFieldCounter != null) _imeFieldCounter = msg.imeFieldCounter!;
+        if (!_hasImeCounter && msg.imeCounter != null) {
+          _imeCounter = msg.imeCounter!;
+        }
+        if (!_hasImeFieldCounter && msg.imeFieldCounter != null) {
+          _imeFieldCounter = msg.imeFieldCounter!;
+        }
       case RemoteMessageKindV4.error:
         errorMessage = 'ทีวีแจ้งข้อผิดพลาดในการรับคำสั่ง';
         notifyListeners();
@@ -1213,6 +1362,7 @@ class RemoteControllerV13 extends ChangeNotifier {
     _updateProgressSub?.cancel();
     _hwKeySub?.cancel();
     _shareSub?.cancel();
+    _sleepTimerEventSub?.cancel();
     _socketSub?.cancel();
     unawaited(_transport.closeSocket(_pairingChannel));
     unawaited(_transport.closeSocket(_remoteChannel));
