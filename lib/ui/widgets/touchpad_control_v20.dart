@@ -8,23 +8,31 @@ import '../../protocol/ir_patterns.dart';
 import '../../protocol/remote_codec_v4.dart';
 import '../../theme/app_theme_v2.dart';
 
-class TouchpadControlV15 extends StatefulWidget {
-  const TouchpadControlV15({
+class TouchpadControlV20 extends StatefulWidget {
+  const TouchpadControlV20({
     super.key,
     required this.onKeyTap,
+    required this.onKeyHoldStart,
+    required this.onKeyHoldEnd,
     this.initialHoldDelay = const Duration(milliseconds: 280),
     this.repeatInterval = const Duration(milliseconds: 240),
+    this.singleTapConfirmDelay = const Duration(milliseconds: 220),
+    this.rapidBackWindow = const Duration(milliseconds: 280),
   });
 
   final void Function(int keyCode, IrAction irAction) onKeyTap;
+  final void Function(int keyCode) onKeyHoldStart;
+  final void Function(int keyCode) onKeyHoldEnd;
   final Duration initialHoldDelay;
   final Duration repeatInterval;
+  final Duration singleTapConfirmDelay;
+  final Duration rapidBackWindow;
 
   @override
-  State<TouchpadControlV15> createState() => _TouchpadControlV15State();
+  State<TouchpadControlV20> createState() => _TouchpadControlV20State();
 }
 
-class _TouchpadControlV15State extends State<TouchpadControlV15> {
+class _TouchpadControlV20State extends State<TouchpadControlV20> {
   static const double _stepThreshold = 30.0;
 
   double _accX = 0;
@@ -33,6 +41,10 @@ class _TouchpadControlV15State extends State<TouchpadControlV15> {
   Timer? _initialDelayTimer;
   Timer? _holdTimer;
   Timer? _flashClearTimer;
+  Timer? _singleTapTimer;
+  Timer? _rapidBackTimer;
+  bool _rapidBackActive = false;
+  bool _isHoldingOk = false;
   int? _heldKeyCode;
   IrAction? _heldIrAction;
 
@@ -42,20 +54,85 @@ class _TouchpadControlV15State extends State<TouchpadControlV15> {
     _flashClearTimer?.cancel();
     setState(() => _flashIcon = icon);
     _flashClearTimer = Timer(const Duration(milliseconds: 220), () {
-      if (mounted && _heldKeyCode == null) {
+      if (mounted && _heldKeyCode == null && !_isHoldingOk) {
         setState(() => _flashIcon = null);
       }
     });
   }
 
+  void _cancelTapTimers() {
+    _singleTapTimer?.cancel();
+    _singleTapTimer = null;
+    _rapidBackTimer?.cancel();
+    _rapidBackTimer = null;
+    _rapidBackActive = false;
+  }
+
+  void _handleTap() {
+    // Already in rapid-tap Back mode -> every subsequent tap fires Back immediately.
+    if (_rapidBackActive) {
+      _rapidBackTimer?.cancel();
+      _rapidBackTimer = Timer(widget.rapidBackWindow, () {
+        _rapidBackActive = false;
+      });
+      HapticFeedback.mediumImpact();
+      _triggerSingle(RemoteKeyCodeV4.back, IrAction.back, Icons.undo_rounded);
+      return;
+    }
+
+    // Second tap within confirm window -> cancel pending OK and fire Back immediately.
+    if (_singleTapTimer != null && _singleTapTimer!.isActive) {
+      _singleTapTimer!.cancel();
+      _singleTapTimer = null;
+      _rapidBackActive = true;
+      _rapidBackTimer?.cancel();
+      _rapidBackTimer = Timer(widget.rapidBackWindow, () {
+        _rapidBackActive = false;
+      });
+      HapticFeedback.mediumImpact();
+      _triggerSingle(RemoteKeyCodeV4.back, IrAction.back, Icons.undo_rounded);
+      return;
+    }
+
+    // First tap -> wait briefly to distinguish single OK vs start of rapid-tap Back.
+    _singleTapTimer = Timer(widget.singleTapConfirmDelay, () {
+      _singleTapTimer = null;
+      if (!mounted || _isHoldingOk) return;
+      _triggerSingle(
+        RemoteKeyCodeV4.dpadCenter,
+        IrAction.ok,
+        Icons.check_circle_outline_rounded,
+      );
+    });
+  }
+
+  void _startOkLongPress() {
+    _cancelTapTimers();
+    _stopDragHold();
+    if (_isHoldingOk) return;
+    _isHoldingOk = true;
+    HapticFeedback.mediumImpact();
+    _flashClearTimer?.cancel();
+    setState(() => _flashIcon = Icons.radio_button_checked_rounded);
+    widget.onKeyHoldStart(RemoteKeyCodeV4.dpadCenter);
+  }
+
+  void _endOkLongPress() {
+    if (!_isHoldingOk) return;
+    _isHoldingOk = false;
+    widget.onKeyHoldEnd(RemoteKeyCodeV4.dpadCenter);
+    if (mounted && _flashIcon != null) {
+      setState(() => _flashIcon = null);
+    }
+  }
+
   void _activateDragDirection(int keyCode, IrAction irAction, IconData icon) {
-    // Already holding in this direction: let the steady timer drive scrolling
-    // instead of double-firing on every pan update.
     if (_heldKeyCode == keyCode &&
         (_initialDelayTimer?.isActive == true || _holdTimer?.isActive == true)) {
       return;
     }
 
+    _cancelTapTimers();
     _initialDelayTimer?.cancel();
     _holdTimer?.cancel();
 
@@ -88,12 +165,13 @@ class _TouchpadControlV15State extends State<TouchpadControlV15> {
     _heldIrAction = null;
     _accX = 0;
     _accY = 0;
-    if (mounted && _flashIcon != null) {
+    if (mounted && !_isHoldingOk && _flashIcon != null) {
       setState(() => _flashIcon = null);
     }
   }
 
   void _onPanStart(DragStartDetails _) {
+    _cancelTapTimers();
     _stopDragHold();
   }
 
@@ -138,9 +216,15 @@ class _TouchpadControlV15State extends State<TouchpadControlV15> {
 
   @override
   void dispose() {
+    if (_isHoldingOk) {
+      _isHoldingOk = false;
+      widget.onKeyHoldEnd(RemoteKeyCodeV4.dpadCenter);
+    }
     _initialDelayTimer?.cancel();
     _holdTimer?.cancel();
     _flashClearTimer?.cancel();
+    _singleTapTimer?.cancel();
+    _rapidBackTimer?.cancel();
     super.dispose();
   }
 
@@ -149,19 +233,19 @@ class _TouchpadControlV15State extends State<TouchpadControlV15> {
     final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
 
     return Semantics(
-      label: 'ทัชแพดควบคุมทิศทาง ลากค้างเพื่อเลื่อนต่อเนื่อง แตะเพื่อตกลง กดค้างเพื่อย้อนกลับ',
+      label: 'ทัชแพดควบคุมทิศทาง ปัดหรือลากค้างเพื่อเลื่อน แตะตกลง แตะค้างตกลงค้าง แตะรัวๆ เพื่อย้อนกลับ',
       child: Container(
-        key: const Key('touchpad_surface_v15'),
+        key: const Key('touchpad_surface_v20'),
         width: double.infinity,
-        height: 224,
+        height: 236,
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(32),
           gradient: tokens.accentGradient,
           boxShadow: [
             BoxShadow(
-              color: tokens.cyanGlow.withValues(alpha: 0.22),
-              blurRadius: 24,
+              color: tokens.cyanGlow.withValues(alpha: _isHoldingOk ? 0.36 : 0.22),
+              blurRadius: _isHoldingOk ? 28 : 24,
               spreadRadius: 1,
             ),
             BoxShadow(
@@ -177,19 +261,10 @@ class _TouchpadControlV15State extends State<TouchpadControlV15> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             dragStartBehavior: DragStartBehavior.down,
-            onTap: () => _triggerSingle(
-              RemoteKeyCodeV4.dpadCenter,
-              IrAction.ok,
-              Icons.check_circle_outline_rounded,
-            ),
-            onLongPress: () {
-              HapticFeedback.mediumImpact();
-              _triggerSingle(
-                RemoteKeyCodeV4.back,
-                IrAction.back,
-                Icons.undo_rounded,
-              );
-            },
+            onTap: _handleTap,
+            onLongPressStart: (_) => _startOkLongPress(),
+            onLongPressEnd: (_) => _endOkLongPress(),
+            onLongPressCancel: _endOkLongPress,
             onPanStart: _onPanStart,
             onPanUpdate: _onPanUpdate,
             onPanEnd: (_) => _stopDragHold(),
@@ -252,29 +327,34 @@ class _TouchpadControlV15State extends State<TouchpadControlV15> {
                             size: 48,
                             color: tokens.cyanGlow,
                           )
-                        : Column(
+                        : Padding(
                             key: const ValueKey('idle'),
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.touch_app_rounded, size: 28, color: Colors.white.withValues(alpha: 0.72)),
-                              const SizedBox(height: 6),
-                              Text(
-                                'ปัดหรือลากค้างเพื่อเลื่อน • แตะตกลง',
-                                style: TextStyle(
-                                  color: tokens.mutedText,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.touch_app_rounded, size: 28, color: Colors.white.withValues(alpha: 0.72)),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'ปัดหรือลากค้างเลื่อน • แตะตกลง • กดค้างตกลงค้าง',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: tokens.mutedText,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'กดค้างเพื่อย้อนกลับ',
-                                style: TextStyle(
-                                  color: tokens.mutedText.withValues(alpha: 0.72),
-                                  fontSize: 11,
+                                const SizedBox(height: 2),
+                                Text(
+                                  'แตะรัวๆ เพื่อย้อนกลับ',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: tokens.mutedText.withValues(alpha: 0.75),
+                                    fontSize: 11,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                   ),
                 ],

@@ -7,7 +7,7 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v19.dart';
+import 'package:tv_remote_app/services/update_checker_v20.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 
 class _FakeTransportV16 implements TvTransportV13 {
@@ -150,6 +150,21 @@ class _FakeTransportV16 implements TvTransportV13 {
   @override
   Future<bool> adbOpenSettings(String host) async => adbAvailable;
 
+  @override
+  Future<Map<String, dynamic>?> adbGetTvStatus(String host) async => null;
+
+  @override
+  Future<bool> adbSetBacklight(String host, int value) async => adbAvailable;
+
+  @override
+  Future<bool> adbSetNightVisual(String host, int backlight, bool blueLight) async => adbAvailable;
+
+  @override
+  Future<bool> adbSetSoundPreset(String host, String preset) async => adbAvailable;
+
+  @override
+  Future<Map<String, dynamic>?> adbBoostTv(String host) async => null;
+
   void dispose() {
     _events.close();
     _progress.close();
@@ -165,7 +180,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV19(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV20(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -195,7 +210,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV19(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV20(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -229,7 +244,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV19(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV20(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {

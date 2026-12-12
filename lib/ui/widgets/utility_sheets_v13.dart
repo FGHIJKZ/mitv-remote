@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/app_shortcut_v2.dart';
 import '../../protocol/ir_patterns.dart';
 import '../../protocol/remote_codec_v4.dart';
-import '../../services/update_checker_v19.dart';
+import '../../services/update_checker_v20.dart';
 import '../../state/remote_controller_v13.dart';
 import '../../theme/app_theme_v2.dart';
 
@@ -22,6 +22,12 @@ class _QuickToolsSheetV13State extends State<QuickToolsSheetV13> {
   final TextEditingController _minutesCtrl = TextEditingController();
 
   RemoteControllerV13 get controller => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller.refreshTvStatus();
+  }
 
   @override
   void dispose() {
@@ -72,7 +78,7 @@ class _QuickToolsSheetV13State extends State<QuickToolsSheetV13> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      'v${UpdateCheckerV19.currentVersionName}',
+                      'v${UpdateCheckerV20.currentVersionName}',
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(color: tokens.mutedText),
                     ),
                   ],
@@ -177,6 +183,231 @@ class _QuickToolsSheetV13State extends State<QuickToolsSheetV13> {
                     );
                   },
                 ),
+                const SizedBox(height: 8),
+                // TV Live Storage & RAM Status + Speed Boost
+                if (controller.tvFreeStorageMb != null || controller.tvFreeRamMb != null)
+                  Container(
+                    key: const Key('tv_status_pill_v20'),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: tokens.glassFill,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: tokens.glassBorder),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.memory_rounded, size: 16, color: tokens.cyanGlow),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            [
+                              if (controller.tvFreeStorageMb != null)
+                                'พื้นที่ว่าง ${(controller.tvFreeStorageMb! / 1024).toStringAsFixed(1)} GB',
+                              if (controller.tvFreeRamMb != null)
+                                'RAM ว่าง ${controller.tvFreeRamMb} MB',
+                            ].join('  •  '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                // TV Backlight Slider (0-100%) + Night Mode + Audio Only
+                Container(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  decoration: BoxDecoration(
+                    color: tokens.glassFill,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: tokens.glassBorder),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.brightness_6_rounded, size: 17, color: tokens.cyanGlow),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'ความสว่างหน้าจอทีวี',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${controller.tvBacklight ?? 100}%',
+                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  color: tokens.cyanGlow,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                          ),
+                        ],
+                      ),
+                      Row(
+                        children: [
+                          IconButton(
+                            key: const Key('btn_backlight_down_v20'),
+                            tooltip: 'ลดแสง 10%',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () {
+                              HapticFeedback.selectionClick();
+                              controller.setTvBacklight((controller.tvBacklight ?? 100) - 10);
+                            },
+                            icon: const Icon(Icons.remove_circle_outline_rounded, size: 22),
+                          ),
+                          Expanded(
+                            child: Slider(
+                              key: const Key('slider_backlight_v20'),
+                              min: 0,
+                              max: 100,
+                              divisions: 20,
+                              value: (controller.tvBacklight ?? 100).toDouble().clamp(0, 100),
+                              onChanged: (v) => controller.setTvBacklight(v.round()),
+                            ),
+                          ),
+                          IconButton(
+                            key: const Key('btn_backlight_up_v20'),
+                            tooltip: 'เพิ่มแสง 10%',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () {
+                              HapticFeedback.selectionClick();
+                              controller.setTvBacklight((controller.tvBacklight ?? 100) + 10);
+                            },
+                            icon: const Icon(Icons.add_circle_outline_rounded, size: 22),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilterChip(
+                              key: const Key('chip_night_mode_v20'),
+                              selected: controller.nightModeEnabled,
+                              avatar: const Icon(Icons.nights_stay_rounded, size: 16),
+                              label: const FittedBox(fit: BoxFit.scaleDown, child: Text('โหมดกลางคืน')),
+                              onSelected: (_) {
+                                HapticFeedback.mediumImpact();
+                                controller.toggleNightMode();
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: FilterChip(
+                              key: const Key('chip_audio_only_v20'),
+                              selected: controller.audioOnlyEnabled,
+                              avatar: const Icon(Icons.visibility_off_rounded, size: 16),
+                              label: const FittedBox(fit: BoxFit.scaleDown, child: Text('ดับจอ ฟังเสียง')),
+                              onSelected: (_) {
+                                HapticFeedback.mediumImpact();
+                                controller.toggleAudioOnly();
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
+                // Sound Tuning (4 hardware DSP presets + Auto-Tune switch)
+                Container(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                  decoration: BoxDecoration(
+                    color: tokens.glassFill,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: tokens.glassBorder),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.equalizer_rounded, size: 17, color: tokens.cyanGlow),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'จูนเสียงทีวี (DTS / Dolby)',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          for (final item in const [
+                            (SoundPresetV20.standard, 'มาตรฐาน'),
+                            (SoundPresetV20.cinema, 'ดูหนัง'),
+                            (SoundPresetV20.voice, 'พูดชัด'),
+                            (SoundPresetV20.music, 'เพลง'),
+                          ]) ...[
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 2),
+                                child: ChoiceChip(
+                                  key: Key('chip_sound_${item.$1.name}_v20'),
+                                  padding: EdgeInsets.zero,
+                                  labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                                  label: FittedBox(fit: BoxFit.scaleDown, child: Text(item.$2)),
+                                  selected: controller.soundPreset == item.$1,
+                                  onSelected: (_) {
+                                    HapticFeedback.selectionClick();
+                                    controller.applySoundPreset(item.$1);
+                                  },
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      Material(
+                        type: MaterialType.transparency,
+                        child: SwitchListTile(
+                          key: const Key('switch_auto_sound_v20'),
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('จูนเสียงอัตโนมัติตามแอปที่เปิด'),
+                          value: controller.autoSoundTuneEnabled,
+                          onChanged: (v) {
+                            HapticFeedback.selectionClick();
+                            controller.setAutoSoundTuneEnabled(v);
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+                FilledButton.tonalIcon(
+                  key: const Key('btn_boost_tv_v20'),
+                  onPressed: controller.isBoostingTv
+                      ? null
+                      : () async {
+                          HapticFeedback.mediumImpact();
+                          await controller.boostTv();
+                        },
+                  icon: const Icon(Icons.cleaning_services_rounded, size: 18),
+                  label: Text(
+                    controller.isBoostingTv
+                        ? 'กำลังล้างแคชและคืน RAM...'
+                        : 'เร่งความเร็วทีวี (ล้างแคช + คืน RAM)',
+                  ),
+                ),
+
                 const SizedBox(height: 8),
                 SwitchListTile(
                   key: const Key('switch_hw_vol_v12'),

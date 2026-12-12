@@ -11,12 +11,14 @@ import '../protocol/ir_patterns.dart';
 import '../protocol/polo_codec.dart';
 import '../protocol/proto_wire.dart';
 import '../protocol/remote_codec_v4.dart';
-import '../services/update_checker_v19.dart';
+import '../services/update_checker_v20.dart';
 import '../services/youtube_link_parser_v14.dart';
 
 enum ControlModeV13 { wifi, ir }
 
 enum ConnectionStatusV13 { offline, scanning, pairing, connecting, connected }
+
+enum SoundPresetV20 { standard, cinema, voice, music }
 
 class TlsCertParamsV13 {
   const TlsCertParamsV13({
@@ -71,6 +73,11 @@ abstract interface class TvTransportV13 {
   Future<bool> adbAuthorize(String host);
   Future<bool> adbLaunchApp(String host, List<String> packages);
   Future<bool> adbOpenSettings(String host);
+  Future<Map<String, dynamic>?> adbGetTvStatus(String host);
+  Future<bool> adbSetBacklight(String host, int value);
+  Future<bool> adbSetNightVisual(String host, int backlight, bool blueLight);
+  Future<bool> adbSetSoundPreset(String host, String preset);
+  Future<Map<String, dynamic>?> adbBoostTv(String host);
 }
 
 class MethodChannelTvTransportV13 implements TvTransportV13 {
@@ -324,27 +331,89 @@ class MethodChannelTvTransportV13 implements TvTransportV13 {
       return false;
     }
   }
+
+  @override
+  Future<Map<String, dynamic>?> adbGetTvStatus(String host) async {
+    try {
+      final raw = await _adbMethod.invokeMethod<Map<Object?, Object?>>('getTvStatus', {'host': host});
+      if (raw == null) return null;
+      return Map<String, dynamic>.from(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<bool> adbSetBacklight(String host, int value) async {
+    try {
+      return (await _adbMethod.invokeMethod<bool>('setBacklight', {
+            'host': host,
+            'value': value.clamp(0, 100),
+          })) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> adbSetNightVisual(String host, int backlight, bool blueLight) async {
+    try {
+      return (await _adbMethod.invokeMethod<bool>('setNightVisual', {
+            'host': host,
+            'backlight': backlight.clamp(0, 100),
+            'blueLight': blueLight,
+          })) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> adbSetSoundPreset(String host, String preset) async {
+    try {
+      return (await _adbMethod.invokeMethod<bool>('setSoundPreset', {
+            'host': host,
+            'preset': preset,
+          })) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>?> adbBoostTv(String host) async {
+    try {
+      final raw = await _adbMethod.invokeMethod<Map<Object?, Object?>>('boostTv', {'host': host});
+      if (raw == null) return null;
+      return Map<String, dynamic>.from(raw);
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 class RemoteControllerV13 extends ChangeNotifier {
   RemoteControllerV13({
     TvTransportV13? transport,
-    UpdateCheckerV19? updateChecker,
+    UpdateCheckerV20? updateChecker,
     this.reconnectBaseDelay = const Duration(milliseconds: 1500),
     this.watchdogTimeout = const Duration(seconds: 60),
   })  : _transport = transport ?? MethodChannelTvTransportV13(),
-        _updateChecker = updateChecker ?? UpdateCheckerV19();
+        _updateChecker = updateChecker ?? UpdateCheckerV20();
 
   static const _prefSavedTv = 'saved_tv_device_v3';
   static const _prefPairedIps = 'paired_tv_ips_v3';
   static const _prefShortcuts = 'app_shortcuts_v3';
-  static const _prefUseTouchpad = 'use_touchpad_v10';
   static const _prefHwVolEnabled = 'hw_vol_enabled_v10';
+  static const _prefAutoSoundTune = 'auto_sound_tune_v20';
   static const String _pairingChannel = 'pairing';
   static const String _remoteChannel = 'remote';
 
   final TvTransportV13 _transport;
-  final UpdateCheckerV19 _updateChecker;
+  final UpdateCheckerV20 _updateChecker;
   final Duration reconnectBaseDelay;
   final Duration watchdogTimeout;
 
@@ -384,14 +453,23 @@ class RemoteControllerV13 extends ChangeNotifier {
   String? thaiStatusNotice;
   String? errorMessage;
 
-  AppUpdateInfoV19? availableUpdate;
+  AppUpdateInfoV20? availableUpdate;
   bool isAuthorizingAdb = false;
+  bool isBoostingTv = false;
   bool isCheckingUpdate = false;
   bool isDownloadingUpdate = false;
   double updateDownloadProgress = 0.0;
   String? updateDownloadError;
-  bool useTouchpad = false;
   bool hardwareVolumeEnabled = true;
+  bool autoSoundTuneEnabled = false;
+  bool nightModeEnabled = false;
+  bool audioOnlyEnabled = false;
+  SoundPresetV20 soundPreset = SoundPresetV20.standard;
+  int? tvBacklight;
+  int? tvFreeStorageMb;
+  int? tvFreeRamMb;
+  int _savedBacklightBeforeNightOrAudio = 100;
+  String? _lastAutoTunedPackage;
   Duration? sleepTimerRemaining;
 
   String? get sleepTimerFormatted {
@@ -446,8 +524,8 @@ class RemoteControllerV13 extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     shortcuts = AppShortcutV2.decodeList(prefs.getString(_prefShortcuts));
     pairedIps = (prefs.getStringList(_prefPairedIps) ?? const []).toSet();
-    useTouchpad = prefs.getBool(_prefUseTouchpad) ?? false;
     hardwareVolumeEnabled = prefs.getBool(_prefHwVolEnabled) ?? true;
+    autoSoundTuneEnabled = prefs.getBool(_prefAutoSoundTune) ?? false;
     unawaited(_transport.setInterceptVolumeKeys(hardwareVolumeEnabled));
 
     final rawTv = prefs.getString(_prefSavedTv);
@@ -479,7 +557,7 @@ class RemoteControllerV13 extends ChangeNotifier {
       final info = await _updateChecker.checkForUpdate();
       availableUpdate = info;
       if (!silent && info == null) {
-        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV19.currentVersionName})';
+        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV20.currentVersionName})';
       }
     } finally {
       isCheckingUpdate = false;
@@ -710,14 +788,6 @@ class RemoteControllerV13 extends ChangeNotifier {
     }
   }
 
-  Future<void> setUseTouchpad(bool enabled) async {
-    if (useTouchpad == enabled) return;
-    useTouchpad = enabled;
-    notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_prefUseTouchpad, enabled);
-  }
-
   Future<void> setHardwareVolumeEnabled(bool enabled) async {
     hardwareVolumeEnabled = enabled;
     notifyListeners();
@@ -880,6 +950,229 @@ class RemoteControllerV13 extends ChangeNotifier {
       return ok;
     } finally {
       isAuthorizingAdb = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<void> refreshTvStatus() async {
+    final tv = activeTv;
+    if (tv == null) return;
+    final res = await _transport.adbGetTvStatus(tv.ip);
+    if (_disposed || res == null) return;
+    final bl = (res['backlight'] as num?)?.toInt();
+    final blue = res['blueLight'] as bool? ?? false;
+    final ss = (res['soundStyle'] as num?)?.toInt();
+    tvBacklight = bl ?? tvBacklight;
+    tvFreeStorageMb = (res['freeStorageMb'] as num?)?.toInt() ?? tvFreeStorageMb;
+    tvFreeRamMb = (res['freeRamMb'] as num?)?.toInt() ?? tvFreeRamMb;
+    audioOnlyEnabled = bl == 0;
+    nightModeEnabled = blue && (bl != null && bl > 0 && bl <= 45);
+    if (ss != null) {
+      soundPreset = switch (ss) {
+        2 => SoundPresetV20.cinema,
+        3 => SoundPresetV20.voice,
+        4 => SoundPresetV20.music,
+        _ => SoundPresetV20.standard,
+      };
+    }
+    notifyListeners();
+  }
+
+  Future<bool> setTvBacklight(int value) async {
+    final tv = activeTv;
+    if (tv == null) {
+      errorMessage = 'กรุณาเชื่อมต่อทีวีก่อนปรับความสว่าง';
+      notifyListeners();
+      return false;
+    }
+    final clamped = value.clamp(0, 100);
+    tvBacklight = clamped;
+    audioOnlyEnabled = clamped == 0;
+    if (clamped > 45) nightModeEnabled = false;
+    notifyListeners();
+    final ok = await _transport.adbSetBacklight(tv.ip, clamped);
+    if (_disposed) return ok;
+    if (!ok) {
+      errorMessage = 'ปรับแสงไม่สำเร็จ กรุณาเชื่อมต่อ ADB (พอร์ต 5555) ก่อน';
+      notifyListeners();
+    }
+    return ok;
+  }
+
+  Future<bool> toggleNightMode() async {
+    final tv = activeTv;
+    if (tv == null) {
+      errorMessage = 'กรุณาเชื่อมต่อทีวีก่อนเปิดโหมดกลางคืน';
+      notifyListeners();
+      return false;
+    }
+    final turningOn = !nightModeEnabled;
+    if (turningOn) {
+      if ((tvBacklight ?? 100) > 40) {
+        _savedBacklightBeforeNightOrAudio = tvBacklight ?? 100;
+      }
+      nightModeEnabled = true;
+      audioOnlyEnabled = false;
+      tvBacklight = 35;
+      notifyListeners();
+      final vOk = await _transport.adbSetNightVisual(tv.ip, 35, true);
+      final sOk = await _transport.adbSetSoundPreset(tv.ip, 'night');
+      if (_disposed) return vOk && sOk;
+      if (vOk) {
+        thaiStatusNotice = 'เปิดโหมดกลางคืนแล้ว (แสง 35% + ลดแสงสีฟ้า + เสียงพูดชัดไม่สะดุ้ง)';
+      } else {
+        nightModeEnabled = false;
+        errorMessage = 'เปิดโหมดกลางคืนไม่สำเร็จ กรุณาเชื่อมต่อ ADB (พอร์ต 5555) ก่อน';
+      }
+      notifyListeners();
+      return vOk;
+    } else {
+      final restore = _savedBacklightBeforeNightOrAudio.clamp(40, 100);
+      nightModeEnabled = false;
+      tvBacklight = restore;
+      notifyListeners();
+      final vOk = await _transport.adbSetNightVisual(tv.ip, restore, false);
+      await _transport.adbSetSoundPreset(tv.ip, soundPreset.name);
+      if (!_disposed) {
+        thaiStatusNotice = 'ปิดโหมดกลางคืนแล้ว (คืนแสง $restore%)';
+        notifyListeners();
+      }
+      return vOk;
+    }
+  }
+
+  Future<bool> toggleAudioOnly() async {
+    final tv = activeTv;
+    if (tv == null) {
+      errorMessage = 'กรุณาเชื่อมต่อทีวีก่อนพักหน้าจอ';
+      notifyListeners();
+      return false;
+    }
+    final turningOn = !audioOnlyEnabled;
+    if (turningOn) {
+      if ((tvBacklight ?? 100) > 0) {
+        _savedBacklightBeforeNightOrAudio = tvBacklight ?? 100;
+      }
+      audioOnlyEnabled = true;
+      tvBacklight = 0;
+      notifyListeners();
+      final ok = await _transport.adbSetBacklight(tv.ip, 0);
+      if (_disposed) return ok;
+      if (ok) {
+        thaiStatusNotice = 'พักไฟหน้าจอฟังแต่เสียงแล้ว (กดซ้ำเพื่อคืนแสง)';
+      } else {
+        audioOnlyEnabled = false;
+        errorMessage = 'พักหน้าจอไม่สำเร็จ กรุณาเชื่อมต่อ ADB (พอร์ต 5555) ก่อน';
+      }
+      notifyListeners();
+      return ok;
+    } else {
+      final restore = _savedBacklightBeforeNightOrAudio.clamp(20, 100);
+      audioOnlyEnabled = false;
+      tvBacklight = restore;
+      notifyListeners();
+      final ok = await _transport.adbSetBacklight(tv.ip, restore);
+      if (!_disposed) {
+        thaiStatusNotice = 'คืนไฟหน้าจอเป็น $restore% แล้ว';
+        notifyListeners();
+      }
+      return ok;
+    }
+  }
+
+  Future<bool> applySoundPreset(SoundPresetV20 preset, {bool silent = false}) async {
+    final tv = activeTv;
+    if (tv == null) return false;
+    soundPreset = preset;
+    if (!silent) nightModeEnabled = false;
+    notifyListeners();
+    final ok = await _transport.adbSetSoundPreset(tv.ip, preset.name);
+    if (_disposed) return ok;
+    if (!silent) {
+      if (ok) {
+        final label = switch (preset) {
+          SoundPresetV20.standard => 'มาตรฐาน',
+          SoundPresetV20.cinema => 'ดูหนัง (DTS Virtual:X + Dolby)',
+          SoundPresetV20.voice => 'พูดชัด / YouTube',
+          SoundPresetV20.music => 'ฟังเพลง',
+        };
+        thaiStatusNotice = 'จูนเสียงโหมด $label เรียบร้อย';
+      } else {
+        errorMessage = 'จูนเสียงไม่สำเร็จ กรุณาเชื่อมต่อ ADB (พอร์ต 5555) ก่อน';
+      }
+      notifyListeners();
+    }
+    return ok;
+  }
+
+  Future<void> setAutoSoundTuneEnabled(bool enabled) async {
+    autoSoundTuneEnabled = enabled;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_prefAutoSoundTune, enabled);
+    if (enabled && currentAppPackage != null) {
+      _maybeAutoTuneSoundForPackage(currentAppPackage!);
+    }
+  }
+
+  void _maybeAutoTuneSoundForPackage(String pkg) {
+    if (!autoSoundTuneEnabled || nightModeEnabled || pkg == _lastAutoTunedPackage) return;
+    SoundPresetV20? target;
+    if (pkg == 'com.netflix.ninja' ||
+        pkg == 'com.seemoviethai.tv' ||
+        pkg == 'com.hush.yamby' ||
+        pkg.startsWith('in.startv.hotstar') ||
+        pkg == 'com.disney.disneyplus' ||
+        pkg.startsWith('com.iqiyi.') ||
+        pkg == 'com.tencent.qqlivei18n' ||
+        pkg.startsWith('com.monomax') ||
+        pkg == 'com.doonung.dtv' ||
+        pkg.startsWith('com.ais.mimo.aisplay') ||
+        pkg == 'net.oned.application' ||
+        pkg == 'com.gmm.onehd' ||
+        pkg == 'com.viu.tv') {
+      target = SoundPresetV20.cinema;
+    } else if (pkg == 'org.smarttube.stable' || pkg == 'com.google.android.youtube.tv') {
+      target = SoundPresetV20.voice;
+    } else if (pkg == 'com.google.android.youtube.tvmusic') {
+      target = SoundPresetV20.music;
+    }
+    if (target != null) {
+      _lastAutoTunedPackage = pkg;
+      unawaited(applySoundPreset(target, silent: true));
+    }
+  }
+
+  Future<bool> boostTv() async {
+    final tv = activeTv;
+    if (tv == null) {
+      errorMessage = 'กรุณาเชื่อมต่อทีวีก่อนเร่งความเร็ว';
+      notifyListeners();
+      return false;
+    }
+    if (isBoostingTv) return false;
+    isBoostingTv = true;
+    errorMessage = null;
+    thaiStatusNotice = 'กำลังล้างแคชและคืน RAM บนทีวี...';
+    notifyListeners();
+    try {
+      final res = await _transport.adbBoostTv(tv.ip);
+      if (_disposed) return res != null;
+      if (res != null) {
+        final freedMb = (res['freedStorageMb'] as num?)?.toInt() ?? 0;
+        tvFreeStorageMb = (res['freeStorageMb'] as num?)?.toInt() ?? tvFreeStorageMb;
+        tvFreeRamMb = (res['freeRamMb'] as num?)?.toInt() ?? tvFreeRamMb;
+        final ramText = tvFreeRamMb != null ? ' • RAM ว่าง $tvFreeRamMb MB' : '';
+        thaiStatusNotice = freedMb > 0
+            ? 'เร่งความเร็วทีวีแล้ว (คืนพื้นที่ $freedMb MB$ramText)'
+            : 'ล้างแคชและคืน RAM เรียบร้อย$ramText';
+        return true;
+      }
+      errorMessage = 'เร่งความเร็วไม่สำเร็จ กรุณาเชื่อมต่อ ADB (พอร์ต 5555) ก่อน';
+      thaiStatusNotice = null;
+      return false;
+    } finally {
+      isBoostingTv = false;
       if (!_disposed) notifyListeners();
     }
   }
@@ -1405,6 +1698,7 @@ class RemoteControllerV13 extends ChangeNotifier {
       case RemoteMessageKindV4.imeKeyInject:
         if (msg.currentAppPackage != null && msg.currentAppPackage!.isNotEmpty) {
           currentAppPackage = msg.currentAppPackage;
+          _maybeAutoTuneSoundForPackage(msg.currentAppPackage!);
         }
         // In proto3, omitted varint fields decode as null and mean 0.
         _imeCounter = msg.imeCounter ?? 0;

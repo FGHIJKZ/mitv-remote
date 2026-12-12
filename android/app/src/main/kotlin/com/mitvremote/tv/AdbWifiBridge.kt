@@ -103,6 +103,121 @@ class AdbWifiBridge(
                     mainHandler.post { result.success(ok) }
                 }
             }
+            "getTvStatus" -> {
+                val host = call.argument<String>("host") ?: return result.success(null)
+                executor.execute {
+                    val cmd = "echo BL=\$(settings get global picture_backlight); " +
+                        "echo BLUE=\$(settings get global picture_blue_light); " +
+                        "echo SS=\$(settings get global sound_style); " +
+                        "echo DF=\$(df -k /data | tail -n 1); " +
+                        "echo RAM=\$(grep -i MemAvailable /proc/meminfo | head -n 1)"
+                    val out = runAdbShell(host, cmd, authWaitMs = 4500)
+                    val parsed = parseTvStatus(out)
+                    mainHandler.post { result.success(parsed) }
+                }
+            }
+            "setBacklight" -> {
+                val host = call.argument<String>("host") ?: return result.success(false)
+                val value = (call.argument<Int>("value") ?: 100).coerceIn(0, 100)
+                executor.execute {
+                    val out = runAdbShell(
+                        host,
+                        "settings put global picture_backlight $value && echo BL_OK",
+                        authWaitMs = 4500,
+                    )
+                    val ok = out != null && out.contains("BL_OK")
+                    mainHandler.post { result.success(ok) }
+                }
+            }
+            "setNightVisual" -> {
+                val host = call.argument<String>("host") ?: return result.success(false)
+                val backlight = (call.argument<Int>("backlight") ?: 35).coerceIn(0, 100)
+                val blueLight = if (call.argument<Boolean>("blueLight") == true) 1 else 0
+                executor.execute {
+                    val out = runAdbShell(
+                        host,
+                        "settings put global picture_backlight $backlight; settings put global picture_blue_light $blueLight; echo NV_OK",
+                        authWaitMs = 4500,
+                    )
+                    val ok = out != null && out.contains("NV_OK")
+                    mainHandler.post { result.success(ok) }
+                }
+            }
+            "setSoundPreset" -> {
+                val host = call.argument<String>("host") ?: return result.success(false)
+                val preset = call.argument<String>("preset") ?: "standard"
+                val cmd = when (preset) {
+                    "cinema" ->
+                        "settings put global sound_style 2; " +
+                            "settings put global sound_dts_virtual_x 1; " +
+                            "settings put global dts_virtual_surround 1; " +
+                            "settings put global dts_bass_enhancement 1; " +
+                            "settings put global dts_dialog_clarity 1; " +
+                            "settings put global sound_advanced_dolby_ap 1; " +
+                            "settings put global sound_advanced_surround_virtualizer 1; " +
+                            "settings put global sound_advanced_volume_leveler 0; " +
+                            "echo SND_OK"
+                    "voice" ->
+                        "settings put global sound_style 3; " +
+                            "settings put global sound_dts_virtual_x 0; " +
+                            "settings put global dts_virtual_surround 0; " +
+                            "settings put global dts_bass_enhancement 0; " +
+                            "settings put global dts_dialog_clarity 1; " +
+                            "settings put global sound_advanced_dialogue_enhancer 1; " +
+                            "settings put global sound_advanced_volume_leveler 1; " +
+                            "settings put global sound_advanced_surround_virtualizer 0; " +
+                            "echo SND_OK"
+                    "music" ->
+                        "settings put global sound_style 4; " +
+                            "settings put global sound_dts_virtual_x 0; " +
+                            "settings put global dts_virtual_surround 0; " +
+                            "settings put global dts_bass_enhancement 1; " +
+                            "settings put global dts_dialog_clarity 0; " +
+                            "settings put global sound_advanced_dolby_ap 1; " +
+                            "settings put global sound_advanced_dialogue_enhancer 0; " +
+                            "settings put global sound_advanced_volume_leveler 0; " +
+                            "echo SND_OK"
+                    "night" ->
+                        "settings put global sound_style 3; " +
+                            "settings put global sound_dts_virtual_x 0; " +
+                            "settings put global dts_virtual_surround 0; " +
+                            "settings put global dts_bass_enhancement 0; " +
+                            "settings put global dts_dialog_clarity 1; " +
+                            "settings put global sound_advanced_dialogue_enhancer 1; " +
+                            "settings put global sound_advanced_volume_leveler 1; " +
+                            "echo SND_OK"
+                    else ->
+                        "settings put global sound_style 1; " +
+                            "settings put global sound_dts_virtual_x 0; " +
+                            "settings put global dts_virtual_surround 0; " +
+                            "settings put global dts_bass_enhancement 0; " +
+                            "settings put global dts_dialog_clarity 0; " +
+                            "settings put global sound_advanced_dolby_ap 0; " +
+                            "settings put global sound_advanced_dialogue_enhancer 0; " +
+                            "settings put global sound_advanced_surround_virtualizer 0; " +
+                            "settings put global sound_advanced_volume_leveler 0; " +
+                            "echo SND_OK"
+                }
+                executor.execute {
+                    val out = runAdbShell(host, cmd, authWaitMs = 4500)
+                    val ok = out != null && out.contains("SND_OK")
+                    mainHandler.post { result.success(ok) }
+                }
+            }
+            "boostTv" -> {
+                val host = call.argument<String>("host") ?: return result.success(null)
+                executor.execute {
+                    val cmd = "echo DF1=\$(df -k /data | tail -n 1); " +
+                        "pm trim-caches 999999999999 >/dev/null 2>&1; " +
+                        "am kill-all >/dev/null 2>&1; " +
+                        "echo BOOST_OK; " +
+                        "echo DF2=\$(df -k /data | tail -n 1); " +
+                        "echo RAM=\$(grep -i MemAvailable /proc/meminfo | head -n 1)"
+                    val out = runAdbShell(host, cmd, authWaitMs = 7000)
+                    val res = parseBoostResult(out)
+                    mainHandler.post { result.success(res) }
+                }
+            }
             else -> result.notImplemented()
         }
     }
@@ -284,6 +399,65 @@ class AdbWifiBridge(
             } catch (_: Exception) {
             }
         }
+    }
+
+    private fun parseDfAvailMb(dfValue: String?): Int? {
+        if (dfValue.isNullOrBlank()) return null
+        val parts = dfValue.trim().split(Regex("\\s+"))
+        if (parts.size < 4) return null
+        val availKb = parts[3].toLongOrNull() ?: return null
+        return (availKb / 1024L).toInt()
+    }
+
+    private fun parseRamAvailMb(ramLine: String?): Int? {
+        if (ramLine.isNullOrBlank()) return null
+        val match = Regex("(\\d+)").find(ramLine) ?: return null
+        val kb = match.groupValues[1].toLongOrNull() ?: return null
+        return (kb / 1024L).toInt()
+    }
+
+    private fun parseTvStatus(raw: String?): Map<String, Any?>? {
+        if (raw.isNullOrBlank()) return null
+        val kv = mutableMapOf<String, String>()
+        for (line in raw.lines()) {
+            val idx = line.indexOf('=')
+            if (idx > 0) {
+                kv[line.substring(0, idx).trim()] = line.substring(idx + 1).trim()
+            }
+        }
+        val bl = kv["BL"]?.toIntOrNull()?.coerceIn(0, 100)
+        val blue = kv["BLUE"]?.toIntOrNull() == 1
+        val ss = kv["SS"]?.toIntOrNull()
+        val storageMb = parseDfAvailMb(kv["DF"])
+        val ramMb = parseRamAvailMb(kv["RAM"])
+        if (bl == null && storageMb == null && ramMb == null) return null
+        return mapOf(
+            "backlight" to bl,
+            "blueLight" to blue,
+            "soundStyle" to ss,
+            "freeStorageMb" to storageMb,
+            "freeRamMb" to ramMb,
+        )
+    }
+
+    private fun parseBoostResult(raw: String?): Map<String, Any?>? {
+        if (raw == null || !raw.contains("BOOST_OK")) return null
+        val kv = mutableMapOf<String, String>()
+        for (line in raw.lines()) {
+            val idx = line.indexOf('=')
+            if (idx > 0) {
+                kv[line.substring(0, idx).trim()] = line.substring(idx + 1).trim()
+            }
+        }
+        val beforeMb = parseDfAvailMb(kv["DF1"]) ?: 0
+        val afterMb = parseDfAvailMb(kv["DF2"]) ?: beforeMb
+        val freedMb = (afterMb - beforeMb).coerceAtLeast(0)
+        val ramMb = parseRamAvailMb(kv["RAM"])
+        return mapOf(
+            "freedStorageMb" to freedMb,
+            "freeStorageMb" to afterMb,
+            "freeRamMb" to ramMb,
+        )
     }
 
     fun shutdown() {

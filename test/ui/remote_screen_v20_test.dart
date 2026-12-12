@@ -8,21 +8,23 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v19.dart';
+import 'package:tv_remote_app/services/update_checker_v20.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
-import 'package:tv_remote_app/ui/remote_screen_v16.dart';
+import 'package:tv_remote_app/ui/remote_screen_v20.dart';
 
-class _UiFakeTransportV16 implements TvTransportV13 {
+class _UiFakeTransportV20 implements TvTransportV13 {
   final StreamController<TvSocketEventV13> _events = StreamController.broadcast();
   final StreamController<double> _progress = StreamController.broadcast();
   final StreamController<String> _hwKeys = StreamController.broadcast();
   final StreamController<String> _shares = StreamController.broadcast();
   final StreamController<Map<String, dynamic>> _sleepEvents = StreamController.broadcast();
 
-  final List<int> sentKeyCodes = [];
-  final List<String> sentTexts = [];
+  final List<(int keyCode, int direction)> sentKeys = [];
   final List<String> sentAppLinks = [];
+  final List<int> setBacklights = [];
+  final List<String> setSoundPresets = [];
+  bool boosted = false;
 
   @override
   bool get nativeHandlesPing => false;
@@ -93,19 +95,10 @@ class _UiFakeTransportV16 implements TvTransportV13 {
       final fields = readProtoFields(frame);
       final keyMsg = fields[10]?.first.bytes;
       if (keyMsg != null) {
-        final keyCode = readProtoFields(keyMsg)[1]?.first.varint;
-        if (keyCode != null) sentKeyCodes.add(keyCode);
-      }
-      final batchMsg = fields[21]?.first.bytes;
-      if (batchMsg != null) {
-        final editInfo = readProtoFields(batchMsg)[3]?.first.bytes;
-        if (editInfo != null) {
-          final imeObj = readProtoFields(editInfo)[2]?.first.bytes;
-          if (imeObj != null) {
-            final text = readProtoFields(imeObj)[3]?.first.asString();
-            if (text != null && text.isNotEmpty) sentTexts.add(text);
-          }
-        }
+        final kf = readProtoFields(keyMsg);
+        final keyCode = kf[1]?.first.varint;
+        final dir = kf[2]?.first.varint ?? RemoteDirectionV4.short;
+        if (keyCode != null) sentKeys.add((keyCode, dir));
       }
       final appLinkMsg = fields[90]?.first.bytes;
       if (appLinkMsg != null) {
@@ -127,13 +120,46 @@ class _UiFakeTransportV16 implements TvTransportV13 {
       );
 
   @override
-  Future<bool> adbAuthorize(String host) async => false;
+  Future<bool> adbAuthorize(String host) async => true;
 
   @override
   Future<bool> adbLaunchApp(String host, List<String> packages) async => false;
 
   @override
   Future<bool> adbOpenSettings(String host) async => false;
+
+  @override
+  Future<Map<String, dynamic>?> adbGetTvStatus(String host) async => {
+        'backlight': 80,
+        'blueLight': false,
+        'soundStyle': 1,
+        'freeStorageMb': 9600,
+        'freeRamMb': 650,
+      };
+
+  @override
+  Future<bool> adbSetBacklight(String host, int value) async {
+    setBacklights.add(value);
+    return true;
+  }
+
+  @override
+  Future<bool> adbSetNightVisual(String host, int backlight, bool blueLight) async {
+    setBacklights.add(backlight);
+    return true;
+  }
+
+  @override
+  Future<bool> adbSetSoundPreset(String host, String preset) async {
+    setSoundPresets.add(preset);
+    return true;
+  }
+
+  @override
+  Future<Map<String, dynamic>?> adbBoostTv(String host) async {
+    boosted = true;
+    return {'freedStorageMb': 250, 'freeStorageMb': 9850, 'freeRamMb': 780};
+  }
 
   void dispose() {
     _events.close();
@@ -146,7 +172,7 @@ class _UiFakeTransportV16 implements TvTransportV13 {
 
 void main() {
   testWidgets(
-    'v16 renders 3x2 2-page Dark Glassmorphism cards, launches App Links, swaps cards, and syncs volume',
+    'v20 removes D-Pad, supports rapid-tap Back & long-press OK hold, backlight, night, sound presets, and boost',
     (WidgetTester tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
@@ -154,10 +180,10 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       SharedPreferences.setMockInitialValues({});
-      final transport = _UiFakeTransportV16();
+      final transport = _UiFakeTransportV20();
       final ctrl = RemoteControllerV13(
         transport: transport,
-        updateChecker: UpdateCheckerV19(fetcher: (_) async => null),
+        updateChecker: UpdateCheckerV20(fetcher: (_) async => null),
         reconnectBaseDelay: const Duration(seconds: 30),
       );
       addTearDown(() {
@@ -170,45 +196,77 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppThemeV2.dark,
-          home: RemoteScreenV16(controller: ctrl),
+          home: RemoteScreenV20(controller: ctrl),
         ),
       );
       await tester.pumpAndSettle();
 
-      // 1) Page 1 shows 6 cards (0..5) including Netflix (slot 4) -> tapping launches App Link
-      expect(find.byKey(const Key('btn_shortcut_v16_0')), findsOneWidget);
-      expect(find.byKey(const Key('btn_shortcut_v16_5')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('btn_shortcut_v16_4')));
-      await tester.pump();
-      expect(transport.sentAppLinks, contains('https://www.netflix.com/title'));
+      // 1) D-Pad and mode toggle are completely removed; Touchpad is directly visible
+      expect(find.byKey(const Key('btn_mode_dpad_v12')), findsNothing);
+      expect(find.byKey(const Key('btn_mode_touchpad_v12')), findsNothing);
+      final touchpadFinder = find.byKey(const Key('touchpad_surface_v20'));
+      expect(touchpadFinder, findsOneWidget);
 
-      // 2) Long-press drag card 0 onto card 1 swaps them
-      final firstId = ctrl.shortcuts[0].id;
-      final secondId = ctrl.shortcuts[1].id;
-      final card0Center = tester.getCenter(find.byKey(const Key('btn_shortcut_v16_0')));
-      final card1Center = tester.getCenter(find.byKey(const Key('btn_shortcut_v16_1')));
-      final dragCard = await tester.startGesture(card0Center);
-      await tester.pump(const Duration(milliseconds: 600));
-      await dragCard.moveTo(card1Center);
+      // 2) Single tap -> OK after 220ms confirm window
+      transport.sentKeys.clear();
+      await tester.tap(touchpadFinder);
+      await tester.pump(const Duration(milliseconds: 260));
+      expect(transport.sentKeys, equals([(RemoteKeyCodeV4.dpadCenter, RemoteDirectionV4.short)]));
+
+      // 3) Rapid 3 taps -> fires Back twice (2nd and 3rd tap) with ZERO accidental OK
+      transport.sentKeys.clear();
+      await tester.tap(touchpadFinder);
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.tap(touchpadFinder);
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.tap(touchpadFinder);
+      await tester.pump(const Duration(milliseconds: 320));
+      expect(
+        transport.sentKeys,
+        equals([
+          (RemoteKeyCodeV4.back, RemoteDirectionV4.short),
+          (RemoteKeyCodeV4.back, RemoteDirectionV4.short),
+        ]),
+      );
+
+      // 4) Long-press on touchpad -> sends OK startLong then endLong on release
+      transport.sentKeys.clear();
+      final holdGesture = await tester.startGesture(tester.getCenter(touchpadFinder));
+      await tester.pump(const Duration(milliseconds: 650));
+      expect(transport.sentKeys, equals([(RemoteKeyCodeV4.dpadCenter, RemoteDirectionV4.startLong)]));
+      await holdGesture.up();
       await tester.pump();
-      await dragCard.up();
+      expect(
+        transport.sentKeys,
+        equals([
+          (RemoteKeyCodeV4.dpadCenter, RemoteDirectionV4.startLong),
+          (RemoteKeyCodeV4.dpadCenter, RemoteDirectionV4.endLong),
+        ]),
+      );
+
+      // 5) Open QuickTools -> verify TV status pill, backlight -10%, Night Mode, Cinema sound, and Speed Boost
+      await tester.tap(find.byKey(const Key('btn_more_tools_v12')));
       await tester.pumpAndSettle();
-      expect(ctrl.shortcuts[0].id, equals(secondId));
-      expect(ctrl.shortcuts[1].id, equals(firstId));
+      expect(find.byKey(const Key('tv_status_pill_v20')), findsOneWidget);
 
-      // 3) Swipe to Page 2 -> shows iQIYI..Viu (slots 6..11) and launches iQIYI App Link
-      await tester.drag(find.byKey(const Key('app_shortcuts_pager_v16')), const Offset(-320, 0));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('btn_shortcut_v16_6')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('btn_shortcut_v16_6')));
+      await tester.tap(find.byKey(const Key('btn_backlight_down_v20')));
       await tester.pump();
-      expect(transport.sentAppLinks, contains('https://www.iqiyi.com'));
+      expect(transport.setBacklights, contains(70));
 
-      // 4) Volume swipe works smoothly
-      final volCenter = tester.getCenter(find.byKey(const Key('vol_swipe_area_v16')));
-      await tester.dragFrom(volCenter, const Offset(64, 0));
-      await tester.pump(const Duration(milliseconds: 700));
-      expect(transport.sentKeyCodes.where((k) => k == RemoteKeyCodeV4.volumeUp).length, greaterThanOrEqualTo(2));
+      await tester.tap(find.byKey(const Key('chip_night_mode_v20')));
+      await tester.pump();
+      expect(transport.setBacklights, contains(35));
+      expect(transport.setSoundPresets, contains('night'));
+
+      await tester.ensureVisible(find.byKey(const Key('chip_sound_cinema_v20')));
+      await tester.tap(find.byKey(const Key('chip_sound_cinema_v20')));
+      await tester.pump();
+      expect(transport.setSoundPresets, contains('cinema'));
+
+      await tester.ensureVisible(find.byKey(const Key('btn_boost_tv_v20')));
+      await tester.tap(find.byKey(const Key('btn_boost_tv_v20')));
+      await tester.pumpAndSettle();
+      expect(transport.boosted, isTrue);
     },
   );
 }
