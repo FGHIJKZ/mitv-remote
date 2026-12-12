@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/app_shortcut_v2.dart';
 import '../../protocol/ir_patterns.dart';
 import '../../protocol/remote_codec_v4.dart';
-import '../../services/update_checker_v16.dart';
+import '../../services/update_checker_v17.dart';
 import '../../state/remote_controller_v13.dart';
 import '../../theme/app_theme_v2.dart';
 
@@ -72,7 +72,7 @@ class _QuickToolsSheetV13State extends State<QuickToolsSheetV13> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      'v${UpdateCheckerV16.currentVersionName}',
+                      'v${UpdateCheckerV17.currentVersionName}',
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(color: tokens.mutedText),
                     ),
                   ],

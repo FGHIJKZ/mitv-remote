@@ -1,6 +1,6 @@
 {
-  "versionCode": 17,
-  "versionName": "1.5.4",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v16.apk",
-  "notes": "1) ปุ่มการ์ด Dark Glassmorphism 12 แอปแบบ 3x2 ปัดซ้าย-ขวาได้ 2 หน้า (เพิ่ม Netflix, Disney+, iQIYI, WeTV, AIS PLAY, MONOMAX, oneD, Viu พร้อมเปิดแอปจริงและกดค้างลากสลับ)\n2) แก้ Wi-Fi หลุดบ่อย: ตอบ Ping ทีวีทันทีใน Kotlin (<1ms) + ล็อกกันต่อซ้ำซ้อน + ต่อกลับอัตโนมัติไวขึ้น\n3) แก้แป้นพิมพ์และสั่งด้วยเสียงส่งไม่ขึ้นทีวี (ซิงก์ตัวนับ IME Proto3 + auto-reconnect + queries RECOGNIZE_SPEECH)\n4) แก้ Sleep Timer ทำงานเบื้องหลังผ่าน Foreground Service แม้สลับแอปหรือล็อคจอ\n5) แก้ระบบอัปเดตให้ใช้ไฟล์ APK ที่โหลดไว้แล้ว ไม่ดาวน์โหลดซ้ำ"
+  "versionCode": 18,
+  "versionName": "1.5.5",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v17.apk",
+  "notes": "แก้การเปิดแอปสตรีมมิ่งใหม่ทั้ง 8 ตัว (iQIYI, Netflix, Disney+, WeTV, AIS PLAY, MONOMAX, oneD, Viu) เปลี่ยนมาใช้ market://launch?id=<packageName> มาตรฐาน Android TV Remote v2 เพื่อให้เปิดแอปบนทีวีได้จริง"
 }

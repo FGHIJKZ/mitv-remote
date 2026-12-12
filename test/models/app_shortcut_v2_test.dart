@@ -17,9 +17,10 @@ void main() {
       );
       expect(defaults[3].appLink, equals('https://play.google.com/store'));
       expect(defaults[4].id, equals('netflix'));
-      expect(defaults[4].appLink, equals('https://www.netflix.com/title'));
+      expect(defaults[4].appLink, equals('market://launch?id=com.netflix.ninja'));
       expect(defaults[5].id, equals('disney_hotstar'));
       expect(defaults[6].id, equals('iqiyi'));
+      expect(defaults[6].appLink, equals('market://launch?id=com.iqiyi.i18n.tv'));
       expect(defaults[7].id, equals('wetv'));
       expect(defaults[8].id, equals('ais_play'));
       expect(defaults[9].id, equals('monomax'));

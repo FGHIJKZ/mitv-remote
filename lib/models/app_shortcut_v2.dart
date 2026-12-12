@@ -95,7 +95,7 @@ class AppShortcutV2 {
       label: 'Netflix',
       packageName: 'com.netflix.ninja',
       launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'https://www.netflix.com/title',
+      appLink: 'market://launch?id=com.netflix.ninja',
       assetPath: 'assets/icons/logo_netflix.png',
       brandColorHex: 0xFFE50914,
     ),
@@ -104,17 +104,17 @@ class AppShortcutV2 {
       label: 'Disney+',
       packageName: 'in.startv.hotstar.dplus.tv',
       launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'https://www.hotstar.com/th',
+      appLink: 'market://launch?id=in.startv.hotstar.dplus.tv',
       assetPath: 'assets/icons/logo_disney.png',
       brandColorHex: 0xFF1D4ED8,
     ),
-    // Page 2 (3x2 = 6 cards): Thai & Asian streaming apps
+    // Page 2 (3x2 = 6 cards): Thai & Asian streaming apps via Android TV market://launch
     AppShortcutV2(
       id: 'iqiyi',
       label: 'iQIYI',
       packageName: 'com.iqiyi.i18n.tv',
       launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'https://www.iq.com',
+      appLink: 'market://launch?id=com.iqiyi.i18n.tv',
       assetPath: 'assets/icons/logo_iqiyi.png',
       brandColorHex: 0xFF16A34A,
     ),
@@ -123,7 +123,7 @@ class AppShortcutV2 {
       label: 'WeTV',
       packageName: 'com.tencent.qqlivei18n',
       launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'https://wetv.vip',
+      appLink: 'market://launch?id=com.tencent.qqlivei18n',
       assetPath: 'assets/icons/logo_wetv.png',
       brandColorHex: 0xFF0EA5E9,
     ),
@@ -132,25 +132,25 @@ class AppShortcutV2 {
       label: 'AIS PLAY',
       packageName: 'com.ais.mimo.aisplay.tv',
       launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'https://aisplay.ais.co.th',
+      appLink: 'market://launch?id=com.ais.mimo.aisplay.tv',
       assetPath: 'assets/icons/logo_aisplay.png',
       brandColorHex: 0xFF84CC16,
     ),
     AppShortcutV2(
       id: 'monomax',
       label: 'MONOMAX',
-      packageName: 'com.doonung.dtv',
+      packageName: 'com.monomax.tv',
       launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'https://www.monomax.me',
+      appLink: 'market://launch?id=com.monomax.tv',
       assetPath: 'assets/icons/logo_monomax.png',
       brandColorHex: 0xFFEA580C,
     ),
     AppShortcutV2(
       id: 'oned',
       label: 'oneD',
-      packageName: 'com.gmm.onehd',
+      packageName: 'net.oned.application',
       launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'https://www.oned.net',
+      appLink: 'market://launch?id=net.oned.application',
       assetPath: 'assets/icons/logo_oned.png',
       brandColorHex: 0xFF9333EA,
     ),
@@ -159,11 +159,15 @@ class AppShortcutV2 {
       label: 'Viu',
       packageName: 'com.viu.tv',
       launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'https://www.viu.com',
+      appLink: 'market://launch?id=com.viu.tv',
       assetPath: 'assets/icons/logo_viu.png',
       brandColorHex: 0xFFEAB308,
     ),
   ];
+
+  static final Map<String, AppShortcutV2> _presetsById = {
+    for (final p in presets) p.id: p,
+  };
 
   static List<AppShortcutV2> defaultFour() => presets.take(4).toList(growable: false);
 
@@ -198,9 +202,11 @@ class AppShortcutV2 {
       case 'com.ais.mimo.aisplay.tv':
       case 'com.ais.mimo.aisplay':
         return 'AIS PLAY';
+      case 'com.monomax.tv':
       case 'com.doonung.dtv':
       case 'com.monomax':
         return 'MONOMAX';
+      case 'net.oned.application':
       case 'com.gmm.onehd':
       case 'com.gmm.oned':
         return 'oneD';
@@ -233,9 +239,16 @@ class AppShortcutV2 {
           .whereType<Map<String, dynamic>>()
           .map(AppShortcutV2.fromJson)
           .take(12)
+          .map((item) {
+            // Upgrade known streaming presets from legacy https:// links to market://launch?id=...
+            final preset = _presetsById[item.id];
+            if (preset != null && preset.appLink.startsWith('market://launch?id=')) {
+              return preset;
+            }
+            return item;
+          })
           .toList();
       final seenIds = saved.map((s) => s.id).toSet();
-      // Preserve user's saved card order and append any newly introduced presets up to 12.
       for (final preset in presets) {
         if (saved.length >= 12) break;
         if (!seenIds.contains(preset.id)) {
