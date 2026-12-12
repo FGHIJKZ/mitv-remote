@@ -1,0 +1,292 @@
+package com.mitvremote.tv
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.util.Base64
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.File
+import java.math.BigInteger
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.security.KeyFactory
+import java.security.KeyPairGenerator
+import java.security.PrivateKey
+import java.security.interfaces.RSAPublicKey
+import java.security.spec.PKCS8EncodedKeySpec
+import java.util.concurrent.Executors
+import javax.crypto.Cipher
+
+class AdbWifiBridge(
+    private val context: Context,
+    messenger: BinaryMessenger,
+) : MethodChannel.MethodCallHandler {
+
+    companion object {
+        private const val ADB_PORT = 5555
+        private const val A_CNXN = 0x4e584e43
+        private const val A_AUTH = 0x48545541
+        private const val A_OPEN = 0x4e45504f
+        private const val A_OKAY = 0x59414b4f
+        private const val A_CLSE = 0x45534c43
+        private const val A_WRTE = 0x45545257
+
+        private const val AUTH_TOKEN = 1
+        private const val AUTH_SIGNATURE = 2
+        private const val AUTH_RSAPUBLICKEY = 3
+
+        private const val ADB_VERSION = 0x01000000
+        private const val ADB_MAXDATA = 4096
+
+        // ASN.1 DigestInfo prefix for SHA-1 (required by adbd RSA auth verification).
+        private val SHA1_DIGEST_INFO_PREFIX = byteArrayOf(
+            0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e,
+            0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14,
+        )
+    }
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val executor = Executors.newSingleThreadExecutor()
+
+    init {
+        MethodChannel(messenger, "tv_remote/adb").setMethodCallHandler(this)
+    }
+
+    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "authorize" -> {
+                val host = call.argument<String>("host") ?: return result.success(false)
+                executor.execute {
+                    val ok = runAdbShell(host, "echo OK", authWaitMs = 25000) != null
+                    mainHandler.post { result.success(ok) }
+                }
+            }
+            "launchApp" -> {
+                val host = call.argument<String>("host") ?: return result.success(false)
+                val rawPkgs = call.argument<List<*>>("packages") ?: emptyList<Any>()
+                val packages = rawPkgs.filterIsInstance<String>()
+                    .map { it.trim() }
+                    .filter { it.matches(Regex("^[A-Za-z0-9_.]+$")) }
+                if (packages.isEmpty()) {
+                    result.success(false)
+                    return
+                }
+                executor.execute {
+                    val cmd = buildString {
+                        append("for p in ")
+                        append(packages.joinToString(" "))
+                        append("; do if pm path \"\$p\" >/dev/null 2>&1; then ")
+                        append("monkey -p \"\$p\" -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null 2>&1 || ")
+                        append("monkey -p \"\$p\" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; ")
+                        append("echo LAUNCHED:\$p; exit 0; fi; done; echo NOT_FOUND")
+                    }
+                    val out = runAdbShell(host, cmd, authWaitMs = 4500)
+                    val ok = out != null && out.contains("LAUNCHED:")
+                    mainHandler.post { result.success(ok) }
+                }
+            }
+            "openSettings" -> {
+                val host = call.argument<String>("host") ?: return result.success(false)
+                executor.execute {
+                    val out = runAdbShell(
+                        host,
+                        "am start -a android.settings.SETTINGS >/dev/null 2>&1 && echo SETTINGS_OK",
+                        authWaitMs = 4500,
+                    )
+                    val ok = out != null && out.contains("SETTINGS_OK")
+                    mainHandler.post { result.success(ok) }
+                }
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    private data class AdbKeyMaterial(
+        val privateKey: PrivateKey,
+        val publicKeyPayload: ByteArray,
+    )
+
+    private fun getOrCreateAdbKey(): AdbKeyMaterial {
+        val privFile = File(context.filesDir, "adb_rsa_priv.pk8")
+        val pubFile = File(context.filesDir, "adb_rsa_pub.adb")
+        if (privFile.exists() && pubFile.exists()) {
+            try {
+                val privBytes = privFile.readBytes()
+                val kf = KeyFactory.getInstance("RSA")
+                val privKey = kf.generatePrivate(PKCS8EncodedKeySpec(privBytes))
+                val pubPayload = pubFile.readBytes()
+                if (pubPayload.isNotEmpty()) {
+                    return AdbKeyMaterial(privKey, pubPayload)
+                }
+            } catch (_: Exception) {
+            }
+        }
+        val gen = KeyPairGenerator.getInstance("RSA")
+        gen.initialize(2048)
+        val kp = gen.generateKeyPair()
+        val pubPayload = encodeAdbPublicKey(kp.public as RSAPublicKey)
+        privFile.writeBytes(kp.private.encoded)
+        pubFile.writeBytes(pubPayload)
+        return AdbKeyMaterial(kp.private, pubPayload)
+    }
+
+    private fun encodeAdbPublicKey(pub: RSAPublicKey): ByteArray {
+        val r32 = BigInteger.ZERO.setBit(32)
+        val n = pub.modulus
+        val r = BigInteger.ZERO.setBit(2048)
+        val rr = r.modPow(BigInteger.valueOf(2), n)
+        val rem = n.remainder(r32)
+        val n0inv = r32.subtract(rem.modInverse(r32)).toInt()
+
+        val buf = ByteBuffer.allocate(524).order(ByteOrder.LITTLE_ENDIAN)
+        buf.putInt(64)
+        buf.putInt(n0inv)
+
+        var tmpN = n
+        for (i in 0 until 64) {
+            buf.putInt(tmpN.remainder(r32).toInt())
+            tmpN = tmpN.shiftRight(32)
+        }
+        var tmpRR = rr
+        for (i in 0 until 64) {
+            buf.putInt(tmpRR.remainder(r32).toInt())
+            tmpRR = tmpRR.shiftRight(32)
+        }
+        buf.putInt(pub.publicExponent.toInt())
+
+        val b64 = Base64.encodeToString(buf.array(), Base64.NO_WRAP)
+        return "$b64 mitvremote@android\u0000".toByteArray(Charsets.UTF_8)
+    }
+
+    private fun signToken(privateKey: PrivateKey, token: ByteArray): ByteArray {
+        val input = ByteArray(SHA1_DIGEST_INFO_PREFIX.size + token.size)
+        System.arraycopy(SHA1_DIGEST_INFO_PREFIX, 0, input, 0, SHA1_DIGEST_INFO_PREFIX.size)
+        System.arraycopy(token, 0, input, SHA1_DIGEST_INFO_PREFIX.size, token.size)
+        val cipher = Cipher.getInstance("RSA/ECB/PKCS1Padding")
+        cipher.init(Cipher.ENCRYPT_MODE, privateKey)
+        return cipher.doFinal(input)
+    }
+
+    private data class AdbPacket(
+        val cmd: Int,
+        val arg0: Int,
+        val arg1: Int,
+        val data: ByteArray,
+    )
+
+    private fun writePacket(out: java.io.OutputStream, cmd: Int, arg0: Int, arg1: Int, data: ByteArray) {
+        var checksum = 0
+        for (b in data) checksum += (b.toInt() and 0xFF)
+        val hdr = ByteBuffer.allocate(24).order(ByteOrder.LITTLE_ENDIAN)
+        hdr.putInt(cmd)
+        hdr.putInt(arg0)
+        hdr.putInt(arg1)
+        hdr.putInt(data.size)
+        hdr.putInt(checksum)
+        hdr.putInt(cmd xor -1)
+        out.write(hdr.array())
+        if (data.isNotEmpty()) out.write(data)
+        out.flush()
+    }
+
+    private fun readPacket(input: DataInputStream): AdbPacket {
+        val hdrBytes = ByteArray(24)
+        input.readFully(hdrBytes)
+        val hdr = ByteBuffer.wrap(hdrBytes).order(ByteOrder.LITTLE_ENDIAN)
+        val cmd = hdr.int
+        val arg0 = hdr.int
+        val arg1 = hdr.int
+        val len = hdr.int
+        hdr.int // checksum
+        hdr.int // magic
+        val data = if (len > 0 && len <= 1024 * 1024) {
+            ByteArray(len).also { input.readFully(it) }
+        } else {
+            ByteArray(0)
+        }
+        return AdbPacket(cmd, arg0, arg1, data)
+    }
+
+    private fun runAdbShell(host: String, command: String, authWaitMs: Int): String? {
+        val socket = Socket()
+        return try {
+            val keys = getOrCreateAdbKey()
+            socket.tcpNoDelay = true
+            socket.connect(InetSocketAddress(host, ADB_PORT), 2200)
+            socket.soTimeout = authWaitMs
+            val input = DataInputStream(socket.getInputStream())
+            val output = socket.getOutputStream()
+
+            writePacket(
+                output,
+                A_CNXN,
+                ADB_VERSION,
+                ADB_MAXDATA,
+                "host::mitvremote\u0000".toByteArray(Charsets.UTF_8),
+            )
+
+            var sentSignature = false
+            var sentPubKey = false
+            var connected = false
+            while (!connected) {
+                val pkt = readPacket(input)
+                when (pkt.cmd) {
+                    A_CNXN -> connected = true
+                    A_AUTH -> {
+                        if (pkt.arg0 == AUTH_TOKEN) {
+                            if (!sentSignature) {
+                                sentSignature = true
+                                val sig = signToken(keys.privateKey, pkt.data)
+                                writePacket(output, A_AUTH, AUTH_SIGNATURE, 0, sig)
+                            } else if (!sentPubKey) {
+                                sentPubKey = true
+                                writePacket(output, A_AUTH, AUTH_RSAPUBLICKEY, 0, keys.publicKeyPayload)
+                            } else {
+                                return null
+                            }
+                        }
+                    }
+                    else -> return null
+                }
+            }
+
+            socket.soTimeout = 5000
+            val localId = 1
+            val openPayload = "shell:$command\u0000".toByteArray(Charsets.UTF_8)
+            writePacket(output, A_OPEN, localId, 0, openPayload)
+
+            var remoteId = 0
+            val outBuf = ByteArrayOutputStream()
+            while (true) {
+                val pkt = readPacket(input)
+                when (pkt.cmd) {
+                    A_OKAY -> remoteId = pkt.arg0
+                    A_WRTE -> {
+                        if (remoteId == 0) remoteId = pkt.arg0
+                        outBuf.write(pkt.data)
+                        writePacket(output, A_OKAY, localId, remoteId, ByteArray(0))
+                    }
+                    A_CLSE -> break
+                }
+            }
+            outBuf.toString("UTF-8")
+        } catch (_: Exception) {
+            null
+        } finally {
+            try {
+                socket.close()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun shutdown() {
+        executor.shutdownNow()
+    }
+}

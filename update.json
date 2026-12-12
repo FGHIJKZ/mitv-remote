@@ -1,6 +1,6 @@
 {
-  "versionCode": 19,
-  "versionName": "1.5.6",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v18.apk",
-  "notes": "เปลี่ยนไอคอนแอปใหม่สไตล์ Neon Glass Remote (ทั้งไอคอนหน้าจอหลักและหน้าต่างแจ้งอัปเดต)"
+  "versionCode": 20,
+  "versionName": "1.5.7",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v19.apk",
+  "notes": "1) เพิ่มระบบเปิดแอปตรงตัว 100% ทั้ง 12 แอป + เปิดหน้าตั้งค่าทีวีตรงๆ ผ่าน ADB over Wi-Fi (พอร์ต 5555) ไม่สนลำดับบนหน้าหลักทีวี\n2) เลิกใช้ลิงก์ market:// ที่ทำให้ทีวี MiTV ตัดสาย Wi-Fi (ใช้ https:// หรือแถวหน้าหลักสำรองอัตโนมัติถ้ายังไม่ได้เปิด ADB)\n3) เพิ่มปุ่ม 'เชื่อมต่อ ADB เปิดแอปตรง (พอร์ต 5555)' ในหน้าเครื่องมือเพิ่มเติม"
 }

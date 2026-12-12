@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/app_shortcut_v2.dart';
 import '../../protocol/ir_patterns.dart';
 import '../../protocol/remote_codec_v4.dart';
-import '../../services/update_checker_v18.dart';
+import '../../services/update_checker_v19.dart';
 import '../../state/remote_controller_v13.dart';
 import '../../theme/app_theme_v2.dart';
 
@@ -72,7 +72,7 @@ class _QuickToolsSheetV13State extends State<QuickToolsSheetV13> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      'v${UpdateCheckerV18.currentVersionName}',
+                      'v${UpdateCheckerV19.currentVersionName}',
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(color: tokens.mutedText),
                     ),
                   ],
@@ -300,6 +300,23 @@ class _QuickToolsSheetV13State extends State<QuickToolsSheetV13> {
                   },
                   icon: const Icon(Icons.smart_display_rounded, size: 18),
                   label: const Text('วางลิงก์ YouTube เปิดบนทีวี'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const Key('btn_adb_authorize_v19'),
+                  onPressed: controller.isAuthorizingAdb
+                      ? null
+                      : () async {
+                          HapticFeedback.mediumImpact();
+                          await controller.authorizeAdb();
+                          if (context.mounted) Navigator.of(context).pop();
+                        },
+                  icon: const Icon(Icons.developer_mode_rounded, size: 18),
+                  label: Text(
+                    controller.isAuthorizingAdb
+                        ? 'กำลังรอการอนุญาตบนจอทีวี...'
+                        : 'เชื่อมต่อ ADB เปิดแอปตรง (พอร์ต 5555)',
+                  ),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(

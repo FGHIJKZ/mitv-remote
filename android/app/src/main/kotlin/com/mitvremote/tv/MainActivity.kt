@@ -19,6 +19,7 @@ class MainActivity : FlutterActivity() {
     private var tlsSocketBridge: TlsSocketBridge? = null
     private var voiceSpeechBridge: VoiceSpeechBridge? = null
     private var apkUpdaterBridge: ApkUpdaterBridge? = null
+    private var adbWifiBridge: AdbWifiBridge? = null
 
     @Volatile
     private var interceptVolumeKeys: Boolean = true
@@ -60,6 +61,7 @@ class MainActivity : FlutterActivity() {
         tlsSocketBridge = TlsSocketBridge(this, messenger)
         voiceSpeechBridge = VoiceSpeechBridge(this, messenger)
         apkUpdaterBridge = ApkUpdaterBridge(this, messenger)
+        adbWifiBridge = AdbWifiBridge(this, messenger)
         DiscoveryManager(this, messenger)
         IrBlasterBridge(this, messenger)
 
@@ -203,6 +205,7 @@ class MainActivity : FlutterActivity() {
         sleepTimerSink = null
         SleepTimerService.onEventListener = null
         apkUpdaterBridge?.shutdown()
+        adbWifiBridge?.shutdown()
         tlsSocketBridge?.closeAll()
         super.onDestroy()
     }

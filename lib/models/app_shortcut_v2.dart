@@ -95,7 +95,7 @@ class AppShortcutV2 {
       label: 'Netflix',
       packageName: 'com.netflix.ninja',
       launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'market://launch?id=com.netflix.ninja',
+      appLink: 'https://www.netflix.com/title',
       assetPath: 'assets/icons/logo_netflix.png',
       brandColorHex: 0xFFE50914,
     ),
@@ -104,17 +104,17 @@ class AppShortcutV2 {
       label: 'Disney+',
       packageName: 'in.startv.hotstar.dplus.tv',
       launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'market://launch?id=in.startv.hotstar.dplus.tv',
+      appLink: 'https://www.hotstar.com/th',
       assetPath: 'assets/icons/logo_disney.png',
       brandColorHex: 0xFF1D4ED8,
     ),
-    // Page 2 (3x2 = 6 cards): Thai & Asian streaming apps via Android TV market://launch
+    // Page 2 (3x2 = 6 cards): safe https:// fallbacks (primary launch via ADB over Wi-Fi)
     AppShortcutV2(
       id: 'iqiyi',
       label: 'iQIYI',
       packageName: 'com.iqiyi.i18n.tv',
       launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'market://launch?id=com.iqiyi.i18n.tv',
+      appLink: 'https://www.iqiyi.com',
       assetPath: 'assets/icons/logo_iqiyi.png',
       brandColorHex: 0xFF16A34A,
     ),
@@ -123,7 +123,7 @@ class AppShortcutV2 {
       label: 'WeTV',
       packageName: 'com.tencent.qqlivei18n',
       launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'market://launch?id=com.tencent.qqlivei18n',
+      appLink: 'https://wetv.vip',
       assetPath: 'assets/icons/logo_wetv.png',
       brandColorHex: 0xFF0EA5E9,
     ),
@@ -132,7 +132,7 @@ class AppShortcutV2 {
       label: 'AIS PLAY',
       packageName: 'com.ais.mimo.aisplay.tv',
       launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'market://launch?id=com.ais.mimo.aisplay.tv',
+      appLink: 'https://aisplay.ais.co.th',
       assetPath: 'assets/icons/logo_aisplay.png',
       brandColorHex: 0xFF84CC16,
     ),
@@ -141,7 +141,7 @@ class AppShortcutV2 {
       label: 'MONOMAX',
       packageName: 'com.monomax.tv',
       launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'market://launch?id=com.monomax.tv',
+      appLink: 'https://www.monomax.me',
       assetPath: 'assets/icons/logo_monomax.png',
       brandColorHex: 0xFFEA580C,
     ),
@@ -150,7 +150,7 @@ class AppShortcutV2 {
       label: 'oneD',
       packageName: 'net.oned.application',
       launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'market://launch?id=net.oned.application',
+      appLink: 'https://www.oned.net',
       assetPath: 'assets/icons/logo_oned.png',
       brandColorHex: 0xFF9333EA,
     ),
@@ -159,7 +159,7 @@ class AppShortcutV2 {
       label: 'Viu',
       packageName: 'com.viu.tv',
       launchStrategy: AppLaunchStrategy.appLink,
-      appLink: 'market://launch?id=com.viu.tv',
+      appLink: 'https://www.viu.com',
       assetPath: 'assets/icons/logo_viu.png',
       brandColorHex: 0xFFEAB308,
     ),
@@ -168,6 +168,39 @@ class AppShortcutV2 {
   static final Map<String, AppShortcutV2> _presetsById = {
     for (final p in presets) p.id: p,
   };
+
+  /// All known Android TV / regional package IDs for ADB direct launch.
+  static List<String> candidatePackagesFor(AppShortcutV2 app) {
+    final extras = switch (app.id) {
+      'yamby' => const ['com.hush.yamby'],
+      'smarttube' => const [
+          'org.smarttube.stable',
+          'com.teamsmart.videomanager.tv',
+          'com.liskovsoft.smarttubetv.beta',
+        ],
+      'seemoviethai' => const ['com.seemoviethai.tv', 'com.seemoviethai.app'],
+      'playstore' || 'play_store' => const ['com.android.vending'],
+      'netflix' => const ['com.netflix.ninja'],
+      'disney_hotstar' => const [
+          'in.startv.hotstar.dplus.tv',
+          'in.startv.hotstar',
+          'com.disney.disneyplus',
+        ],
+      'iqiyi' => const ['com.iqiyi.i18n.tv', 'com.iqiyi.i18n', 'com.qiyi.video.tv'],
+      'wetv' => const ['com.tencent.qqlivei18n', 'com.ktcp.video', 'com.tencent.wetv.tv'],
+      'ais_play' => const ['com.ais.mimo.aisplay.tv', 'com.ais.mimo.aisplay'],
+      'monomax' => const ['com.monomax.tv', 'com.doonung.dtv', 'com.monomax'],
+      'oned' => const ['net.oned.application', 'com.gmm.onehd', 'com.gmm.oned'],
+      'viu' => const ['com.viu.tv', 'com.vuclip.viu'],
+      _ => const <String>[],
+    };
+    final out = <String>[];
+    if (app.packageName.isNotEmpty) out.add(app.packageName);
+    for (final p in extras) {
+      if (!out.contains(p)) out.add(p);
+    }
+    return out;
+  }
 
   static List<AppShortcutV2> defaultFour() => presets.take(4).toList(growable: false);
 
@@ -178,6 +211,7 @@ class AppShortcutV2 {
       case 'com.hush.yamby':
         return 'Yamby';
       case 'org.smarttube.stable':
+      case 'com.teamsmart.videomanager.tv':
         return 'SmartTube';
       case 'com.seemoviethai.tv':
         return 'SEEMOVIEthai';
@@ -240,9 +274,9 @@ class AppShortcutV2 {
           .map(AppShortcutV2.fromJson)
           .take(12)
           .map((item) {
-            // Upgrade known streaming presets from legacy https:// links to market://launch?id=...
+            // Migrate away from market:// links that drop MiTV-MOOQ1's TLS socket.
             final preset = _presetsById[item.id];
-            if (preset != null && preset.appLink.startsWith('market://launch?id=')) {
+            if (preset != null && item.appLink.startsWith('market://')) {
               return preset;
             }
             return item;

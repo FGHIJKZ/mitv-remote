@@ -8,7 +8,7 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v18.dart';
+import 'package:tv_remote_app/services/update_checker_v19.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
 import 'package:tv_remote_app/ui/remote_screen_v16.dart';
@@ -126,6 +126,15 @@ class _UiFakeTransportV16 implements TvTransportV13 {
         serverExponent: Uint8List(4),
       );
 
+  @override
+  Future<bool> adbAuthorize(String host) async => false;
+
+  @override
+  Future<bool> adbLaunchApp(String host, List<String> packages) async => false;
+
+  @override
+  Future<bool> adbOpenSettings(String host) async => false;
+
   void dispose() {
     _events.close();
     _progress.close();
@@ -148,7 +157,7 @@ void main() {
       final transport = _UiFakeTransportV16();
       final ctrl = RemoteControllerV13(
         transport: transport,
-        updateChecker: UpdateCheckerV18(fetcher: (_) async => null),
+        updateChecker: UpdateCheckerV19(fetcher: (_) async => null),
         reconnectBaseDelay: const Duration(seconds: 30),
       );
       addTearDown(() {
@@ -171,7 +180,7 @@ void main() {
       expect(find.byKey(const Key('btn_shortcut_v16_5')), findsOneWidget);
       await tester.tap(find.byKey(const Key('btn_shortcut_v16_4')));
       await tester.pump();
-      expect(transport.sentAppLinks, contains('market://launch?id=com.netflix.ninja'));
+      expect(transport.sentAppLinks, contains('https://www.netflix.com/title'));
 
       // 2) Long-press drag card 0 onto card 1 swaps them
       final firstId = ctrl.shortcuts[0].id;
@@ -193,7 +202,7 @@ void main() {
       expect(find.byKey(const Key('btn_shortcut_v16_6')), findsOneWidget);
       await tester.tap(find.byKey(const Key('btn_shortcut_v16_6')));
       await tester.pump();
-      expect(transport.sentAppLinks, contains('market://launch?id=com.iqiyi.i18n.tv'));
+      expect(transport.sentAppLinks, contains('https://www.iqiyi.com'));
 
       // 4) Volume swipe works smoothly
       final volCenter = tester.getCenter(find.byKey(const Key('vol_swipe_area_v16')));

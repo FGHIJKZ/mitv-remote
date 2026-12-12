@@ -11,7 +11,7 @@ import '../protocol/ir_patterns.dart';
 import '../protocol/polo_codec.dart';
 import '../protocol/proto_wire.dart';
 import '../protocol/remote_codec_v4.dart';
-import '../services/update_checker_v18.dart';
+import '../services/update_checker_v19.dart';
 import '../services/youtube_link_parser_v14.dart';
 
 enum ControlModeV13 { wifi, ir }
@@ -68,6 +68,9 @@ abstract interface class TvTransportV13 {
   Future<void> sendBytes(String channelId, Uint8List bytes);
   Future<void> closeSocket(String channelId);
   Future<TlsCertParamsV13> getCertParams(String channelId);
+  Future<bool> adbAuthorize(String host);
+  Future<bool> adbLaunchApp(String host, List<String> packages);
+  Future<bool> adbOpenSettings(String host);
 }
 
 class MethodChannelTvTransportV13 implements TvTransportV13 {
@@ -83,6 +86,7 @@ class MethodChannelTvTransportV13 implements TvTransportV13 {
   static const _shareEvents = EventChannel('tv_remote/share');
   static const _sleepTimerMethod = MethodChannel('tv_remote/sleep_timer');
   static const _sleepTimerEvents = EventChannel('tv_remote/sleep_timer_events');
+  static const _adbMethod = MethodChannel('tv_remote/adb');
 
   Stream<TvSocketEventV13>? _cachedEvents;
   Stream<double>? _cachedUpdateProgress;
@@ -289,16 +293,47 @@ class MethodChannelTvTransportV13 implements TvTransportV13 {
       serverExponent: res['serverExponent'] as Uint8List,
     );
   }
+
+  @override
+  Future<bool> adbAuthorize(String host) async {
+    try {
+      return (await _adbMethod.invokeMethod<bool>('authorize', {'host': host})) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> adbLaunchApp(String host, List<String> packages) async {
+    try {
+      return (await _adbMethod.invokeMethod<bool>('launchApp', {
+            'host': host,
+            'packages': packages,
+          })) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> adbOpenSettings(String host) async {
+    try {
+      return (await _adbMethod.invokeMethod<bool>('openSettings', {'host': host})) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
 }
 
 class RemoteControllerV13 extends ChangeNotifier {
   RemoteControllerV13({
     TvTransportV13? transport,
-    UpdateCheckerV18? updateChecker,
+    UpdateCheckerV19? updateChecker,
     this.reconnectBaseDelay = const Duration(milliseconds: 1500),
     this.watchdogTimeout = const Duration(seconds: 60),
   })  : _transport = transport ?? MethodChannelTvTransportV13(),
-        _updateChecker = updateChecker ?? UpdateCheckerV18();
+        _updateChecker = updateChecker ?? UpdateCheckerV19();
 
   static const _prefSavedTv = 'saved_tv_device_v3';
   static const _prefPairedIps = 'paired_tv_ips_v3';
@@ -309,7 +344,7 @@ class RemoteControllerV13 extends ChangeNotifier {
   static const String _remoteChannel = 'remote';
 
   final TvTransportV13 _transport;
-  final UpdateCheckerV18 _updateChecker;
+  final UpdateCheckerV19 _updateChecker;
   final Duration reconnectBaseDelay;
   final Duration watchdogTimeout;
 
@@ -349,7 +384,8 @@ class RemoteControllerV13 extends ChangeNotifier {
   String? thaiStatusNotice;
   String? errorMessage;
 
-  AppUpdateInfoV18? availableUpdate;
+  AppUpdateInfoV19? availableUpdate;
+  bool isAuthorizingAdb = false;
   bool isCheckingUpdate = false;
   bool isDownloadingUpdate = false;
   double updateDownloadProgress = 0.0;
@@ -443,7 +479,7 @@ class RemoteControllerV13 extends ChangeNotifier {
       final info = await _updateChecker.checkForUpdate();
       availableUpdate = info;
       if (!silent && info == null) {
-        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV18.currentVersionName})';
+        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV19.currentVersionName})';
       }
     } finally {
       isCheckingUpdate = false;
@@ -820,11 +856,43 @@ class RemoteControllerV13 extends ChangeNotifier {
     }
   }
 
+  Future<bool> authorizeAdb() async {
+    final tv = activeTv;
+    if (tv == null) {
+      errorMessage = 'กรุณาเชื่อมต่อทีวีก่อนเปิดใช้ ADB';
+      notifyListeners();
+      return false;
+    }
+    if (isAuthorizingAdb) return false;
+    isAuthorizingAdb = true;
+    errorMessage = null;
+    thaiStatusNotice = 'กำลังเชื่อมต่อ ADB — กด "อนุญาตเสมอ" บนจอทีวี...';
+    notifyListeners();
+    try {
+      final ok = await _transport.adbAuthorize(tv.ip);
+      if (_disposed) return ok;
+      if (ok) {
+        thaiStatusNotice = 'เชื่อมต่อ ADB สำเร็จ เปิดแอปและตั้งค่าได้ตรงตัวแล้ว';
+      } else {
+        errorMessage = 'ยังเชื่อมต่อ ADB ไม่ได้ กรุณาเปิดการแก้ไขข้อบกพร่อง USB บนทีวีก่อน';
+        thaiStatusNotice = null;
+      }
+      return ok;
+    } finally {
+      isAuthorizingAdb = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
   Future<void> openTvSettings({
     Duration stepDelay = const Duration(milliseconds: 250),
   }) async {
     if (controlMode == ControlModeV13.ir) {
       await sendIr(IrAction.menu);
+      return;
+    }
+    final tv = activeTv;
+    if (tv != null && await _transport.adbOpenSettings(tv.ip)) {
       return;
     }
     await sendKey(RemoteKeyCodeV4.home);
@@ -1086,7 +1154,19 @@ class RemoteControllerV13 extends ChangeNotifier {
       }
     }
 
-    if (shortcut.launchStrategy == AppLaunchStrategy.appLink && shortcut.appLink.isNotEmpty) {
+    // 1) Prefer direct ADB over Wi-Fi package launch (works regardless of TV Home row order).
+    final tv = activeTv;
+    if (tv != null) {
+      final candidates = AppShortcutV2.candidatePackagesFor(shortcut);
+      if (candidates.isNotEmpty && await _transport.adbLaunchApp(tv.ip, candidates)) {
+        return;
+      }
+    }
+
+    // 2) Fallback: safe https:// AppLink or Home row macro (never sends market://).
+    if (shortcut.launchStrategy == AppLaunchStrategy.appLink &&
+        shortcut.appLink.isNotEmpty &&
+        !shortcut.appLink.startsWith('market://')) {
       await _transport.sendBytes(
         _remoteChannel,
         frameMessage(RemoteCodecV4.encodeAppLinkLaunch(shortcut.appLink)),
