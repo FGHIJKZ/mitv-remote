@@ -1,6 +1,6 @@
 {
-  "versionCode": 18,
-  "versionName": "1.5.5",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v17.apk",
-  "notes": "แก้การเปิดแอปสตรีมมิ่งใหม่ทั้ง 8 ตัว (iQIYI, Netflix, Disney+, WeTV, AIS PLAY, MONOMAX, oneD, Viu) เปลี่ยนมาใช้ market://launch?id=<packageName> มาตรฐาน Android TV Remote v2 เพื่อให้เปิดแอปบนทีวีได้จริง"
+  "versionCode": 19,
+  "versionName": "1.5.6",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v18.apk",
+  "notes": "เปลี่ยนไอคอนแอปใหม่สไตล์ Neon Glass Remote (ทั้งไอคอนหน้าจอหลักและหน้าต่างแจ้งอัปเดต)"
 }
