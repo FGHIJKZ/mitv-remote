@@ -8,7 +8,7 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v20.dart';
+import 'package:tv_remote_app/services/update_checker_v21.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
 import 'package:tv_remote_app/ui/remote_screen_v20.dart';
@@ -183,7 +183,7 @@ void main() {
       final transport = _UiFakeTransportV20();
       final ctrl = RemoteControllerV13(
         transport: transport,
-        updateChecker: UpdateCheckerV20(fetcher: (_) async => null),
+        updateChecker: UpdateCheckerV21(fetcher: (_) async => null),
         reconnectBaseDelay: const Duration(seconds: 30),
       );
       addTearDown(() {
@@ -244,9 +244,11 @@ void main() {
         ]),
       );
 
-      // 5) Open QuickTools -> verify TV status pill, backlight -10%, Night Mode, Cinema sound, and Speed Boost
+      // 5) Open QuickTools -> verify numpad/CH removed, TV status pill, backlight -10%, Night Mode, Cinema sound, and Speed Boost
       await tester.tap(find.byKey(const Key('btn_more_tools_v12')));
       await tester.pumpAndSettle();
+      expect(find.text('CH -'), findsNothing);
+      expect(find.text('CH +'), findsNothing);
       expect(find.byKey(const Key('tv_status_pill_v20')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('btn_backlight_down_v20')));

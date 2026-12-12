@@ -179,7 +179,7 @@ class SleepTimerService : Service() {
         }
 
         return builder
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_qs_remote)
             .setContentTitle("ตั้งเวลาปิดทีวีอัตโนมัติ")
             .setContentText("เหลือเวลา ${formatRemaining(remainingSecs)}")
             .setOngoing(true)
