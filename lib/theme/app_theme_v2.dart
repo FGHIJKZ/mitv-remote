@@ -1,10 +1,33 @@
 import 'package:material_ui/material_ui.dart';
 
+enum AppThemePresetV23 {
+  midnight('Midnight', Color(0xFF38BDF8), Color(0xFF171430)),
+  amoled('AMOLED', Color(0xFF0A84FF), Color(0xFF000000)),
+  graphite('Graphite', Color(0xFF64D2FF), Color(0xFF24242C)),
+  cinema('Cinema', Color(0xFFFFB340), Color(0xFF1B1410));
+
+  const AppThemePresetV23(this.label, this.accentSwatch, this.bgSwatch);
+
+  final String label;
+  final Color accentSwatch;
+  final Color bgSwatch;
+
+  static AppThemePresetV23 fromName(String? name) {
+    for (final p in values) {
+      if (p.name == name) return p;
+    }
+    return AppThemePresetV23.midnight;
+  }
+}
+
 @immutable
 class RemoteThemeColorsV2 extends ThemeExtension<RemoteThemeColorsV2> {
   const RemoteThemeColorsV2({
     required this.bgTop,
+    required this.bgMid,
     required this.bgBottom,
+    required this.sheetTop,
+    required this.sheetBottom,
     required this.glassFill,
     required this.glassBorder,
     required this.controlFill,
@@ -17,7 +40,10 @@ class RemoteThemeColorsV2 extends ThemeExtension<RemoteThemeColorsV2> {
   });
 
   final Color bgTop;
+  final Color bgMid;
   final Color bgBottom;
+  final Color sheetTop;
+  final Color sheetBottom;
   final Color glassFill;
   final Color glassBorder;
   final Color controlFill;
@@ -34,38 +60,83 @@ class RemoteThemeColorsV2 extends ThemeExtension<RemoteThemeColorsV2> {
         colors: [cyanGlow, purpleGlow],
       );
 
-  static const darkTokens = RemoteThemeColorsV2(
-    bgTop: Color(0xFF0B0D18),
-    bgBottom: Color(0xFF080911),
-    glassFill: Color(0x12FFFFFF),
-    glassBorder: Color(0x1FFFFFFF),
-    controlFill: Color(0xFF171A2B),
+  static const midnightTokens = RemoteThemeColorsV2(
+    bgTop: Color(0xFF0D0E1B),
+    bgMid: Color(0xFF131126),
+    bgBottom: Color(0xFF080912),
+    sheetTop: Color(0xFF222134),
+    sheetBottom: Color(0xFF12111D),
+    glassFill: Color(0x16FFFFFF),
+    glassBorder: Color(0x28FFFFFF),
+    controlFill: Color(0xFF1B1931),
     cyanGlow: Color(0xFF38BDF8),
     purpleGlow: Color(0xFFA855F7),
-    powerRed: Color(0xFFEF4444),
-    onlineGreen: Color(0xFF22C55E),
-    warningAmber: Color(0xFFF59E0B),
-    mutedText: Color(0xFF94A3B8),
+    powerRed: Color(0xFFFF453A),
+    onlineGreen: Color(0xFF30D158),
+    warningAmber: Color(0xFFFF9F0A),
+    mutedText: Color(0xFFA1A8C0),
   );
 
-  static const lightTokens = RemoteThemeColorsV2(
-    bgTop: Color(0xFFF1F5F9),
-    bgBottom: Color(0xFFE2E8F0),
-    glassFill: Color(0xFFFFFFFF),
-    glassBorder: Color(0xFFCBD5E1),
-    controlFill: Color(0xFFE2E8F0),
-    cyanGlow: Color(0xFF0284C7),
-    purpleGlow: Color(0xFF7C3AED),
-    powerRed: Color(0xFFDC2626),
-    onlineGreen: Color(0xFF16A34A),
-    warningAmber: Color(0xFFD97706),
-    mutedText: Color(0xFF475569),
+  static const amoledTokens = RemoteThemeColorsV2(
+    bgTop: Color(0xFF000000),
+    bgMid: Color(0xFF040406),
+    bgBottom: Color(0xFF000000),
+    sheetTop: Color(0xFF141418),
+    sheetBottom: Color(0xFF070709),
+    glassFill: Color(0x14FFFFFF),
+    glassBorder: Color(0x26FFFFFF),
+    controlFill: Color(0xFF121216),
+    cyanGlow: Color(0xFF0A84FF),
+    purpleGlow: Color(0xFF64D2FF),
+    powerRed: Color(0xFFFF453A),
+    onlineGreen: Color(0xFF30D158),
+    warningAmber: Color(0xFFFF9F0A),
+    mutedText: Color(0xFF98989F),
   );
+
+  static const graphiteTokens = RemoteThemeColorsV2(
+    bgTop: Color(0xFF1C1C22),
+    bgMid: Color(0xFF16161B),
+    bgBottom: Color(0xFF0F0F13),
+    sheetTop: Color(0xFF282830),
+    sheetBottom: Color(0xFF16161B),
+    glassFill: Color(0x18FFFFFF),
+    glassBorder: Color(0x2CFFFFFF),
+    controlFill: Color(0xFF23232A),
+    cyanGlow: Color(0xFF0A84FF),
+    purpleGlow: Color(0xFF5E5CE6),
+    powerRed: Color(0xFFFF453A),
+    onlineGreen: Color(0xFF30D158),
+    warningAmber: Color(0xFFFF9F0A),
+    mutedText: Color(0xFFAEAEB2),
+  );
+
+  static const cinemaTokens = RemoteThemeColorsV2(
+    bgTop: Color(0xFF16110D),
+    bgMid: Color(0xFF1C140F),
+    bgBottom: Color(0xFF0C0907),
+    sheetTop: Color(0xFF261D17),
+    sheetBottom: Color(0xFF140F0C),
+    glassFill: Color(0x16FFF4E6),
+    glassBorder: Color(0x28FFE4C4),
+    controlFill: Color(0xFF231A14),
+    cyanGlow: Color(0xFFFFB340),
+    purpleGlow: Color(0xFFFF7A45),
+    powerRed: Color(0xFFFF453A),
+    onlineGreen: Color(0xFF30D158),
+    warningAmber: Color(0xFFFFB340),
+    mutedText: Color(0xFFB8A99A),
+  );
+
+  static const darkTokens = midnightTokens;
 
   @override
   RemoteThemeColorsV2 copyWith({
     Color? bgTop,
+    Color? bgMid,
     Color? bgBottom,
+    Color? sheetTop,
+    Color? sheetBottom,
     Color? glassFill,
     Color? glassBorder,
     Color? controlFill,
@@ -78,7 +149,10 @@ class RemoteThemeColorsV2 extends ThemeExtension<RemoteThemeColorsV2> {
   }) {
     return RemoteThemeColorsV2(
       bgTop: bgTop ?? this.bgTop,
+      bgMid: bgMid ?? this.bgMid,
       bgBottom: bgBottom ?? this.bgBottom,
+      sheetTop: sheetTop ?? this.sheetTop,
+      sheetBottom: sheetBottom ?? this.sheetBottom,
       glassFill: glassFill ?? this.glassFill,
       glassBorder: glassBorder ?? this.glassBorder,
       controlFill: controlFill ?? this.controlFill,
@@ -96,7 +170,10 @@ class RemoteThemeColorsV2 extends ThemeExtension<RemoteThemeColorsV2> {
     if (other is! RemoteThemeColorsV2) return this;
     return RemoteThemeColorsV2(
       bgTop: Color.lerp(bgTop, other.bgTop, t)!,
+      bgMid: Color.lerp(bgMid, other.bgMid, t)!,
       bgBottom: Color.lerp(bgBottom, other.bgBottom, t)!,
+      sheetTop: Color.lerp(sheetTop, other.sheetTop, t)!,
+      sheetBottom: Color.lerp(sheetBottom, other.sheetBottom, t)!,
       glassFill: Color.lerp(glassFill, other.glassFill, t)!,
       glassBorder: Color.lerp(glassBorder, other.glassBorder, t)!,
       controlFill: Color.lerp(controlFill, other.controlFill, t)!,
@@ -111,39 +188,28 @@ class RemoteThemeColorsV2 extends ThemeExtension<RemoteThemeColorsV2> {
 }
 
 abstract final class AppThemeV2 {
-  static ThemeData get dark {
-    const tokens = RemoteThemeColorsV2.darkTokens;
+  static ThemeData forPreset(AppThemePresetV23 preset) {
+    final tokens = switch (preset) {
+      AppThemePresetV23.midnight => RemoteThemeColorsV2.midnightTokens,
+      AppThemePresetV23.amoled => RemoteThemeColorsV2.amoledTokens,
+      AppThemePresetV23.graphite => RemoteThemeColorsV2.graphiteTokens,
+      AppThemePresetV23.cinema => RemoteThemeColorsV2.cinemaTokens,
+    };
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       scaffoldBackgroundColor: tokens.bgBottom,
-      colorScheme: const ColorScheme.dark(
-        primary: Color(0xFF38BDF8),
-        onPrimary: Color(0xFF082F49),
-        secondary: Color(0xFFA855F7),
-        surface: Color(0xFF131626),
-        onSurface: Color(0xFFF8FAFC),
-        error: Color(0xFFEF4444),
+      colorScheme: ColorScheme.dark(
+        primary: tokens.cyanGlow,
+        onPrimary: const Color(0xFF080A14),
+        secondary: tokens.purpleGlow,
+        surface: tokens.controlFill,
+        onSurface: const Color(0xFFF8FAFC),
+        error: tokens.powerRed,
       ),
-      extensions: const [tokens],
+      extensions: [tokens],
     );
   }
 
-  static ThemeData get light {
-    const tokens = RemoteThemeColorsV2.lightTokens;
-    return ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.light,
-      scaffoldBackgroundColor: tokens.bgBottom,
-      colorScheme: const ColorScheme.light(
-        primary: Color(0xFF0284C7),
-        onPrimary: Colors.white,
-        secondary: Color(0xFF7C3AED),
-        surface: Colors.white,
-        onSurface: Color(0xFF0F172A),
-        error: Color(0xFFDC2626),
-      ),
-      extensions: const [tokens],
-    );
-  }
+  static ThemeData get dark => forPreset(AppThemePresetV23.midnight);
 }

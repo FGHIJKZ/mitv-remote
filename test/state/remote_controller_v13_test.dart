@@ -7,8 +7,9 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v22.dart';
+import 'package:tv_remote_app/services/update_checker_v23.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
+import 'package:tv_remote_app/theme/app_theme_v2.dart';
 
 class _FakeTransportV16 implements TvTransportV13 {
   final StreamController<TvSocketEventV13> _events = StreamController.broadcast();
@@ -154,9 +155,17 @@ class _FakeTransportV16 implements TvTransportV13 {
   Future<Map<String, dynamic>?> adbGetTvStatus(String host) async => null;
 
   final List<bool> setPictureOffCalls = [];
+  final List<int> setBacklightCalls = [];
+  final List<String> setSoundPresetCalls = [];
+  final List<String> installedApkPaths = [];
+  bool boosted = false;
 
   @override
-  Future<bool> adbSetBacklight(String host, int value) async => adbAvailable;
+  Future<bool> adbSetBacklight(String host, int value) async {
+    if (!adbAvailable) return false;
+    setBacklightCalls.add(value);
+    return true;
+  }
 
   @override
   Future<bool> adbSetPictureOff(String host, bool off) async {
@@ -169,10 +178,47 @@ class _FakeTransportV16 implements TvTransportV13 {
   Future<bool> adbSetNightVisual(String host, int backlight, bool blueLight) async => adbAvailable;
 
   @override
-  Future<bool> adbSetSoundPreset(String host, String preset) async => adbAvailable;
+  Future<bool> adbSetSoundPreset(String host, String preset) async {
+    if (!adbAvailable) return false;
+    setSoundPresetCalls.add(preset);
+    return true;
+  }
 
   @override
-  Future<Map<String, dynamic>?> adbBoostTv(String host) async => null;
+  Future<Map<String, dynamic>?> adbBoostTv(String host) async {
+    if (!adbAvailable) return null;
+    boosted = true;
+    return {'freedStorageMb': 120, 'freeStorageMb': 9000, 'freeRamMb': 700};
+  }
+
+  @override
+  Future<Map<String, dynamic>?> pickApkFile() async => {
+        'path': '/tmp/smarttube.apk',
+        'name': 'smarttube.apk',
+        'size': 123456,
+      };
+
+  @override
+  Future<String?> pickImageFile() async => null;
+
+  @override
+  Future<Map<String, dynamic>?> adbInstallApk(String host, String localPath) async {
+    if (!adbAvailable) return {'ok': false, 'message': 'offline'};
+    installedApkPaths.add(localPath);
+    return {'ok': true, 'message': 'Success'};
+  }
+
+  @override
+  Future<List<String>> adbListInstalledApps(String host) async => const [
+        'com.custom.cinema',
+        'org.smarttube.stable',
+      ];
+
+  @override
+  Future<Map<String, dynamic>?> adbFetchAppIcon(String host, String packageName) async => {
+        'path': '/tmp/$packageName.png',
+        'brandColorHex': 0xFF0A84FF,
+      };
 
   void dispose() {
     _events.close();
@@ -189,7 +235,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV22(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV23(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -219,7 +265,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV22(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV23(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -253,7 +299,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV22(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV23(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -300,7 +346,7 @@ void main() {
     final transport = _FakeTransportV16()..adbAvailable = true;
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV22(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV23(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -318,5 +364,73 @@ void main() {
     expect(await ctrl.toggleAudioOnly(), isTrue);
     expect(ctrl.audioOnlyEnabled, isFalse);
     expect(transport.setPictureOffCalls, equals([true, false]));
+  });
+
+  test('v23 Thai voice commands control screen-off, dynamic backlight, dynamic sleep timer, sound, and boost', () async {
+    SharedPreferences.setMockInitialValues({});
+    final transport = _FakeTransportV16()..adbAvailable = true;
+    final ctrl = RemoteControllerV13(
+      transport: transport,
+      updateChecker: UpdateCheckerV23(fetcher: (_) async => null),
+      reconnectBaseDelay: const Duration(seconds: 30),
+    );
+    addTearDown(() {
+      ctrl.dispose();
+      transport.dispose();
+    });
+
+    await ctrl.init();
+    ctrl.activeTv = const TvDevice(ip: '192.168.1.52', name: 'MiTV');
+
+    await ctrl.handleRecognizedSpeech('ดับจอ');
+    expect(ctrl.audioOnlyEnabled, isTrue);
+    await ctrl.handleRecognizedSpeech('เปิดจอ');
+    expect(ctrl.audioOnlyEnabled, isFalse);
+
+    await ctrl.handleRecognizedSpeech('แสง 35');
+    expect(transport.setBacklightCalls.last, equals(35));
+
+    await ctrl.handleRecognizedSpeech('ตั้งปิด 1 ชั่วโมง 20 นาที');
+    expect(ctrl.sleepTimerRemaining, equals(const Duration(minutes: 80)));
+
+    await ctrl.handleRecognizedSpeech('ตั้งปิดครึ่งชั่วโมง');
+    expect(ctrl.sleepTimerRemaining, equals(const Duration(minutes: 30)));
+
+    await ctrl.handleRecognizedSpeech('ยกเลิกตั้งเวลา');
+    expect(ctrl.sleepTimerRemaining, isNull);
+
+    await ctrl.handleRecognizedSpeech('เสียงดูหนัง');
+    expect(transport.setSoundPresetCalls.last, equals('cinema'));
+
+    await ctrl.handleRecognizedSpeech('ล้างแคช');
+    expect(transport.boosted, isTrue);
+  });
+
+  test('v23 theme preset, APK installer, and custom TV app card assignment work end-to-end', () async {
+    SharedPreferences.setMockInitialValues({});
+    final transport = _FakeTransportV16()..adbAvailable = true;
+    final ctrl = RemoteControllerV13(
+      transport: transport,
+      updateChecker: UpdateCheckerV23(fetcher: (_) async => null),
+      reconnectBaseDelay: const Duration(seconds: 30),
+    );
+    addTearDown(() {
+      ctrl.dispose();
+      transport.dispose();
+    });
+
+    await ctrl.init();
+    ctrl.activeTv = const TvDevice(ip: '192.168.1.52', name: 'MiTV');
+
+    await ctrl.setThemePreset(AppThemePresetV23.amoled);
+    expect(ctrl.themePreset, equals(AppThemePresetV23.amoled));
+
+    expect(await ctrl.pickAndInstallApkToTv(), isTrue);
+    expect(transport.installedApkPaths, equals(['/tmp/smarttube.apk']));
+
+    await ctrl.assignTvAppToSlot(slotIndex: 5, packageName: 'com.custom.cinema', customLabel: 'My Cinema');
+    expect(ctrl.shortcuts[5].label, equals('My Cinema'));
+    expect(ctrl.shortcuts[5].packageName, equals('com.custom.cinema'));
+    expect(ctrl.shortcuts[5].localIconPath, equals('/tmp/com.custom.cinema.png'));
   });
 }

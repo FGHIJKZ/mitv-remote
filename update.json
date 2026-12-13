@@ -1,6 +1,6 @@
 {
-  "versionCode": 23,
-  "versionName": "1.6.0",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v22.apk",
-  "notes": "v1.6.0 (v22): โหมดดับจอฟังเสียงดับพาเนลจอจริง (power_picture_off), หน้าเครื่องมือเพิ่มเติมโฉมใหม่ธีม iOS Liquid Glass + ตัดเมนูรก 5 รายการ, และปุ่มวางคลิปบอร์ดในแป้นพิมพ์ตรวจจับลิงก์ YouTube เปิดเข้า SmartTube อัตโนมัติ"
+  "versionCode": 24,
+  "versionName": "1.6.1",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v23.apk",
+  "notes": "v1.6.1 (v23): ส่งไฟล์ .apk จากมือถือติดตั้งลงทีวีตรงๆ ผ่าน ADB, จัดการ/เพิ่มการ์ดแอปจากแอปจริงบนทีวี (ดึงโลโก้และสีแสงฟุ้งอัตโนมัติ/เลือกรูปเองได้), สั่งงานระบบทีวีทั้งหมดด้วยเสียงภาษาไทย (ดับจอ/เปิดจอ/แสง/ตั้งเวลาปิด/จูนเสียง/ล้างแคช), และธีม iOS Liquid Glass เข้าชุดทั้งแอปสลับได้ 4 ชุดสี (Midnight/AMOLED/Graphite/Cinema)"
 }

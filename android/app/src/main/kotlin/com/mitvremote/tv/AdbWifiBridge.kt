@@ -1,6 +1,8 @@
 package com.mitvremote.tv
 
 import android.content.Context
+import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
@@ -10,6 +12,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.File
+import java.io.FileInputStream
 import java.math.BigInteger
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -233,6 +236,94 @@ class AdbWifiBridge(
                     mainHandler.post { result.success(res) }
                 }
             }
+            "installApk" -> {
+                val host = call.argument<String>("host") ?: return result.success(mapOf("ok" to false, "message" to "Missing host"))
+                val localPath = call.argument<String>("localPath") ?: return result.success(mapOf("ok" to false, "message" to "Missing APK path"))
+                executor.execute {
+                    val file = File(localPath)
+                    if (!file.exists() || file.length() <= 0L) {
+                        mainHandler.post {
+                            result.success(mapOf("ok" to false, "message" to "ไม่พบไฟล์ APK"))
+                        }
+                        return@execute
+                    }
+                    val remotePath = "/data/local/tmp/mitv_remote_install.apk"
+                    val pushed = pushFileViaAdbSync(host, file, remotePath)
+                    if (!pushed) {
+                        mainHandler.post {
+                            result.success(mapOf("ok" to false, "message" to "ส่งไฟล์ APK ไปทีวีไม่สำเร็จ (ตรวจ ADB พอร์ต 5555)"))
+                        }
+                        return@execute
+                    }
+                    val out = runAdbShell(
+                        host,
+                        "pm install -r \"$remotePath\" 2>&1; rm -f \"$remotePath\"",
+                        authWaitMs = 4500,
+                        shellTimeoutMs = 90000,
+                    )
+                    val ok = out != null && out.contains("Success", ignoreCase = true)
+                    val msg = out?.trim()?.take(200) ?: "ไม่ได้รับการตอบกลับจากทีวี"
+                    mainHandler.post {
+                        result.success(mapOf("ok" to ok, "message" to msg))
+                    }
+                }
+            }
+            "listInstalledApps" -> {
+                val host = call.argument<String>("host") ?: return result.success(emptyList<String>())
+                executor.execute {
+                    val cmd = "(pm list packages -3; pm list packages -s | grep -E 'vending|youtube|netflix|mediaexplorer') | sed 's/^package://' | sort -u"
+                    val out = runAdbShell(host, cmd, authWaitMs = 4500)
+                    val pkgs = out?.lines()
+                        ?.map { it.trim() }
+                        ?.filter { it.matches(Regex("^[A-Za-z0-9_.]+$")) }
+                        ?.distinct()
+                        ?.sorted()
+                        ?: emptyList()
+                    mainHandler.post { result.success(pkgs) }
+                }
+            }
+            "fetchAppIcon" -> {
+                val host = call.argument<String>("host") ?: return result.success(null)
+                val pkg = call.argument<String>("packageName")?.trim() ?: return result.success(null)
+                if (!pkg.matches(Regex("^[A-Za-z0-9_.]+$"))) {
+                    result.success(null)
+                    return
+                }
+                executor.execute {
+                    val cmd = "APK=\$(pm path \"$pkg\" | head -n 1 | cut -d: -f2); " +
+                        "if [ -z \"\$APK\" ]; then exit 1; fi; " +
+                        "ENTRY=\$(unzip -l \"\$APK\" | awk '{print \$4}' | grep -iE '(banner|ic_launcher).*\\.(png|webp)\$' | sort -r | head -n 1); " +
+                        "if [ -z \"\$ENTRY\" ]; then ENTRY=\$(unzip -l \"\$APK\" | awk '{print \$4}' | grep -iE '^res/(mipmap|drawable).*\\.(png|webp)\$' | sort -r | head -n 1); fi; " +
+                        "if [ -n \"\$ENTRY\" ]; then unzip -p \"\$APK\" \"\$ENTRY\" | base64; fi"
+                    val b64 = runAdbShell(host, cmd, authWaitMs = 4500, shellTimeoutMs = 10000)
+                        ?.replace(Regex("\\s+"), "")
+                    if (b64.isNullOrEmpty()) {
+                        mainHandler.post { result.success(null) }
+                        return@execute
+                    }
+                    try {
+                        val bytes = Base64.decode(b64, Base64.DEFAULT)
+                        if (bytes.size < 64) {
+                            mainHandler.post { result.success(null) }
+                            return@execute
+                        }
+                        val dir = File(context.filesDir, "tv_icons").apply { mkdirs() }
+                        val outFile = File(dir, "$pkg.png")
+                        outFile.writeBytes(bytes)
+                        val colorHex = sampleDominantColorHex(bytes)
+                        mainHandler.post {
+                            result.success(
+                                mapOf(
+                                    "path" to outFile.absolutePath,
+                                    "brandColorHex" to colorHex,
+                                ),
+                            )
+                        }
+                    } catch (_: Exception) {
+                        mainHandler.post { result.success(null) }
+                    }
+                }
+            }
             else -> result.notImplemented()
         }
     }
@@ -343,7 +434,39 @@ class AdbWifiBridge(
         return AdbPacket(cmd, arg0, arg1, data)
     }
 
-    private fun runAdbShell(host: String, command: String, authWaitMs: Int): String? {
+    private fun sampleDominantColorHex(bytes: ByteArray): Int {
+        return try {
+            val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
+            val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: return 0xFF38BDF8.toInt()
+            var rSum = 0L
+            var gSum = 0L
+            var bSum = 0L
+            var count = 0L
+            for (y in 0 until bmp.height step 2) {
+                for (x in 0 until bmp.width step 2) {
+                    val px = bmp.getPixel(x, y)
+                    val a = Color.alpha(px)
+                    if (a < 140) continue
+                    val r = Color.red(px)
+                    val g = Color.green(px)
+                    val b = Color.blue(px)
+                    // Skip pure black/white background pixels when sampling accent color
+                    if ((r > 235 && g > 235 && b > 235) || (r < 20 && g < 20 && b < 20)) continue
+                    rSum += r
+                    gSum += g
+                    bSum += b
+                    count++
+                }
+            }
+            bmp.recycle()
+            if (count == 0L) 0xFF38BDF8.toInt()
+            else Color.rgb((rSum / count).toInt(), (gSum / count).toInt(), (bSum / count).toInt())
+        } catch (_: Exception) {
+            0xFF38BDF8.toInt()
+        }
+    }
+
+    private fun openAuthenticatedAdbSocket(host: String, authWaitMs: Int): Triple<Socket, DataInputStream, java.io.OutputStream>? {
         val socket = Socket()
         return try {
             val keys = getOrCreateAdbKey()
@@ -378,15 +501,115 @@ class AdbWifiBridge(
                                 sentPubKey = true
                                 writePacket(output, A_AUTH, AUTH_RSAPUBLICKEY, 0, keys.publicKeyPayload)
                             } else {
+                                socket.close()
                                 return null
                             }
                         }
                     }
-                    else -> return null
+                    else -> {
+                        socket.close()
+                        return null
+                    }
+                }
+            }
+            Triple(socket, input, output)
+        } catch (_: Exception) {
+            try {
+                socket.close()
+            } catch (_: Exception) {
+            }
+            null
+        }
+    }
+
+    private fun pushFileViaAdbSync(host: String, localFile: File, remotePath: String): Boolean {
+        val conn = openAuthenticatedAdbSocket(host, authWaitMs = 4500) ?: return false
+        val (socket, input, output) = conn
+        return try {
+            socket.soTimeout = 15000
+            val localId = 2
+            writePacket(output, A_OPEN, localId, 0, "sync:\u0000".toByteArray(Charsets.UTF_8))
+
+            var remoteId = 0
+            while (remoteId == 0) {
+                val pkt = readPacket(input)
+                if (pkt.cmd == A_OKAY) {
+                    remoteId = pkt.arg0
+                } else if (pkt.cmd == A_CLSE) {
+                    return false
                 }
             }
 
-            socket.soTimeout = 5000
+            fun writeSyncAndWaitAck(payload: ByteArray): Boolean {
+                writePacket(output, A_WRTE, localId, remoteId, payload)
+                while (true) {
+                    val pkt = readPacket(input)
+                    when (pkt.cmd) {
+                        A_OKAY -> return true
+                        A_CLSE -> return false
+                    }
+                }
+            }
+
+            // SEND header: "SEND" + LE length + "<remotePath>,33188" (0100644)
+            val pathSpec = "$remotePath,33188".toByteArray(Charsets.UTF_8)
+            val sendHdr = ByteBuffer.allocate(8 + pathSpec.size).order(ByteOrder.LITTLE_ENDIAN)
+            sendHdr.put("SEND".toByteArray(Charsets.US_ASCII))
+            sendHdr.putInt(pathSpec.size)
+            sendHdr.put(pathSpec)
+            if (!writeSyncAndWaitAck(sendHdr.array())) return false
+
+            // Stream DATA frames (3800 bytes each -> safely below 4096 ADB_MAXDATA)
+            val chunkBuf = ByteArray(3800)
+            FileInputStream(localFile).use { fis ->
+                while (true) {
+                    val n = fis.read(chunkBuf)
+                    if (n <= 0) break
+                    val frame = ByteBuffer.allocate(8 + n).order(ByteOrder.LITTLE_ENDIAN)
+                    frame.put("DATA".toByteArray(Charsets.US_ASCII))
+                    frame.putInt(n)
+                    frame.put(chunkBuf, 0, n)
+                    if (!writeSyncAndWaitAck(frame.array())) return false
+                }
+            }
+
+            // DONE + mtime
+            val mtime = (System.currentTimeMillis() / 1000L).toInt()
+            val doneFrame = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
+            doneFrame.put("DONE".toByteArray(Charsets.US_ASCII))
+            doneFrame.putInt(mtime)
+            if (!writeSyncAndWaitAck(doneFrame.array())) return false
+
+            // Wait for sync status response ("OKAY" or "FAIL")
+            var ok = false
+            while (true) {
+                val pkt = readPacket(input)
+                if (pkt.cmd == A_WRTE) {
+                    writePacket(output, A_OKAY, localId, remoteId, ByteArray(0))
+                    val statusStr = String(pkt.data, 0, minOf(4, pkt.data.size), Charsets.US_ASCII)
+                    ok = statusStr == "OKAY"
+                    break
+                } else if (pkt.cmd == A_CLSE) {
+                    break
+                }
+            }
+            writePacket(output, A_CLSE, localId, remoteId, ByteArray(0))
+            ok
+        } catch (_: Exception) {
+            false
+        } finally {
+            try {
+                socket.close()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun runAdbShell(host: String, command: String, authWaitMs: Int, shellTimeoutMs: Int = 5000): String? {
+        val conn = openAuthenticatedAdbSocket(host, authWaitMs) ?: return null
+        val (socket, input, output) = conn
+        return try {
+            socket.soTimeout = shellTimeoutMs
             val localId = 1
             val openPayload = "shell:$command\u0000".toByteArray(Charsets.UTF_8)
             writePacket(output, A_OPEN, localId, 0, openPayload)

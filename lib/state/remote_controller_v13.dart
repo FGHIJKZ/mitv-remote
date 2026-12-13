@@ -11,8 +11,9 @@ import '../protocol/ir_patterns.dart';
 import '../protocol/polo_codec.dart';
 import '../protocol/proto_wire.dart';
 import '../protocol/remote_codec_v4.dart';
-import '../services/update_checker_v22.dart';
+import '../services/update_checker_v23.dart';
 import '../services/youtube_link_parser_v14.dart';
+import '../theme/app_theme_v2.dart';
 
 enum ControlModeV13 { wifi, ir }
 
@@ -79,6 +80,11 @@ abstract interface class TvTransportV13 {
   Future<bool> adbSetNightVisual(String host, int backlight, bool blueLight);
   Future<bool> adbSetSoundPreset(String host, String preset);
   Future<Map<String, dynamic>?> adbBoostTv(String host);
+  Future<Map<String, dynamic>?> pickApkFile();
+  Future<String?> pickImageFile();
+  Future<Map<String, dynamic>?> adbInstallApk(String host, String localPath);
+  Future<List<String>> adbListInstalledApps(String host);
+  Future<Map<String, dynamic>?> adbFetchAppIcon(String host, String packageName);
 }
 
 class MethodChannelTvTransportV13 implements TvTransportV13 {
@@ -407,26 +413,86 @@ class MethodChannelTvTransportV13 implements TvTransportV13 {
       return null;
     }
   }
+
+  @override
+  Future<Map<String, dynamic>?> pickApkFile() async {
+    try {
+      final raw = await _system.invokeMethod<Map<Object?, Object?>>('pickApkFile');
+      if (raw == null) return null;
+      return Map<String, dynamic>.from(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<String?> pickImageFile() async {
+    try {
+      return await _system.invokeMethod<String>('pickImageFile');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>?> adbInstallApk(String host, String localPath) async {
+    try {
+      final raw = await _adbMethod.invokeMethod<Map<Object?, Object?>>('installApk', {
+        'host': host,
+        'localPath': localPath,
+      });
+      if (raw == null) return null;
+      return Map<String, dynamic>.from(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<List<String>> adbListInstalledApps(String host) async {
+    try {
+      final raw = await _adbMethod.invokeMethod<List<dynamic>>('listInstalledApps', {'host': host});
+      if (raw == null) return const [];
+      return raw.whereType<String>().toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>?> adbFetchAppIcon(String host, String packageName) async {
+    try {
+      final raw = await _adbMethod.invokeMethod<Map<Object?, Object?>>('fetchAppIcon', {
+        'host': host,
+        'packageName': packageName,
+      });
+      if (raw == null) return null;
+      return Map<String, dynamic>.from(raw);
+    } catch (_) {
+      return null;
+    }
+  }
 }
 
 class RemoteControllerV13 extends ChangeNotifier {
   RemoteControllerV13({
     TvTransportV13? transport,
-    UpdateCheckerV22? updateChecker,
+    UpdateCheckerV23? updateChecker,
     this.reconnectBaseDelay = const Duration(milliseconds: 1500),
     this.watchdogTimeout = const Duration(seconds: 60),
   })  : _transport = transport ?? MethodChannelTvTransportV13(),
-        _updateChecker = updateChecker ?? UpdateCheckerV22();
+        _updateChecker = updateChecker ?? UpdateCheckerV23();
 
   static const _prefSavedTv = 'saved_tv_device_v3';
   static const _prefPairedIps = 'paired_tv_ips_v3';
   static const _prefShortcuts = 'app_shortcuts_v3';
   static const _prefAutoSoundTune = 'auto_sound_tune_v20';
+  static const _prefThemePreset = 'theme_preset_v23';
   static const String _pairingChannel = 'pairing';
   static const String _remoteChannel = 'remote';
 
   final TvTransportV13 _transport;
-  final UpdateCheckerV22 _updateChecker;
+  final UpdateCheckerV23 _updateChecker;
   final Duration reconnectBaseDelay;
   final Duration watchdogTimeout;
 
@@ -465,8 +531,12 @@ class RemoteControllerV13 extends ChangeNotifier {
   String? thaiStatusNotice;
   String? errorMessage;
 
-  AppUpdateInfoV22? availableUpdate;
+  AppUpdateInfoV23? availableUpdate;
   bool isBoostingTv = false;
+  bool isInstallingApk = false;
+  bool isLoadingTvApps = false;
+  List<String> tvInstalledPackages = const [];
+  AppThemePresetV23 themePreset = AppThemePresetV23.midnight;
   bool isCheckingUpdate = false;
   bool isDownloadingUpdate = false;
   double updateDownloadProgress = 0.0;
@@ -535,6 +605,7 @@ class RemoteControllerV13 extends ChangeNotifier {
     shortcuts = AppShortcutV2.decodeList(prefs.getString(_prefShortcuts));
     pairedIps = (prefs.getStringList(_prefPairedIps) ?? const []).toSet();
     autoSoundTuneEnabled = prefs.getBool(_prefAutoSoundTune) ?? false;
+    themePreset = AppThemePresetV23.fromName(prefs.getString(_prefThemePreset));
     unawaited(_transport.setInterceptVolumeKeys(true));
 
     final rawTv = prefs.getString(_prefSavedTv);
@@ -566,7 +637,7 @@ class RemoteControllerV13 extends ChangeNotifier {
       final info = await _updateChecker.checkForUpdate();
       availableUpdate = info;
       if (!silent && info == null) {
-        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV22.currentVersionName})';
+        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV23.currentVersionName})';
       }
     } finally {
       isCheckingUpdate = false;
@@ -1128,6 +1199,148 @@ class RemoteControllerV13 extends ChangeNotifier {
     }
   }
 
+  Future<void> setThemePreset(AppThemePresetV23 preset) async {
+    if (themePreset == preset) return;
+    themePreset = preset;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefThemePreset, preset.name);
+  }
+
+  Future<bool> pickAndInstallApkToTv() async {
+    final tv = activeTv;
+    if (tv == null) {
+      errorMessage = 'กรุณาเชื่อมต่อทีวีก่อนติดตั้งไฟล์ APK';
+      notifyListeners();
+      return false;
+    }
+    if (isInstallingApk) return false;
+    final picked = await _transport.pickApkFile();
+    if (_disposed || picked == null) return false;
+    final localPath = picked['path'] as String?;
+    final fileName = (picked['name'] as String?) ?? 'app.apk';
+    if (localPath == null || localPath.isEmpty) return false;
+
+    isInstallingApk = true;
+    errorMessage = null;
+    thaiStatusNotice = 'กำลังส่งและติดตั้ง $fileName ลงทีวี...';
+    notifyListeners();
+    try {
+      final res = await _transport.adbInstallApk(tv.ip, localPath);
+      if (_disposed) return res?['ok'] == true;
+      final ok = res?['ok'] == true;
+      if (ok) {
+        thaiStatusNotice = 'ติดตั้ง $fileName ลงทีวีเรียบร้อยแล้ว';
+      } else {
+        final msg = (res?['message'] as String?) ?? 'ติดตั้ง APK ไม่สำเร็จ';
+        errorMessage = 'ติดตั้ง $fileName ไม่สำเร็จ: $msg';
+        thaiStatusNotice = null;
+      }
+      return ok;
+    } finally {
+      isInstallingApk = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<List<String>> loadTvInstalledApps() async {
+    final tv = activeTv;
+    if (tv == null) return const [];
+    if (isLoadingTvApps) return tvInstalledPackages;
+    isLoadingTvApps = true;
+    notifyListeners();
+    try {
+      final pkgs = await _transport.adbListInstalledApps(tv.ip);
+      if (_disposed) return pkgs;
+      tvInstalledPackages = pkgs;
+      return pkgs;
+    } finally {
+      isLoadingTvApps = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<String?> pickCustomCardImage() => _transport.pickImageFile();
+
+  Future<void> assignTvAppToSlot({
+    required int slotIndex,
+    required String packageName,
+    String? customLabel,
+    String? customIconPath,
+  }) async {
+    if (slotIndex < 0 || slotIndex >= shortcuts.length) return;
+    final pkg = packageName.trim();
+    if (pkg.isEmpty) return;
+
+    // If package matches a built-in preset and user didn't pick a custom image, reuse crisp preset.
+    final builtIn = AppShortcutV2.presets.where((p) =>
+        p.packageName == pkg || AppShortcutV2.candidatePackagesFor(p).contains(pkg));
+    if (builtIn.isNotEmpty && (customIconPath == null || customIconPath.isEmpty)) {
+      final preset = builtIn.first;
+      await updateShortcut(
+        slotIndex,
+        AppShortcutV2(
+          id: preset.id,
+          label: (customLabel != null && customLabel.trim().isNotEmpty)
+              ? customLabel.trim()
+              : preset.label,
+          packageName: pkg,
+          launchStrategy: preset.launchStrategy,
+          appLink: preset.appLink,
+          homeSlotIndex: preset.homeSlotIndex,
+          assetPath: preset.assetPath,
+          brandColorHex: preset.brandColorHex,
+        ),
+      );
+      thaiStatusNotice = 'อัปเดตการ์ดช่อง ${slotIndex + 1} เป็น ${preset.label} แล้ว';
+      notifyListeners();
+      return;
+    }
+
+    String? iconPath = customIconPath;
+    int brandColorHex = _paletteColorForPackage(pkg);
+    final tv = activeTv;
+    if ((iconPath == null || iconPath.isEmpty) && tv != null) {
+      final fetched = await _transport.adbFetchAppIcon(tv.ip, pkg);
+      if (fetched != null) {
+        iconPath = fetched['path'] as String?;
+        final hex = (fetched['brandColorHex'] as num?)?.toInt();
+        if (hex != null) brandColorHex = hex;
+      }
+    }
+
+    final label = (customLabel != null && customLabel.trim().isNotEmpty)
+        ? customLabel.trim()
+        : AppShortcutV2.friendlyAppName(pkg);
+
+    await updateShortcut(
+      slotIndex,
+      AppShortcutV2(
+        id: 'custom_$pkg',
+        label: label,
+        packageName: pkg,
+        launchStrategy: AppLaunchStrategy.appLink,
+        localIconPath: iconPath,
+        brandColorHex: brandColorHex,
+      ),
+    );
+    thaiStatusNotice = 'เพิ่มการ์ด "$label" ในช่อง ${slotIndex + 1} แล้ว';
+    notifyListeners();
+  }
+
+  static int _paletteColorForPackage(String pkg) {
+    const colors = [
+      0xFF0A84FF,
+      0xFF5E5CE6,
+      0xFF30D158,
+      0xFFFF9F0A,
+      0xFFBF5AF2,
+      0xFF64D2FF,
+      0xFFFF375F,
+    ];
+    return colors[pkg.hashCode.abs() % colors.length];
+  }
+
   Future<void> openTvSettings({
     Duration stepDelay = const Duration(milliseconds: 250),
   }) async {
@@ -1340,6 +1553,92 @@ class RemoteControllerV13 extends ChangeNotifier {
       return;
     }
 
+    // Smart Thai Voice Control for v23 TV system features
+    // Check "เปิดจอ" BEFORE "ปิดจอ" because Thai "เปิดจอ" contains the code points "ปิดจอ".
+    if (lower.contains('เปิดจอ') || lower.contains('คืนจอ')) {
+      if (audioOnlyEnabled) {
+        await toggleAudioOnly();
+      }
+      return;
+    }
+    if (lower.contains('ดับจอ') || lower.contains('พักจอ') || lower.contains('ปิดจอ')) {
+      if (!audioOnlyEnabled) {
+        await toggleAudioOnly();
+      }
+      return;
+    }
+    if (lower.contains('ปิดโหมดกลางคืน') || lower.contains('ออกโหมดกลางคืน')) {
+      if (nightModeEnabled) {
+        await toggleNightMode();
+      }
+      return;
+    }
+    if (lower.contains('โหมดกลางคืน') || lower == 'กลางคืน') {
+      if (!nightModeEnabled) {
+        await toggleNightMode();
+      }
+      return;
+    }
+    if (lower.contains('เสียงดูหนัง') || lower.contains('โหมดดูหนัง')) {
+      await applySoundPreset(SoundPresetV20.cinema);
+      return;
+    }
+    if (lower.contains('เสียงพูดชัด') || lower.contains('พูดชัด')) {
+      await applySoundPreset(SoundPresetV20.voice);
+      return;
+    }
+    if (lower.contains('เสียงเพลง') || lower.contains('โหมดเพลง')) {
+      await applySoundPreset(SoundPresetV20.music);
+      return;
+    }
+    if (lower.contains('เสียงมาตรฐาน') || lower.contains('เสียงปกติ')) {
+      await applySoundPreset(SoundPresetV20.standard);
+      return;
+    }
+    if (lower.contains('ล้างแคช') || lower.contains('เคลียร์แคช') || lower.contains('เร่งความเร็ว')) {
+      await boostTv();
+      return;
+    }
+    if (lower.contains('ยกเลิกตั้งเวลา') || lower.contains('ยกเลิกปิดทีวี')) {
+      cancelSleepTimer();
+      return;
+    }
+
+    // Dynamic Sleep Timer voice parser (e.g. "ตั้งปิด 45 นาที", "ตั้งปิด 1 ชั่วโมง 20 นาที", "ตั้งปิดครึ่งชั่วโมง")
+    if (lower.contains('ตั้งปิด') || lower.contains('ตั้งเวลาปิด') || lower.contains('ปิดทีวีใน')) {
+      final mins = parseThaiSleepTimerMinutes(lower);
+      if (mins != null && mins > 0) {
+        startSleepTimer(Duration(minutes: mins));
+        return;
+      }
+    }
+
+    // Dynamic TV Backlight voice parser (e.g. "แสง 25", "ความสว่าง 80%", "เพิ่มแสง", "ลดแสง")
+    if (lower.contains('แสง') || lower.contains('ความสว่าง')) {
+      final numMatch = RegExp(r'(\d{1,3})').firstMatch(lower);
+      if (numMatch != null) {
+        final target = int.tryParse(numMatch.group(1)!)?.clamp(0, 100);
+        if (target != null) {
+          await setTvBacklight(target);
+          thaiStatusNotice = 'สั่งด้วยเสียง: ปรับแสงหน้าจอเป็น $target%';
+          notifyListeners();
+          return;
+        }
+      } else if (lower.contains('เพิ่ม') || lower.contains('สว่างขึ้น')) {
+        final next = ((tvBacklight ?? 80) + 15).clamp(0, 100);
+        await setTvBacklight(next);
+        thaiStatusNotice = 'สั่งด้วยเสียง: เพิ่มแสงหน้าจอเป็น $next%';
+        notifyListeners();
+        return;
+      } else if (lower.contains('ลด') || lower.contains('มืดลง')) {
+        final next = ((tvBacklight ?? 80) - 15).clamp(0, 100);
+        await setTvBacklight(next);
+        thaiStatusNotice = 'สั่งด้วยเสียง: ลดแสงหน้าจอเป็น $next%';
+        notifyListeners();
+        return;
+      }
+    }
+
     // Launch app by voice ("เปิดยูทูป", "เปิดซีมูฟวี่", etc.)
     if (lower.startsWith('เปิด') || lower.startsWith('open ')) {
       final appMatchers = <String, List<String>>{
@@ -1376,6 +1675,28 @@ class RemoteControllerV13 extends ChangeNotifier {
     await sendEnter();
     thaiStatusNotice = 'ส่งคำค้นเสียง: "$q"';
     notifyListeners();
+  }
+
+  static int? parseThaiSleepTimerMinutes(String lower) {
+    var total = 0;
+    if (lower.contains('ครึ่งชั่วโมง') || lower.contains('ครึ่งชม')) {
+      total += 30;
+    }
+    final hrMatch = RegExp(r'(\d+)\s*(?:ชั่วโมง|ชม\.?|hour|hr)').firstMatch(lower);
+    if (hrMatch != null) {
+      total += (int.tryParse(hrMatch.group(1)!) ?? 0) * 60;
+    }
+    final minMatch = RegExp(r'(\d+)\s*(?:นาที|min)').firstMatch(lower);
+    if (minMatch != null) {
+      total += int.tryParse(minMatch.group(1)!) ?? 0;
+    }
+    if (total == 0) {
+      final bareNum = RegExp(r'(\d+)').firstMatch(lower);
+      if (bareNum != null) {
+        total = int.tryParse(bareNum.group(1)!) ?? 0;
+      }
+    }
+    return total > 0 ? total : null;
   }
 
   Future<void> launchApp(

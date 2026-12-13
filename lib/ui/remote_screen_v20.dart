@@ -13,7 +13,7 @@ import 'widgets/discovery_pairing_sheet_v13.dart';
 import 'widgets/touchpad_control_v20.dart';
 import 'widgets/update_dialog_v13.dart';
 import 'widgets/utility_sheets_v2.dart';
-import 'widgets/utility_sheets_v22.dart';
+import 'widgets/utility_sheets_v23.dart';
 
 class RemoteScreenV20 extends StatefulWidget {
   const RemoteScreenV20({super.key, required this.controller});
@@ -226,6 +226,8 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
       builder: (_) => KeyboardInputSheetV2(
         onSendText: controller.sendText,
         onBackspace: controller.sendBackspace,
@@ -242,7 +244,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => QuickToolsSheetV22(controller: controller),
+      builder: (_) => QuickToolsSheetV23(controller: controller),
     );
   }
 
@@ -285,7 +287,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
                 end: Alignment.bottomCenter,
                 colors: [
                   tokens.bgTop,
-                  const Color(0xFF131126),
+                  tokens.bgMid,
                   tokens.bgBottom,
                 ],
               ),

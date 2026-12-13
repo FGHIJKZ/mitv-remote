@@ -44,13 +44,19 @@ class _MiTvRemoteAppV20State extends State<MiTvRemoteAppV20> with WidgetsBinding
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'รีโมททีวี',
-      debugShowCheckedModeBanner: false,
-      theme: AppThemeV2.dark,
-      darkTheme: AppThemeV2.dark,
-      themeMode: ThemeMode.dark,
-      home: RemoteScreenV20(controller: _controller),
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final activeTheme = AppThemeV2.forPreset(_controller.themePreset);
+        return MaterialApp(
+          title: 'รีโมททีวี',
+          debugShowCheckedModeBanner: false,
+          theme: activeTheme,
+          darkTheme: activeTheme,
+          themeMode: ThemeMode.dark,
+          home: RemoteScreenV20(controller: _controller),
+        );
+      },
     );
   }
 }

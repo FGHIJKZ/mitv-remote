@@ -271,16 +271,16 @@ class _TouchpadControlV20State extends State<TouchpadControlV20> {
             onPanCancel: _stopDragHold,
             child: Ink(
               decoration: BoxDecoration(
-                gradient: const RadialGradient(
+                gradient: RadialGradient(
                   colors: [
-                    Color(0xFF211D3F),
-                    Color(0xFF131126),
+                    tokens.controlFill,
+                    tokens.bgMid,
                   ],
-                  radius: 0.95,
+                  radius: 0.98,
                 ),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  width: 1,
+                  color: Colors.white.withValues(alpha: 0.16),
+                  width: 0.85,
                 ),
               ),
               child: Stack(
