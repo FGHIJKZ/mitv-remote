@@ -382,7 +382,7 @@ class _AppShortcutsGridV16State extends State<AppShortcutsGridV16> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.only(bottom: 2),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -402,15 +402,18 @@ class _AppShortcutsGridV16State extends State<AppShortcutsGridV16> {
         ),
         LayoutBuilder(
           builder: (context, constraints) {
-            final tileWidth = (constraints.maxWidth - _spacing * 2) / 3;
+            const glowBleedV = 10.0;
+            const glowBleedH = 4.0;
+            final tileWidth = (constraints.maxWidth - glowBleedH * 2 - _spacing * 2) / 3;
             final tileHeight = tileWidth / _aspectRatio;
-            final gridHeight = tileHeight * 2 + _spacing + 2;
+            final gridHeight = tileHeight * 2 + _spacing + glowBleedV * 2;
 
             return SizedBox(
               height: gridHeight,
               child: PageView.builder(
                 key: const Key('app_shortcuts_pager_v16'),
                 controller: _pageController,
+                clipBehavior: Clip.hardEdge,
                 itemCount: pageCount,
                 onPageChanged: (p) {
                   if (_currentPage != p) setState(() => _currentPage = p);
@@ -421,7 +424,11 @@ class _AppShortcutsGridV16State extends State<AppShortcutsGridV16> {
                   final pageItems = widget.shortcuts.sublist(start, end);
 
                   return GridView.builder(
-                    padding: EdgeInsets.zero,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: glowBleedH,
+                      vertical: glowBleedV,
+                    ),
+                    clipBehavior: Clip.none,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: pageItems.length,
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -486,7 +493,7 @@ class _AppShortcutsGridV16State extends State<AppShortcutsGridV16> {
           },
         ),
         if (pageCount > 1) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 2),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: List.generate(pageCount, (i) {

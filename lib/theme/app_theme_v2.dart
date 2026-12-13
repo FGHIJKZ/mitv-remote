@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 enum AppThemePresetV23 {
   midnight('Midnight', Color(0xFF38BDF8), Color(0xFF171430)),
-  graphite('iOS Frost', Color(0xFF007AFF), Color(0xFFEAF0F8)),
+  graphite('iOS Dark', Color(0xFF0A84FF), Color(0xFF2B2C36)),
   amoled('AMOLED', Color(0xFF00F5A0), Color(0xFF000000)),
   cinema('Cinema', Color(0xFFF5C451), Color(0xFF2E1016));
 
@@ -86,25 +86,25 @@ class RemoteThemeColorsV2 extends ThemeExtension<RemoteThemeColorsV2> {
     mutedText: Color(0xFFA6AEC8),
   );
 
-  // Bright Apple iOS 26 Frosted Liquid Glass (180-degree contrast from dark themes)
-  static const iosFrostTokens = RemoteThemeColorsV2(
-    isLight: true,
-    bgTop: Color(0xFFF2F6FC),
-    bgMid: Color(0xFFE6EEF8),
-    bgBottom: Color(0xFFD8E3F2),
-    sheetTop: Color(0xFFF5F8FD),
-    sheetBottom: Color(0xFFE4ECF7),
-    glassFill: Color(0xB8FFFFFF),
-    glassBorder: Color(0xD9FFFFFF),
-    controlFill: Color(0xFFDCE5F2),
-    cardBase: Color(0xFF1E293B),
-    primaryText: Color(0xFF0F172A),
-    cyanGlow: Color(0xFF007AFF),
-    purpleGlow: Color(0xFF5856D6),
-    powerRed: Color(0xFFFF3B30),
-    onlineGreen: Color(0xFF28CD41),
-    warningAmber: Color(0xFFD97706),
-    mutedText: Color(0xFF475569),
+  // Apple iOS Space Gray Liquid Glass Dark Mode (restored from v25)
+  static const graphiteTokens = RemoteThemeColorsV2(
+    isLight: false,
+    bgTop: Color(0xFF2B2C36),
+    bgMid: Color(0xFF20212A),
+    bgBottom: Color(0xFF15161D),
+    sheetTop: Color(0xFF343542),
+    sheetBottom: Color(0xFF1E1F27),
+    glassFill: Color(0x22FFFFFF),
+    glassBorder: Color(0x3CFFFFFF),
+    controlFill: Color(0xFF2E303C),
+    cardBase: Color(0xFF252630),
+    primaryText: Color(0xFFF8FAFC),
+    cyanGlow: Color(0xFF0A84FF),
+    purpleGlow: Color(0xFF5E5CE6),
+    powerRed: Color(0xFFFF453A),
+    onlineGreen: Color(0xFF30D158),
+    warningAmber: Color(0xFFFF9F0A),
+    mutedText: Color(0xFFC7C7CC),
   );
 
   // Pure #000000 Cyber Minimal OLED + Emerald-Mint Neon (#00F5A0)
@@ -221,7 +221,7 @@ abstract final class AppThemeV2 {
   static ThemeData forPreset(AppThemePresetV23 preset) {
     final tokens = switch (preset) {
       AppThemePresetV23.midnight => RemoteThemeColorsV2.midnightTokens,
-      AppThemePresetV23.graphite => RemoteThemeColorsV2.iosFrostTokens,
+      AppThemePresetV23.graphite => RemoteThemeColorsV2.graphiteTokens,
       AppThemePresetV23.amoled => RemoteThemeColorsV2.amoledTokens,
       AppThemePresetV23.cinema => RemoteThemeColorsV2.cinemaTokens,
     };

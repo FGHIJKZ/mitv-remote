@@ -1,6 +1,6 @@
 {
-  "versionCode": 27,
-  "versionName": "1.6.4",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v26.apk",
-  "notes": "v1.6.4 (v26): ปรับ 4 ธีมให้เอกลักษณ์ต่างกันชัดเจนคนละโลก — Midnight (หน้าตาเดิมนีออนม่วง-ฟ้า), iOS Frost (โทนสว่างคลีนสไตล์ Apple iOS ล่าสุด), AMOLED (ดำสนิท #000000 + เขียวนีออน + ทัชแพด Crosshair + ปุ่มมุมคม), และ Cinema (แดงไวน์เบอร์กันดี + ทองแชมเปญ + ปุ่ม Squircle)"
+  "versionCode": 28,
+  "versionName": "1.6.5",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v27.apk",
+  "notes": "v1.6.5 (v27): แก้แสงฟุ้งรอบการ์ดแอปไม่ให้โดนกรอบตัดขาด (ฟุ้งเนียนเต็มวงทุกมุม) และปรับธีม iOS กลับเป็นโทนมืด iOS Dark Space Gray Liquid Glass เหมือนเวอร์ชั่นก่อน"
 }

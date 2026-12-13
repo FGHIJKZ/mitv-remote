@@ -260,23 +260,24 @@ class _TouchpadControlV20State extends State<TouchpadControlV20> {
         ),
       AppThemePresetV23.graphite => BoxDecoration(
           borderRadius: BorderRadius.circular(outerRadius),
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Color(0xE8FFFFFF),
-              Color(0xC8F0F5FC),
-              Color(0xB8E2EBF8),
+              Colors.white.withValues(alpha: 0.16),
+              tokens.controlFill.withValues(alpha: 0.80),
+              tokens.bgBottom.withValues(alpha: 0.92),
             ],
+            stops: const [0.0, 0.42, 1.0],
           ),
           border: Border.all(
-            color: _isHoldingOk ? tokens.cyanGlow : Colors.white,
-            width: _isHoldingOk ? 1.8 : 1.4,
+            color: _isHoldingOk ? tokens.cyanGlow : Colors.white.withValues(alpha: 0.28),
+            width: _isHoldingOk ? 1.5 : 1.0,
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.10),
-              blurRadius: 20,
+              color: Colors.black.withValues(alpha: 0.32),
+              blurRadius: 18,
               offset: const Offset(0, 8),
             ),
           ],
