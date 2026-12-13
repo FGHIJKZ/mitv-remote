@@ -278,6 +278,23 @@ class AdbWifiBridge(
                     mainHandler.post { result.success(ok) }
                 }
             }
+            "rebootTv" -> {
+                val host = call.argument<String>("host") ?: return result.success(false)
+                executor.execute {
+                    // `reboot` drops ADB socket immediately on success, so echo before exec
+                    val out = runAdbShell(host, "echo REBOOT_SENT; (sleep 0.2; reboot) >/dev/null 2>&1 &", authWaitMs = 4500)
+                    val ok = out != null && out.contains("REBOOT_SENT")
+                    mainHandler.post { result.success(ok) }
+                }
+            }
+            "shutdownTv" -> {
+                val host = call.argument<String>("host") ?: return result.success(false)
+                executor.execute {
+                    val out = runAdbShell(host, "echo SHUTDOWN_SENT; (sleep 0.2; reboot -p) >/dev/null 2>&1 &", authWaitMs = 4500)
+                    val ok = out != null && out.contains("SHUTDOWN_SENT")
+                    mainHandler.post { result.success(ok) }
+                }
+            }
             else -> result.notImplemented()
         }
     }

@@ -7,7 +7,7 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v30.dart';
+import 'package:tv_remote_app/services/update_checker_v31.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
 
@@ -159,6 +159,8 @@ class _FakeTransportV16 implements TvTransportV13 {
   final List<String> setSoundPresetCalls = [];
   final List<String> installedApkPaths = [];
   int smartPlayPauseCount = 0;
+  int rebootCount = 0;
+  int shutdownCount = 0;
   bool boosted = false;
 
   @override
@@ -213,6 +215,20 @@ class _FakeTransportV16 implements TvTransportV13 {
     return true;
   }
 
+  @override
+  Future<bool> adbRebootTv(String host) async {
+    if (!adbAvailable) return false;
+    rebootCount++;
+    return true;
+  }
+
+  @override
+  Future<bool> adbShutdownTv(String host) async {
+    if (!adbAvailable) return false;
+    shutdownCount++;
+    return true;
+  }
+
   void dispose() {
     _events.close();
     _progress.close();
@@ -228,7 +244,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV30(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV31(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -258,7 +274,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV30(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV31(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -292,7 +308,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV30(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV31(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -339,7 +355,7 @@ void main() {
     final transport = _FakeTransportV16()..adbAvailable = true;
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV30(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV31(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -364,7 +380,7 @@ void main() {
     final transport = _FakeTransportV16()..adbAvailable = true;
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV30(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV31(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -404,7 +420,7 @@ void main() {
     final transport = _FakeTransportV16()..adbAvailable = true;
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV30(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV31(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -423,5 +439,11 @@ void main() {
 
     await ctrl.sendPlayPause();
     expect(transport.smartPlayPauseCount, equals(1));
+
+    expect(await ctrl.rebootTv(), isTrue);
+    expect(transport.rebootCount, equals(1));
+
+    expect(await ctrl.shutdownTv(), isTrue);
+    expect(transport.shutdownCount, equals(1));
   });
 }

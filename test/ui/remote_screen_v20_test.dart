@@ -8,7 +8,7 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v30.dart';
+import 'package:tv_remote_app/services/update_checker_v31.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
 import 'package:tv_remote_app/ui/remote_screen_v20.dart';
@@ -27,6 +27,8 @@ class _UiFakeTransportV20 implements TvTransportV13 {
   final List<String> setSoundPresets = [];
   bool boosted = false;
   int smartPlayPauseCalls = 0;
+  int rebootCalls = 0;
+  int shutdownCalls = 0;
 
   @override
   bool get nativeHandlesPing => false;
@@ -183,6 +185,18 @@ class _UiFakeTransportV20 implements TvTransportV13 {
     return true;
   }
 
+  @override
+  Future<bool> adbRebootTv(String host) async {
+    rebootCalls++;
+    return true;
+  }
+
+  @override
+  Future<bool> adbShutdownTv(String host) async {
+    shutdownCalls++;
+    return true;
+  }
+
   void dispose() {
     _events.close();
     _progress.close();
@@ -205,7 +219,7 @@ void main() {
       final transport = _UiFakeTransportV20();
       final ctrl = RemoteControllerV13(
         transport: transport,
-        updateChecker: UpdateCheckerV30(fetcher: (_) async => null),
+        updateChecker: UpdateCheckerV31(fetcher: (_) async => null),
         reconnectBaseDelay: const Duration(seconds: 30),
       );
       addTearDown(() {
@@ -235,6 +249,14 @@ void main() {
       await tester.tap(find.byKey(const Key('btn_play_pause_v12')));
       await tester.pump();
       expect(transport.smartPlayPauseCalls, equals(1));
+
+      // Long-pressing Power opens in-app PowerMenuSheetV31 and Reboot triggers adbRebootTv
+      await tester.longPress(find.byKey(const Key('btn_power_v12')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('sheet_power_menu_v31')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('btn_power_reboot_v31')));
+      await tester.pumpAndSettle();
+      expect(transport.rebootCalls, equals(1));
 
       // 2) Single tap -> OK after 220ms confirm window
       transport.sentKeys.clear();

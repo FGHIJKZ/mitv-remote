@@ -13,7 +13,7 @@ import 'widgets/discovery_pairing_sheet_v13.dart';
 import 'widgets/touchpad_control_v20.dart';
 import 'widgets/update_dialog_v13.dart';
 import 'widgets/utility_sheets_v2.dart';
-import 'widgets/utility_sheets_v30.dart';
+import 'widgets/utility_sheets_v31.dart';
 
 class RemoteScreenV20 extends StatefulWidget {
   const RemoteScreenV20({super.key, required this.controller});
@@ -244,7 +244,18 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => QuickToolsSheetV30(controller: controller),
+      builder: (_) => QuickToolsSheetV31(controller: controller),
+    );
+  }
+
+  void _openPowerMenu(BuildContext context) {
+    HapticFeedback.heavyImpact();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => PowerMenuSheetV31(controller: controller),
     );
   }
 
@@ -394,51 +405,30 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
                                       const SizedBox(width: 6),
                                       Semantics(
                                         button: true,
-                                        label: 'เปิดหรือปิดทีวี',
-                                        child: GestureDetector(
-                                          onLongPressStart: (_) {
-                                            HapticFeedback.heavyImpact();
-                                            if (controller.controlMode == ControlModeV13.ir &&
-                                                controller.hasIr) {
-                                              controller.sendIr(IrAction.power);
-                                            } else {
+                                        label: 'เปิดหรือปิดทีวี กดค้างเพื่อเปิดเมนูตัวเลือกปิดเครื่อง',
+                                        child: Material(
+                                          color: tokens.powerRed.withValues(alpha: 0.14),
+                                          shape: CircleBorder(
+                                            side: BorderSide(color: tokens.powerRed, width: 1.5),
+                                          ),
+                                          child: InkWell(
+                                            key: const Key('btn_power_v12'),
+                                            customBorder: const CircleBorder(),
+                                            onTap: () {
+                                              HapticFeedback.heavyImpact();
                                               controller.sendKey(
                                                 RemoteKeyCodeV4.power,
-                                                direction: RemoteDirectionV4.startLong,
+                                                irFallback: IrAction.power,
                                               );
-                                            }
-                                          },
-                                          onLongPressEnd: (_) {
-                                            if (controller.controlMode != ControlModeV13.ir) {
-                                              controller.sendKey(
-                                                RemoteKeyCodeV4.power,
-                                                direction: RemoteDirectionV4.endLong,
-                                              );
-                                            }
-                                          },
-                                          child: Material(
-                                            color: tokens.powerRed.withValues(alpha: 0.14),
-                                            shape: CircleBorder(
-                                              side: BorderSide(color: tokens.powerRed, width: 1.5),
-                                            ),
-                                            child: InkWell(
-                                              key: const Key('btn_power_v12'),
-                                              customBorder: const CircleBorder(),
-                                              onTap: () {
-                                                HapticFeedback.heavyImpact();
-                                                controller.sendKey(
-                                                  RemoteKeyCodeV4.power,
-                                                  irFallback: IrAction.power,
-                                                );
-                                              },
-                                              child: SizedBox(
-                                                width: 40,
-                                                height: 40,
-                                                child: Icon(
-                                                  Icons.power_settings_new_rounded,
-                                                  color: tokens.powerRed,
-                                                  size: 20,
-                                                ),
+                                            },
+                                            onLongPress: () => _openPowerMenu(context),
+                                            child: SizedBox(
+                                              width: 40,
+                                              height: 40,
+                                              child: Icon(
+                                                Icons.power_settings_new_rounded,
+                                                color: tokens.powerRed,
+                                                size: 20,
                                               ),
                                             ),
                                           ),

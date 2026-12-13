@@ -11,7 +11,7 @@ import '../protocol/ir_patterns.dart';
 import '../protocol/polo_codec.dart';
 import '../protocol/proto_wire.dart';
 import '../protocol/remote_codec_v4.dart';
-import '../services/update_checker_v30.dart';
+import '../services/update_checker_v31.dart';
 import '../services/youtube_link_parser_v14.dart';
 import '../theme/app_theme_v2.dart';
 
@@ -83,6 +83,8 @@ abstract interface class TvTransportV13 {
   Future<Map<String, dynamic>?> pickApkFile();
   Future<Map<String, dynamic>?> adbInstallApk(String host, String localPath);
   Future<bool> adbSmartPlayPause(String host);
+  Future<bool> adbRebootTv(String host);
+  Future<bool> adbShutdownTv(String host);
 }
 
 class MethodChannelTvTransportV13 implements TvTransportV13 {
@@ -445,16 +447,34 @@ class MethodChannelTvTransportV13 implements TvTransportV13 {
       return false;
     }
   }
+
+  @override
+  Future<bool> adbRebootTv(String host) async {
+    try {
+      return (await _adbMethod.invokeMethod<bool>('rebootTv', {'host': host})) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> adbShutdownTv(String host) async {
+    try {
+      return (await _adbMethod.invokeMethod<bool>('shutdownTv', {'host': host})) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
 }
 
 class RemoteControllerV13 extends ChangeNotifier {
   RemoteControllerV13({
     TvTransportV13? transport,
-    UpdateCheckerV30? updateChecker,
+    UpdateCheckerV31? updateChecker,
     this.reconnectBaseDelay = const Duration(milliseconds: 1500),
     this.watchdogTimeout = const Duration(seconds: 60),
   })  : _transport = transport ?? MethodChannelTvTransportV13(),
-        _updateChecker = updateChecker ?? UpdateCheckerV30();
+        _updateChecker = updateChecker ?? UpdateCheckerV31();
 
   static const _prefSavedTv = 'saved_tv_device_v3';
   static const _prefPairedIps = 'paired_tv_ips_v3';
@@ -465,7 +485,7 @@ class RemoteControllerV13 extends ChangeNotifier {
   static const String _remoteChannel = 'remote';
 
   final TvTransportV13 _transport;
-  final UpdateCheckerV30 _updateChecker;
+  final UpdateCheckerV31 _updateChecker;
   final Duration reconnectBaseDelay;
   final Duration watchdogTimeout;
 
@@ -504,7 +524,7 @@ class RemoteControllerV13 extends ChangeNotifier {
   String? thaiStatusNotice;
   String? errorMessage;
 
-  AppUpdateInfoV30? availableUpdate;
+  AppUpdateInfoV31? availableUpdate;
   bool isBoostingTv = false;
   bool isInstallingApk = false;
   AppThemePresetV23 themePreset = AppThemePresetV23.midnight;
@@ -608,7 +628,7 @@ class RemoteControllerV13 extends ChangeNotifier {
       final info = await _updateChecker.checkForUpdate();
       availableUpdate = info;
       if (!silent && info == null) {
-        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV30.currentVersionName})';
+        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV31.currentVersionName})';
       }
     } finally {
       isCheckingUpdate = false;
@@ -1288,6 +1308,44 @@ class RemoteControllerV13 extends ChangeNotifier {
       return;
     }
     await sendKey(RemoteKeyCodeV4.mediaPlayPause, irFallback: IrAction.ok);
+  }
+
+  Future<bool> rebootTv() async {
+    final tv = activeTv;
+    if (tv == null) {
+      errorMessage = 'กรุณาเชื่อมต่อทีวีก่อนสั่งรีสตาร์ท';
+      notifyListeners();
+      return false;
+    }
+    final ok = await _transport.adbRebootTv(tv.ip);
+    if (_disposed) return ok;
+    if (ok) {
+      thaiStatusNotice = 'ส่งคำสั่งรีสตาร์ททีวีแล้ว...';
+      errorMessage = null;
+    } else {
+      errorMessage = 'รีสตาร์ททีวีไม่สำเร็จ กรุณาเชื่อมต่อ ADB (พอร์ต 5555) ก่อน';
+    }
+    notifyListeners();
+    return ok;
+  }
+
+  Future<bool> shutdownTv() async {
+    final tv = activeTv;
+    if (tv == null) {
+      errorMessage = 'กรุณาเชื่อมต่อทีวีก่อนสั่งปิดเครื่องสนิท';
+      notifyListeners();
+      return false;
+    }
+    final ok = await _transport.adbShutdownTv(tv.ip);
+    if (_disposed) return ok;
+    if (ok) {
+      thaiStatusNotice = 'ส่งคำสั่งปิดเครื่องทีวีสนิทแล้ว';
+      errorMessage = null;
+    } else {
+      errorMessage = 'ปิดเครื่องสนิทไม่สำเร็จ กรุณาเชื่อมต่อ ADB (พอร์ต 5555) ก่อน';
+    }
+    notifyListeners();
+    return ok;
   }
 
   Future<bool> handleSharedText(String rawText) async {

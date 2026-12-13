@@ -1,6 +1,6 @@
 {
-  "versionCode": 31,
-  "versionName": "1.6.8",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v30.apk",
-  "notes": "v1.6.8 (v30): ปรับหน้าเครื่องมือเพิ่มเติมให้เปลี่ยนรูปทรงและวัสดุตามแต่ละธีมเข้าชุดกับหน้าหลักครบทั้ง 4 สไตล์ (Midnight เส้นเรียว, iOS Dark แคปซูลกระจกเบลอ, AMOLED ดำสนิทมุมคมเขียวมินต์, Cinema ดำ-ถ่านขอบทอง Squircle)"
+  "versionCode": 32,
+  "versionName": "1.6.9",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v31.apk",
+  "notes": "v1.6.9 (v31): กดปุ่มปิดเครื่อง (Power) ค้างเปิดเมนูตัวเลือกในแอปทันทีไม่ต้องมองทีวี — พักเครื่อง (Sleep), ดับจอฟังเสียง (Screen Off), รีสตาร์ททีวี (Reboot), และปิดเครื่องสนิท (Power Off) ปรับหน้าตาเข้ากับทั้ง 4 ธีม"
 }
