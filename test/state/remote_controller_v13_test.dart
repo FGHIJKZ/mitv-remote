@@ -7,7 +7,7 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v24.dart';
+import 'package:tv_remote_app/services/update_checker_v25.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
 
@@ -158,6 +158,7 @@ class _FakeTransportV16 implements TvTransportV13 {
   final List<int> setBacklightCalls = [];
   final List<String> setSoundPresetCalls = [];
   final List<String> installedApkPaths = [];
+  int smartPlayPauseCount = 0;
   bool boosted = false;
 
   @override
@@ -205,6 +206,13 @@ class _FakeTransportV16 implements TvTransportV13 {
     return {'ok': true, 'message': 'Success'};
   }
 
+  @override
+  Future<bool> adbSmartPlayPause(String host) async {
+    if (!adbAvailable) return false;
+    smartPlayPauseCount++;
+    return true;
+  }
+
   void dispose() {
     _events.close();
     _progress.close();
@@ -220,7 +228,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV24(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV25(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -250,7 +258,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV24(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV25(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -284,7 +292,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV24(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV25(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -331,7 +339,7 @@ void main() {
     final transport = _FakeTransportV16()..adbAvailable = true;
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV24(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV25(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -356,7 +364,7 @@ void main() {
     final transport = _FakeTransportV16()..adbAvailable = true;
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV24(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV25(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -396,7 +404,7 @@ void main() {
     final transport = _FakeTransportV16()..adbAvailable = true;
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV24(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV25(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -412,5 +420,8 @@ void main() {
 
     expect(await ctrl.pickAndInstallApkToTv(), isTrue);
     expect(transport.installedApkPaths, equals(['/tmp/smarttube.apk']));
+
+    await ctrl.sendPlayPause();
+    expect(transport.smartPlayPauseCount, equals(1));
   });
 }

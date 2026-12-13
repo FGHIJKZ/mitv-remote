@@ -8,7 +8,7 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v24.dart';
+import 'package:tv_remote_app/services/update_checker_v25.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
 import 'package:tv_remote_app/ui/remote_screen_v20.dart';
@@ -26,6 +26,7 @@ class _UiFakeTransportV20 implements TvTransportV13 {
   final List<bool> setPictureOffs = [];
   final List<String> setSoundPresets = [];
   bool boosted = false;
+  int smartPlayPauseCalls = 0;
 
   @override
   bool get nativeHandlesPing => false;
@@ -176,6 +177,12 @@ class _UiFakeTransportV20 implements TvTransportV13 {
   Future<Map<String, dynamic>?> adbInstallApk(String host, String localPath) async =>
       {'ok': true, 'message': 'Success'};
 
+  @override
+  Future<bool> adbSmartPlayPause(String host) async {
+    smartPlayPauseCalls++;
+    return true;
+  }
+
   void dispose() {
     _events.close();
     _progress.close();
@@ -198,7 +205,7 @@ void main() {
       final transport = _UiFakeTransportV20();
       final ctrl = RemoteControllerV13(
         transport: transport,
-        updateChecker: UpdateCheckerV24(fetcher: (_) async => null),
+        updateChecker: UpdateCheckerV25(fetcher: (_) async => null),
         reconnectBaseDelay: const Duration(seconds: 30),
       );
       addTearDown(() {
@@ -216,11 +223,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 1) D-Pad and mode toggle are completely removed; Touchpad is directly visible
+      // 1) D-Pad and mode toggle are completely removed; Midnight uses classic slim bar & standalone dock
       expect(find.byKey(const Key('btn_mode_dpad_v12')), findsNothing);
       expect(find.byKey(const Key('btn_mode_touchpad_v12')), findsNothing);
+      expect(find.byKey(const Key('vol_classic_bar_v25')), findsOneWidget);
+      expect(find.byKey(const Key('dock_floating_glass_v25')), findsNothing);
       final touchpadFinder = find.byKey(const Key('touchpad_surface_v20'));
       expect(touchpadFinder, findsOneWidget);
+
+      // Play/Pause button triggers smart Play/Pause
+      await tester.tap(find.byKey(const Key('btn_play_pause_v12')));
+      await tester.pump();
+      expect(transport.smartPlayPauseCalls, equals(1));
 
       // 2) Single tap -> OK after 220ms confirm window
       transport.sentKeys.clear();
@@ -294,17 +308,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(transport.boosted, isTrue);
 
-      // Verify 4-theme switcher & APK installer exist, and custom TV card manager is removed
-      await tester.ensureVisible(find.byKey(const Key('btn_theme_amoled_v23')));
-      await tester.tap(find.byKey(const Key('btn_theme_amoled_v23')));
-      await tester.pump();
-      expect(ctrl.themePreset, equals(AppThemePresetV23.amoled));
+      // Verify 4-theme switcher transforms main screen UI (Graphite -> iOS capsule + floating dock)
+      await tester.ensureVisible(find.byKey(const Key('btn_theme_graphite_v23')));
+      await tester.tap(find.byKey(const Key('btn_theme_graphite_v23')));
+      await tester.pumpAndSettle();
+      expect(ctrl.themePreset, equals(AppThemePresetV23.graphite));
       expect(find.byKey(const Key('btn_install_apk_v23')), findsOneWidget);
       expect(find.byKey(const Key('btn_manage_cards_v23')), findsNothing);
 
-      // 6) Close QuickTools -> open Keyboard -> smart clipboard paste detects YouTube URL and opens SmartTube
+      // 6) Close QuickTools -> verify Graphite main screen now shows iOS capsule volume & floating glass dock
       Navigator.of(tester.element(find.byKey(const Key('tv_status_pill_v20')))).pop();
       await tester.pumpAndSettle();
+      expect(find.byKey(const Key('vol_ios_capsule_v25')), findsOneWidget);
+      expect(find.byKey(const Key('dock_floating_glass_v25')), findsOneWidget);
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, (call) async {

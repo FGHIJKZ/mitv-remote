@@ -266,6 +266,18 @@ class AdbWifiBridge(
                     }
                 }
             }
+            "smartPlayPause" -> {
+                val host = call.argument<String>("host") ?: return result.success(false)
+                executor.execute {
+                    val cmd = "ACT=\$(dumpsys media_session | grep -A 6 'active=true' | grep -o 'actions=[0-9]*' | head -n 1 | cut -d= -f2); " +
+                        "if [ -n \"\$ACT\" ] && [ \$((ACT & 518)) -ne 0 ]; then " +
+                        "input keyevent 85 && echo PP_MEDIA; " +
+                        "else input keyevent 23 && echo PP_OK; fi"
+                    val out = runAdbShell(host, cmd, authWaitMs = 3500)
+                    val ok = out != null && (out.contains("PP_MEDIA") || out.contains("PP_OK"))
+                    mainHandler.post { result.success(ok) }
+                }
+            }
             else -> result.notImplemented()
         }
     }

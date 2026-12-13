@@ -14,6 +14,7 @@ class TouchpadControlV20 extends StatefulWidget {
     required this.onKeyTap,
     required this.onKeyHoldStart,
     required this.onKeyHoldEnd,
+    this.themePreset = AppThemePresetV23.midnight,
     this.initialHoldDelay = const Duration(milliseconds: 280),
     this.repeatInterval = const Duration(milliseconds: 240),
     this.singleTapConfirmDelay = const Duration(milliseconds: 220),
@@ -23,6 +24,7 @@ class TouchpadControlV20 extends StatefulWidget {
   final void Function(int keyCode, IrAction irAction) onKeyTap;
   final void Function(int keyCode) onKeyHoldStart;
   final void Function(int keyCode) onKeyHoldEnd;
+  final AppThemePresetV23 themePreset;
   final Duration initialHoldDelay;
   final Duration repeatInterval;
   final Duration singleTapConfirmDelay;
@@ -231,37 +233,48 @@ class _TouchpadControlV20State extends State<TouchpadControlV20> {
   @override
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
+    final preset = widget.themePreset;
 
-    return Semantics(
-      label: 'ทัชแพดควบคุมทิศทาง ปัดหรือลากค้างเพื่อเลื่อน แตะตกลง แตะค้างตกลงค้าง แตะรัวๆ เพื่อย้อนกลับ',
-      child: Container(
-        key: const Key('touchpad_surface_v20'),
-        width: double.infinity,
-        height: 236,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(34),
+    final double outerRadius = switch (preset) {
+      AppThemePresetV23.midnight => 32,
+      AppThemePresetV23.graphite => 34,
+      AppThemePresetV23.amoled => 26,
+      AppThemePresetV23.cinema => 20,
+    };
+
+    final BoxDecoration outerDeco = switch (preset) {
+      AppThemePresetV23.midnight => BoxDecoration(
+          borderRadius: BorderRadius.circular(outerRadius),
+          gradient: tokens.accentGradient,
+          boxShadow: [
+            BoxShadow(
+              color: tokens.cyanGlow.withValues(alpha: _isHoldingOk ? 0.36 : 0.22),
+              blurRadius: _isHoldingOk ? 28 : 24,
+              spreadRadius: 1,
+            ),
+            BoxShadow(
+              color: tokens.purpleGlow.withValues(alpha: 0.20),
+              blurRadius: 30,
+            ),
+          ],
+        ),
+      AppThemePresetV23.graphite => BoxDecoration(
+          borderRadius: BorderRadius.circular(outerRadius),
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Colors.white.withValues(alpha: 0.14),
-              tokens.controlFill.withValues(alpha: 0.78),
-              tokens.bgBottom.withValues(alpha: 0.90),
+              Colors.white.withValues(alpha: 0.16),
+              tokens.controlFill.withValues(alpha: 0.80),
+              tokens.bgBottom.withValues(alpha: 0.92),
             ],
             stops: const [0.0, 0.42, 1.0],
           ),
           border: Border.all(
-            color: _isHoldingOk
-                ? tokens.cyanGlow.withValues(alpha: 0.85)
-                : tokens.glassBorder,
+            color: _isHoldingOk ? tokens.cyanGlow : Colors.white.withValues(alpha: 0.28),
             width: _isHoldingOk ? 1.5 : 1.0,
           ),
           boxShadow: [
-            BoxShadow(
-              color: tokens.cyanGlow.withValues(alpha: _isHoldingOk ? 0.32 : 0.14),
-              blurRadius: _isHoldingOk ? 26 : 20,
-              spreadRadius: 0.5,
-            ),
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.32),
               blurRadius: 18,
@@ -269,9 +282,80 @@ class _TouchpadControlV20State extends State<TouchpadControlV20> {
             ),
           ],
         ),
+      AppThemePresetV23.amoled => BoxDecoration(
+          borderRadius: BorderRadius.circular(outerRadius),
+          color: const Color(0xFF000000),
+          border: Border.all(
+            color: _isHoldingOk ? tokens.cyanGlow : Colors.white.withValues(alpha: 0.24),
+            width: _isHoldingOk ? 1.5 : 1.0,
+          ),
+        ),
+      AppThemePresetV23.cinema => BoxDecoration(
+          borderRadius: BorderRadius.circular(outerRadius),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              const Color(0xFF332115),
+              tokens.bgBottom,
+            ],
+          ),
+          border: Border.all(
+            color: tokens.cyanGlow.withValues(alpha: _isHoldingOk ? 0.90 : 0.45),
+            width: 1.4,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: tokens.cyanGlow.withValues(alpha: 0.18),
+              blurRadius: 22,
+            ),
+          ],
+        ),
+    };
+
+    final BoxDecoration innerDeco = switch (preset) {
+      AppThemePresetV23.midnight => BoxDecoration(
+          gradient: const RadialGradient(
+            colors: [Color(0xFF211D3F), Color(0xFF131126)],
+            radius: 0.95,
+          ),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.08), width: 1),
+        ),
+      AppThemePresetV23.graphite => BoxDecoration(
+          gradient: RadialGradient(
+            center: const Alignment(0, -0.55),
+            radius: 1.05,
+            colors: [
+              tokens.cyanGlow.withValues(alpha: 0.12),
+              Colors.transparent,
+            ],
+          ),
+        ),
+      AppThemePresetV23.amoled => const BoxDecoration(color: Color(0xFF000000)),
+      AppThemePresetV23.cinema => BoxDecoration(
+          gradient: RadialGradient(
+            colors: [
+              tokens.cyanGlow.withValues(alpha: 0.12),
+              Colors.transparent,
+            ],
+            radius: 0.95,
+          ),
+        ),
+    };
+
+    return Semantics(
+      label: 'ทัชแพดควบคุมทิศทาง ปัดหรือลากค้างเพื่อเลื่อน แตะตกลง แตะค้างตกลงค้าง แตะรัวๆ เพื่อย้อนกลับ',
+      child: Container(
+        key: const Key('touchpad_surface_v20'),
+        width: double.infinity,
+        height: 236,
+        padding: preset == AppThemePresetV23.midnight ? const EdgeInsets.all(2) : EdgeInsets.zero,
+        decoration: outerDeco,
         child: Material(
           color: Colors.transparent,
-          borderRadius: BorderRadius.circular(33),
+          borderRadius: BorderRadius.circular(
+            preset == AppThemePresetV23.midnight ? outerRadius - 2 : outerRadius - 1,
+          ),
           clipBehavior: Clip.antiAlias,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -285,17 +369,7 @@ class _TouchpadControlV20State extends State<TouchpadControlV20> {
             onPanEnd: (_) => _stopDragHold(),
             onPanCancel: _stopDragHold,
             child: Ink(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0, -0.55),
-                  radius: 1.05,
-                  colors: [
-                    tokens.cyanGlow.withValues(alpha: 0.12),
-                    tokens.purpleGlow.withValues(alpha: 0.05),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
+              decoration: innerDeco,
               child: Stack(
                 alignment: Alignment.center,
                 children: [

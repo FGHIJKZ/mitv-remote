@@ -13,7 +13,7 @@ import 'widgets/discovery_pairing_sheet_v13.dart';
 import 'widgets/touchpad_control_v20.dart';
 import 'widgets/update_dialog_v13.dart';
 import 'widgets/utility_sheets_v2.dart';
-import 'widgets/utility_sheets_v24.dart';
+import 'widgets/utility_sheets_v25.dart';
 
 class RemoteScreenV20 extends StatefulWidget {
   const RemoteScreenV20({super.key, required this.controller});
@@ -244,7 +244,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => QuickToolsSheetV24(controller: controller),
+      builder: (_) => QuickToolsSheetV25(controller: controller),
     );
   }
 
@@ -556,253 +556,453 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
 
                               const SizedBox(height: 14),
 
-                              // LOWER THUMB ZONE: iOS Control Center Volume Capsule -> Liquid Glass Touchpad -> Floating Glass Dock
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                                    decoration: BoxDecoration(
-                                      color: tokens.glassFill,
-                                      borderRadius: BorderRadius.circular(28),
-                                      border: Border.all(
-                                        color: _isDraggingVol
-                                            ? tokens.cyanGlow.withValues(alpha: 0.70)
-                                            : tokens.glassBorder,
-                                        width: 0.9,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        _VolCircleButtonV20(
-                                          key: const Key('btn_vol_down_v12'),
-                                          icon: Icons.remove_rounded,
-                                          label: 'ลดเสียง',
-                                          onStep: () => _sendOneVolStep(false),
+                              // LOWER THUMB ZONE: Theme-Adaptive Volume Bar -> Touchpad -> Bottom 5-Button Dock
+                              Builder(
+                                builder: (context) {
+                                  final preset = controller.themePreset;
+                                  final useCapsuleVolume =
+                                      preset == AppThemePresetV23.graphite ||
+                                      preset == AppThemePresetV23.cinema;
+                                  final useFloatingDock =
+                                      preset == AppThemePresetV23.graphite ||
+                                      preset == AppThemePresetV23.cinema;
+                                  final useSquircleDockButtons =
+                                      preset == AppThemePresetV23.cinema;
+
+                                  final dockRow = Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      _RoundActionV20(
+                                        key: const Key('btn_back_v12'),
+                                        icon: Icons.undo_rounded,
+                                        label: 'ย้อนกลับ',
+                                        squircle: useSquircleDockButtons,
+                                        onTap: () => controller.sendKey(
+                                          RemoteKeyCodeV4.back,
+                                          irFallback: IrAction.back,
                                         ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: GestureDetector(
-                                            key: const Key('vol_swipe_area_v20'),
-                                            behavior: HitTestBehavior.opaque,
-                                            dragStartBehavior: DragStartBehavior.down,
-                                            onHorizontalDragStart: (_) => _onVolDragStart(),
-                                            onHorizontalDragUpdate: (details) =>
-                                                _onVolDragUpdate(details.delta.dx),
-                                            onHorizontalDragEnd: (_) => _onVolDragEnd(),
-                                            onHorizontalDragCancel: _onVolDragEnd,
-                                            child: ClipRRect(
-                                              borderRadius: BorderRadius.circular(22),
-                                              child: Container(
-                                                height: 44,
-                                                decoration: BoxDecoration(
-                                                  color: Colors.black.withValues(alpha: 0.34),
-                                                  borderRadius: BorderRadius.circular(22),
-                                                  border: Border.all(
-                                                    color: Colors.white.withValues(alpha: 0.16),
-                                                    width: 0.75,
-                                                  ),
-                                                ),
-                                                child: Stack(
-                                                  alignment: Alignment.centerLeft,
-                                                  children: [
-                                                    AnimatedFractionallySizedBox(
-                                                      duration: const Duration(milliseconds: 85),
-                                                      curve: Curves.easeOut,
-                                                      widthFactor: displayVolFraction,
-                                                      heightFactor: 1.0,
-                                                      child: Container(
-                                                        decoration: BoxDecoration(
-                                                          gradient: tokens.accentGradient,
+                                      ),
+                                      _RoundActionV20(
+                                        key: const Key('btn_home_v12'),
+                                        icon: Icons.home_rounded,
+                                        label: 'หน้าหลัก',
+                                        squircle: useSquircleDockButtons,
+                                        onTap: () => controller.sendKey(
+                                          RemoteKeyCodeV4.home,
+                                          irFallback: IrAction.home,
+                                        ),
+                                      ),
+                                      _RoundActionV20(
+                                        key: const Key('btn_voice_v12'),
+                                        icon: controller.isVoiceListening
+                                            ? Icons.graphic_eq_rounded
+                                            : Icons.mic_rounded,
+                                        label: controller.isVoiceListening ? 'กำลังฟัง...' : 'สั่งด้วยเสียง',
+                                        highlighted: true,
+                                        squircle: useSquircleDockButtons,
+                                        activeAlert: controller.isVoiceListening,
+                                        onTap: () => controller.toggleVoiceSearch(),
+                                      ),
+                                      _RoundActionV20(
+                                        key: const Key('btn_keyboard_v12'),
+                                        icon: Icons.keyboard_alt_outlined,
+                                        label: 'พิมพ์',
+                                        squircle: useSquircleDockButtons,
+                                        onTap: () => _openKeyboardSheet(context),
+                                      ),
+                                      _RoundActionV20(
+                                        key: const Key('btn_play_pause_v12'),
+                                        icon: Icons.play_arrow_rounded,
+                                        squircle: useSquircleDockButtons,
+                                        iconWidget: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            const Icon(Icons.play_arrow_rounded, size: 17),
+                                            Transform.translate(
+                                              offset: const Offset(-2, 0),
+                                              child: const Icon(Icons.pause_rounded, size: 16),
+                                            ),
+                                          ],
+                                        ),
+                                        label: 'เล่น/หยุด',
+                                        onTap: () => controller.sendPlayPause(),
+                                      ),
+                                    ],
+                                  );
+
+                                  return Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      if (useCapsuleVolume)
+                                        Container(
+                                          key: const Key('vol_ios_capsule_v25'),
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                                          decoration: BoxDecoration(
+                                            color: tokens.glassFill,
+                                            borderRadius: BorderRadius.circular(
+                                              preset == AppThemePresetV23.cinema ? 20 : 28,
+                                            ),
+                                            border: Border.all(
+                                              color: _isDraggingVol
+                                                  ? tokens.cyanGlow.withValues(alpha: 0.70)
+                                                  : tokens.glassBorder,
+                                              width: 0.9,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              _VolCircleButtonV20(
+                                                key: const Key('btn_vol_down_v12'),
+                                                icon: Icons.remove_rounded,
+                                                label: 'ลดเสียง',
+                                                onStep: () => _sendOneVolStep(false),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: GestureDetector(
+                                                  key: const Key('vol_swipe_area_v20'),
+                                                  behavior: HitTestBehavior.opaque,
+                                                  dragStartBehavior: DragStartBehavior.down,
+                                                  onHorizontalDragStart: (_) => _onVolDragStart(),
+                                                  onHorizontalDragUpdate: (details) =>
+                                                      _onVolDragUpdate(details.delta.dx),
+                                                  onHorizontalDragEnd: (_) => _onVolDragEnd(),
+                                                  onHorizontalDragCancel: _onVolDragEnd,
+                                                  child: ClipRRect(
+                                                    borderRadius: BorderRadius.circular(
+                                                      preset == AppThemePresetV23.cinema ? 14 : 22,
+                                                    ),
+                                                    child: Container(
+                                                      height: 44,
+                                                      decoration: BoxDecoration(
+                                                        color: Colors.black.withValues(alpha: 0.34),
+                                                        borderRadius: BorderRadius.circular(
+                                                          preset == AppThemePresetV23.cinema ? 14 : 22,
+                                                        ),
+                                                        border: Border.all(
+                                                          color: Colors.white.withValues(alpha: 0.16),
+                                                          width: 0.75,
                                                         ),
                                                       ),
-                                                    ),
-                                                    Padding(
-                                                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                                                      child: Row(
+                                                      child: Stack(
+                                                        alignment: Alignment.centerLeft,
                                                         children: [
-                                                          Icon(
-                                                            controller.volumeMuted
-                                                                ? Icons.volume_off_rounded
-                                                                : Icons.volume_up_rounded,
-                                                            size: 17,
-                                                            color: Colors.white,
-                                                          ),
-                                                          const SizedBox(width: 6),
-                                                          Expanded(
-                                                            child: Text(
-                                                              displayVolLabel,
-                                                              maxLines: 1,
-                                                              overflow: TextOverflow.ellipsis,
-                                                              style: const TextStyle(
-                                                                color: Colors.white,
-                                                                fontSize: 13,
-                                                                fontWeight: FontWeight.w700,
-                                                                shadows: [
-                                                                  Shadow(
-                                                                    color: Color(0x66000000),
-                                                                    blurRadius: 4,
-                                                                  ),
-                                                                ],
+                                                          AnimatedFractionallySizedBox(
+                                                            duration: const Duration(milliseconds: 85),
+                                                            curve: Curves.easeOut,
+                                                            widthFactor: displayVolFraction,
+                                                            heightFactor: 1.0,
+                                                            child: Container(
+                                                              decoration: BoxDecoration(
+                                                                gradient: tokens.accentGradient,
                                                               ),
                                                             ),
                                                           ),
-                                                          const SizedBox(width: 4),
-                                                          InkWell(
-                                                            key: const Key('btn_mute_v12'),
-                                                            borderRadius: BorderRadius.circular(12),
-                                                            onTap: () {
-                                                              HapticFeedback.lightImpact();
-                                                              controller.sendKey(RemoteKeyCodeV4.volumeMute);
-                                                            },
-                                                            child: Container(
-                                                              padding: const EdgeInsets.symmetric(
-                                                                horizontal: 9,
-                                                                vertical: 4,
-                                                              ),
-                                                              decoration: BoxDecoration(
-                                                                color: Colors.black.withValues(alpha: 0.38),
-                                                                borderRadius: BorderRadius.circular(12),
-                                                                border: Border.all(
-                                                                  color: Colors.white.withValues(alpha: 0.22),
-                                                                  width: 0.7,
-                                                                ),
-                                                              ),
-                                                              child: Text(
-                                                                controller.volumeMuted ? 'เปิดเสียง' : 'ปิดเสียง',
-                                                                style: const TextStyle(
+                                                          Padding(
+                                                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                                                            child: Row(
+                                                              children: [
+                                                                Icon(
+                                                                  controller.volumeMuted
+                                                                      ? Icons.volume_off_rounded
+                                                                      : Icons.volume_up_rounded,
+                                                                  size: 17,
                                                                   color: Colors.white,
-                                                                  fontSize: 11.5,
-                                                                  fontWeight: FontWeight.w700,
                                                                 ),
-                                                              ),
+                                                                const SizedBox(width: 6),
+                                                                Expanded(
+                                                                  child: Text(
+                                                                    displayVolLabel,
+                                                                    maxLines: 1,
+                                                                    overflow: TextOverflow.ellipsis,
+                                                                    style: const TextStyle(
+                                                                      color: Colors.white,
+                                                                      fontSize: 13,
+                                                                      fontWeight: FontWeight.w700,
+                                                                      shadows: [
+                                                                        Shadow(
+                                                                          color: Color(0x66000000),
+                                                                          blurRadius: 4,
+                                                                        ),
+                                                                      ],
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                                const SizedBox(width: 4),
+                                                                InkWell(
+                                                                  key: const Key('btn_mute_v12'),
+                                                                  borderRadius: BorderRadius.circular(12),
+                                                                  onTap: () {
+                                                                    HapticFeedback.lightImpact();
+                                                                    controller.sendKey(RemoteKeyCodeV4.volumeMute);
+                                                                  },
+                                                                  child: Container(
+                                                                    padding: const EdgeInsets.symmetric(
+                                                                      horizontal: 9,
+                                                                      vertical: 4,
+                                                                    ),
+                                                                    decoration: BoxDecoration(
+                                                                      color: Colors.black.withValues(alpha: 0.38),
+                                                                      borderRadius: BorderRadius.circular(12),
+                                                                      border: Border.all(
+                                                                        color: Colors.white.withValues(alpha: 0.22),
+                                                                        width: 0.7,
+                                                                      ),
+                                                                    ),
+                                                                    child: Text(
+                                                                      controller.volumeMuted ? 'เปิดเสียง' : 'ปิดเสียง',
+                                                                      style: const TextStyle(
+                                                                        color: Colors.white,
+                                                                        fontSize: 11.5,
+                                                                        fontWeight: FontWeight.w700,
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                              ],
                                                             ),
                                                           ),
                                                         ],
                                                       ),
                                                     ),
-                                                  ],
+                                                  ),
                                                 ),
                                               ),
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        _VolCircleButtonV20(
-                                          key: const Key('btn_vol_up_v12'),
-                                          icon: Icons.add_rounded,
-                                          label: 'เพิ่มเสียง',
-                                          onStep: () => _sendOneVolStep(true),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-
-                                  const SizedBox(height: 14),
-
-                                  // Full-Width Liquid Glass Touchpad (D-Pad removed completely)
-                                  TouchpadControlV20(
-                                    onKeyTap: (keyCode, irAction) =>
-                                        controller.sendKey(keyCode, irFallback: irAction),
-                                    onKeyHoldStart: (keyCode) {
-                                      if (controller.controlMode == ControlModeV13.ir &&
-                                          controller.hasIr) {
-                                        controller.sendIr(IrAction.ok);
-                                      } else {
-                                        controller.sendKey(
-                                          keyCode,
-                                          direction: RemoteDirectionV4.startLong,
-                                        );
-                                      }
-                                    },
-                                    onKeyHoldEnd: (keyCode) {
-                                      if (controller.controlMode != ControlModeV13.ir) {
-                                        controller.sendKey(
-                                          keyCode,
-                                          direction: RemoteDirectionV4.endLong,
-                                        );
-                                      }
-                                    },
-                                  ),
-
-                                  const SizedBox(height: 14),
-
-                                  // Floating iOS Liquid Glass 5-Button Dock
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                                    decoration: BoxDecoration(
-                                      color: tokens.glassFill,
-                                      borderRadius: BorderRadius.circular(30),
-                                      border: Border.all(
-                                        color: tokens.glassBorder,
-                                        width: 0.9,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withValues(alpha: 0.28),
-                                          blurRadius: 16,
-                                          offset: const Offset(0, 6),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        _RoundActionV20(
-                                          key: const Key('btn_back_v12'),
-                                          icon: Icons.undo_rounded,
-                                          label: 'ย้อนกลับ',
-                                          onTap: () => controller.sendKey(
-                                            RemoteKeyCodeV4.back,
-                                            irFallback: IrAction.back,
-                                          ),
-                                        ),
-                                        _RoundActionV20(
-                                          key: const Key('btn_home_v12'),
-                                          icon: Icons.home_rounded,
-                                          label: 'หน้าหลัก',
-                                          onTap: () => controller.sendKey(
-                                            RemoteKeyCodeV4.home,
-                                            irFallback: IrAction.home,
-                                          ),
-                                        ),
-                                        _RoundActionV20(
-                                          key: const Key('btn_voice_v12'),
-                                          icon: controller.isVoiceListening
-                                              ? Icons.graphic_eq_rounded
-                                              : Icons.mic_rounded,
-                                          label: controller.isVoiceListening ? 'กำลังฟัง...' : 'สั่งด้วยเสียง',
-                                          highlighted: true,
-                                          activeAlert: controller.isVoiceListening,
-                                          onTap: () => controller.toggleVoiceSearch(),
-                                        ),
-                                        _RoundActionV20(
-                                          key: const Key('btn_keyboard_v12'),
-                                          icon: Icons.keyboard_alt_outlined,
-                                          label: 'พิมพ์',
-                                          onTap: () => _openKeyboardSheet(context),
-                                        ),
-                                        _RoundActionV20(
-                                          key: const Key('btn_play_pause_v12'),
-                                          icon: Icons.play_arrow_rounded,
-                                          iconWidget: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            children: [
-                                              const Icon(Icons.play_arrow_rounded, size: 17),
-                                              Transform.translate(
-                                                offset: const Offset(-2, 0),
-                                                child: const Icon(Icons.pause_rounded, size: 16),
+                                              const SizedBox(width: 8),
+                                              _VolCircleButtonV20(
+                                                key: const Key('btn_vol_up_v12'),
+                                                icon: Icons.add_rounded,
+                                                label: 'เพิ่มเสียง',
+                                                onStep: () => _sendOneVolStep(true),
                                               ),
                                             ],
                                           ),
-                                          label: 'เล่น/หยุด',
-                                          onTap: () => controller.sendKey(RemoteKeyCodeV4.mediaPlayPause),
+                                        )
+                                      else
+                                        Container(
+                                          key: const Key('vol_classic_bar_v25'),
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                          decoration: BoxDecoration(
+                                            color: preset == AppThemePresetV23.amoled
+                                                ? const Color(0xFF000000)
+                                                : tokens.glassFill,
+                                            borderRadius: BorderRadius.circular(24),
+                                            border: Border.all(
+                                              color: _isDraggingVol
+                                                  ? tokens.cyanGlow.withValues(alpha: 0.65)
+                                                  : tokens.glassBorder,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              _VolCircleButtonV20(
+                                                key: const Key('btn_vol_down_v12'),
+                                                icon: Icons.remove_rounded,
+                                                label: 'ลดเสียง',
+                                                onStep: () => _sendOneVolStep(false),
+                                              ),
+                                              const SizedBox(width: 12),
+                                              Expanded(
+                                                child: LayoutBuilder(
+                                                  builder: (context, volBox) {
+                                                    final trackWidth = volBox.maxWidth;
+                                                    return GestureDetector(
+                                                      key: const Key('vol_swipe_area_v20'),
+                                                      behavior: HitTestBehavior.opaque,
+                                                      dragStartBehavior: DragStartBehavior.down,
+                                                      onHorizontalDragStart: (_) => _onVolDragStart(),
+                                                      onHorizontalDragUpdate: (details) =>
+                                                          _onVolDragUpdate(details.delta.dx),
+                                                      onHorizontalDragEnd: (_) => _onVolDragEnd(),
+                                                      onHorizontalDragCancel: _onVolDragEnd,
+                                                      child: Column(
+                                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                                        children: [
+                                                          Row(
+                                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                            children: [
+                                                              Expanded(
+                                                                child: Row(
+                                                                  children: [
+                                                                    Icon(
+                                                                      controller.volumeMuted
+                                                                          ? Icons.volume_off_rounded
+                                                                          : Icons.volume_up_rounded,
+                                                                      size: 16,
+                                                                      color: _isDraggingVol
+                                                                          ? tokens.cyanGlow
+                                                                          : tokens.mutedText,
+                                                                    ),
+                                                                    const SizedBox(width: 6),
+                                                                    Flexible(
+                                                                      child: Text(
+                                                                        displayVolLabel,
+                                                                        maxLines: 1,
+                                                                        overflow: TextOverflow.ellipsis,
+                                                                        style: Theme.of(context)
+                                                                            .textTheme
+                                                                            .labelMedium
+                                                                            ?.copyWith(fontWeight: FontWeight.w600),
+                                                                      ),
+                                                                    ),
+                                                                  ],
+                                                                ),
+                                                              ),
+                                                              const SizedBox(width: 4),
+                                                              InkWell(
+                                                                key: const Key('btn_mute_v12'),
+                                                                borderRadius: BorderRadius.circular(8),
+                                                                onTap: () {
+                                                                  HapticFeedback.lightImpact();
+                                                                  controller.sendKey(RemoteKeyCodeV4.volumeMute);
+                                                                },
+                                                                child: Padding(
+                                                                  padding: const EdgeInsets.symmetric(
+                                                                    horizontal: 6,
+                                                                    vertical: 4,
+                                                                  ),
+                                                                  child: Text(
+                                                                    controller.volumeMuted ? 'เปิดเสียง' : 'ปิดเสียง',
+                                                                    style: Theme.of(context)
+                                                                        .textTheme
+                                                                        .labelMedium
+                                                                        ?.copyWith(
+                                                                          color: tokens.cyanGlow,
+                                                                          fontWeight: FontWeight.w700,
+                                                                        ),
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                          const SizedBox(height: 6),
+                                                          SizedBox(
+                                                            height: 16,
+                                                            child: Stack(
+                                                              alignment: Alignment.centerLeft,
+                                                              clipBehavior: Clip.none,
+                                                              children: [
+                                                                ClipRRect(
+                                                                  borderRadius: BorderRadius.circular(6),
+                                                                  child: Container(
+                                                                    height: preset == AppThemePresetV23.amoled ? 6 : 8,
+                                                                    width: double.infinity,
+                                                                    color: tokens.controlFill,
+                                                                    alignment: Alignment.centerLeft,
+                                                                    child: AnimatedFractionallySizedBox(
+                                                                      duration: const Duration(milliseconds: 85),
+                                                                      curve: Curves.easeOut,
+                                                                      widthFactor: displayVolFraction,
+                                                                      child: Container(
+                                                                        decoration: BoxDecoration(
+                                                                          gradient: tokens.accentGradient,
+                                                                        ),
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                                AnimatedPositioned(
+                                                                  duration: const Duration(milliseconds: 85),
+                                                                  curve: Curves.easeOut,
+                                                                  left: (displayVolFraction * trackWidth - 7)
+                                                                      .clamp(0.0, (trackWidth - 14).clamp(0.0, trackWidth)),
+                                                                  child: AnimatedContainer(
+                                                                    duration: const Duration(milliseconds: 80),
+                                                                    width: _isDraggingVol ? 16 : 12,
+                                                                    height: _isDraggingVol ? 16 : 12,
+                                                                    decoration: BoxDecoration(
+                                                                      shape: BoxShape.circle,
+                                                                      color: Colors.white,
+                                                                      boxShadow: [
+                                                                        BoxShadow(
+                                                                          color: tokens.cyanGlow.withValues(
+                                                                            alpha: _isDraggingVol ? 0.85 : 0.45,
+                                                                          ),
+                                                                          blurRadius: _isDraggingVol ? 10 : 5,
+                                                                        ),
+                                                                      ],
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    );
+                                                  },
+                                                ),
+                                              ),
+                                              const SizedBox(width: 12),
+                                              _VolCircleButtonV20(
+                                                key: const Key('btn_vol_up_v12'),
+                                                icon: Icons.add_rounded,
+                                                label: 'เพิ่มเสียง',
+                                                onStep: () => _sendOneVolStep(true),
+                                              ),
+                                            ],
+                                          ),
                                         ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
+
+                                      const SizedBox(height: 14),
+
+                                      // Theme-Adaptive Touchpad
+                                      TouchpadControlV20(
+                                        themePreset: preset,
+                                        onKeyTap: (keyCode, irAction) =>
+                                            controller.sendKey(keyCode, irFallback: irAction),
+                                        onKeyHoldStart: (keyCode) {
+                                          if (controller.controlMode == ControlModeV13.ir &&
+                                              controller.hasIr) {
+                                            controller.sendIr(IrAction.ok);
+                                          } else {
+                                            controller.sendKey(
+                                              keyCode,
+                                              direction: RemoteDirectionV4.startLong,
+                                            );
+                                          }
+                                        },
+                                        onKeyHoldEnd: (keyCode) {
+                                          if (controller.controlMode != ControlModeV13.ir) {
+                                            controller.sendKey(
+                                              keyCode,
+                                              direction: RemoteDirectionV4.endLong,
+                                            );
+                                          }
+                                        },
+                                      ),
+
+                                      SizedBox(height: useFloatingDock ? 14 : 16),
+
+                                      if (useFloatingDock)
+                                        Container(
+                                          key: const Key('dock_floating_glass_v25'),
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                          decoration: BoxDecoration(
+                                            color: tokens.glassFill,
+                                            borderRadius: BorderRadius.circular(
+                                              preset == AppThemePresetV23.cinema ? 22 : 30,
+                                            ),
+                                            border: Border.all(
+                                              color: tokens.glassBorder,
+                                              width: 0.9,
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black.withValues(alpha: 0.28),
+                                                blurRadius: 16,
+                                                offset: const Offset(0, 6),
+                                              ),
+                                            ],
+                                          ),
+                                          child: dockRow,
+                                        )
+                                      else
+                                        dockRow,
+                                    ],
+                                  );
+                                },
                               ),
                             ],
                           ),
@@ -867,6 +1067,7 @@ class _RoundActionV20 extends StatelessWidget {
     required this.onTap,
     this.highlighted = false,
     this.activeAlert = false,
+    this.squircle = false,
   });
 
   final IconData icon;
@@ -875,6 +1076,7 @@ class _RoundActionV20 extends StatelessWidget {
   final VoidCallback onTap;
   final bool highlighted;
   final bool activeAlert;
+  final bool squircle;
 
   @override
   Widget build(BuildContext context) {
@@ -887,6 +1089,9 @@ class _RoundActionV20 extends StatelessWidget {
       end: Alignment.bottomRight,
       colors: [Color(0xFFFF4D6D), Color(0xFFFF1E56)],
     );
+    final ShapeBorder btnShape = squircle
+        ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))
+        : const CircleBorder();
     return Expanded(
       child: Semantics(
         button: true,
@@ -899,7 +1104,8 @@ class _RoundActionV20 extends StatelessWidget {
               width: highlighted ? 56 : 50,
               height: highlighted ? 56 : 50,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
+                shape: squircle ? BoxShape.rectangle : BoxShape.circle,
+                borderRadius: squircle ? BorderRadius.circular(16) : null,
                 gradient: activeAlert
                     ? activeGradient
                     : (highlighted ? tokens.accentGradient : null),
@@ -917,9 +1123,9 @@ class _RoundActionV20 extends StatelessWidget {
               ),
               child: Material(
                 color: Colors.transparent,
-                shape: const CircleBorder(),
+                shape: btnShape,
                 child: InkWell(
-                  customBorder: const CircleBorder(),
+                  customBorder: btnShape,
                   onTap: () {
                     HapticFeedback.lightImpact();
                     onTap();

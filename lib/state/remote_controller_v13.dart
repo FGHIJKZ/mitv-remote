@@ -11,7 +11,7 @@ import '../protocol/ir_patterns.dart';
 import '../protocol/polo_codec.dart';
 import '../protocol/proto_wire.dart';
 import '../protocol/remote_codec_v4.dart';
-import '../services/update_checker_v24.dart';
+import '../services/update_checker_v25.dart';
 import '../services/youtube_link_parser_v14.dart';
 import '../theme/app_theme_v2.dart';
 
@@ -82,6 +82,7 @@ abstract interface class TvTransportV13 {
   Future<Map<String, dynamic>?> adbBoostTv(String host);
   Future<Map<String, dynamic>?> pickApkFile();
   Future<Map<String, dynamic>?> adbInstallApk(String host, String localPath);
+  Future<bool> adbSmartPlayPause(String host);
 }
 
 class MethodChannelTvTransportV13 implements TvTransportV13 {
@@ -435,16 +436,25 @@ class MethodChannelTvTransportV13 implements TvTransportV13 {
       return null;
     }
   }
+
+  @override
+  Future<bool> adbSmartPlayPause(String host) async {
+    try {
+      return (await _adbMethod.invokeMethod<bool>('smartPlayPause', {'host': host})) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
 }
 
 class RemoteControllerV13 extends ChangeNotifier {
   RemoteControllerV13({
     TvTransportV13? transport,
-    UpdateCheckerV24? updateChecker,
+    UpdateCheckerV25? updateChecker,
     this.reconnectBaseDelay = const Duration(milliseconds: 1500),
     this.watchdogTimeout = const Duration(seconds: 60),
   })  : _transport = transport ?? MethodChannelTvTransportV13(),
-        _updateChecker = updateChecker ?? UpdateCheckerV24();
+        _updateChecker = updateChecker ?? UpdateCheckerV25();
 
   static const _prefSavedTv = 'saved_tv_device_v3';
   static const _prefPairedIps = 'paired_tv_ips_v3';
@@ -455,7 +465,7 @@ class RemoteControllerV13 extends ChangeNotifier {
   static const String _remoteChannel = 'remote';
 
   final TvTransportV13 _transport;
-  final UpdateCheckerV24 _updateChecker;
+  final UpdateCheckerV25 _updateChecker;
   final Duration reconnectBaseDelay;
   final Duration watchdogTimeout;
 
@@ -494,7 +504,7 @@ class RemoteControllerV13 extends ChangeNotifier {
   String? thaiStatusNotice;
   String? errorMessage;
 
-  AppUpdateInfoV24? availableUpdate;
+  AppUpdateInfoV25? availableUpdate;
   bool isBoostingTv = false;
   bool isInstallingApk = false;
   AppThemePresetV23 themePreset = AppThemePresetV23.midnight;
@@ -598,7 +608,7 @@ class RemoteControllerV13 extends ChangeNotifier {
       final info = await _updateChecker.checkForUpdate();
       availableUpdate = info;
       if (!silent && info == null) {
-        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV24.currentVersionName})';
+        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV25.currentVersionName})';
       }
     } finally {
       isCheckingUpdate = false;
@@ -1268,6 +1278,18 @@ class RemoteControllerV13 extends ChangeNotifier {
 
   Future<void> sendEnter() => sendKey(RemoteKeyCodeV4.enter);
 
+  Future<void> sendPlayPause() async {
+    if (controlMode == ControlModeV13.ir) {
+      await sendIr(IrAction.ok);
+      return;
+    }
+    final tv = activeTv;
+    if (tv != null && await _transport.adbSmartPlayPause(tv.ip)) {
+      return;
+    }
+    await sendKey(RemoteKeyCodeV4.mediaPlayPause, irFallback: IrAction.ok);
+  }
+
   Future<bool> handleSharedText(String rawText) async {
     final normalized = YoutubeLinkParserV14.extractNormalizedUrl(rawText);
     if (normalized == null) {
@@ -1410,7 +1432,7 @@ class RemoteControllerV13 extends ChangeNotifier {
       return;
     }
     if (lower == 'หยุด' || lower == 'เล่น' || lower == 'pause' || lower == 'play') {
-      await sendKey(RemoteKeyCodeV4.mediaPlayPause);
+      await sendPlayPause();
       thaiStatusNotice = 'สั่งด้วยเสียง: เล่น/หยุด';
       notifyListeners();
       return;

@@ -1,6 +1,6 @@
 {
-  "versionCode": 25,
-  "versionName": "1.6.2",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v24.apk",
-  "notes": "v1.6.2 (v24): ปรับหน้าตาหน้าหลักใหม่เป็น iOS Liquid Glass เต็มรูปแบบ (แถบเสียงแคปซูลแบบ iOS Control Center, ทัชแพดกระจกฝ้าขอบใส, แถบปุ่มล่าง Floating Glass Dock) + ปรับ 4 ธีมให้ต่างชัดเจนบนหน้าหลัก (Midnight/AMOLED/Graphite/Cinema) และลบตัวจัดการการ์ดแอปจากทีวีออกให้หน้าเมนูคลีนขึ้น"
+  "versionCode": 26,
+  "versionName": "1.6.3",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v25.apk",
+  "notes": "v1.6.3 (v25): แก้ปุ่มเล่น/หยุดอัจฉริยะให้ใช้ได้จริงทุกแอป (SmartTube/Netflix/iQIYI ฯลฯ) พร้อมรองรับโหมด IR และปรับระบบ 4 ธีมให้เปลี่ยนทรงหน้าตาหน้าหลักตามแต่ละธีม (Midnight=หน้าตาเดิม, Graphite=iOS Liquid Glass, AMOLED=Minimal ดำสนิท, Cinema=Luxury Theater)"
 }
