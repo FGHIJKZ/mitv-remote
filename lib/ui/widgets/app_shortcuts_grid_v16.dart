@@ -159,25 +159,13 @@ class _AppGlassCardV16State extends State<AppGlassCardV16> {
                         : tokens.glassBorder.withValues(alpha: 0.55),
                     width: 1.0,
                   ),
-            boxShadow: (isActive || isDropTarget)
-                ? [
-                    BoxShadow(
-                      color: tokens.cyanGlow.withValues(alpha: isDropTarget ? 0.45 : 0.36),
-                      blurRadius: 16,
-                      spreadRadius: 0.5,
-                    ),
-                    BoxShadow(
-                      color: tokens.purpleGlow.withValues(alpha: 0.24),
-                      blurRadius: 20,
-                    ),
-                  ]
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.22),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.22),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
           child: cardBody,
         ),

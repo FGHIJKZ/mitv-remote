@@ -246,17 +246,6 @@ class _TouchpadControlV20State extends State<TouchpadControlV20> {
       AppThemePresetV23.midnight => BoxDecoration(
           borderRadius: BorderRadius.circular(outerRadius),
           gradient: tokens.accentGradient,
-          boxShadow: [
-            BoxShadow(
-              color: tokens.cyanGlow.withValues(alpha: _isHoldingOk ? 0.36 : 0.22),
-              blurRadius: _isHoldingOk ? 28 : 24,
-              spreadRadius: 1,
-            ),
-            BoxShadow(
-              color: tokens.purpleGlow.withValues(alpha: 0.20),
-              blurRadius: 30,
-            ),
-          ],
         ),
       AppThemePresetV23.graphite => BoxDecoration(
           borderRadius: BorderRadius.circular(outerRadius),
@@ -306,12 +295,6 @@ class _TouchpadControlV20State extends State<TouchpadControlV20> {
             color: tokens.cyanGlow.withValues(alpha: _isHoldingOk ? 0.95 : 0.60),
             width: 1.5,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: tokens.cyanGlow.withValues(alpha: 0.22),
-              blurRadius: 22,
-            ),
-          ],
         ),
     };
 

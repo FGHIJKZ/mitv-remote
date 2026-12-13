@@ -13,7 +13,7 @@ import 'widgets/discovery_pairing_sheet_v13.dart';
 import 'widgets/touchpad_control_v20.dart';
 import 'widgets/update_dialog_v13.dart';
 import 'widgets/utility_sheets_v2.dart';
-import 'widgets/utility_sheets_v27.dart';
+import 'widgets/utility_sheets_v28.dart';
 
 class RemoteScreenV20 extends StatefulWidget {
   const RemoteScreenV20({super.key, required this.controller});
@@ -244,7 +244,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => QuickToolsSheetV27(controller: controller),
+      builder: (_) => QuickToolsSheetV28(controller: controller),
     );
   }
 
@@ -923,10 +923,8 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
                                                                       color: Colors.white,
                                                                       boxShadow: [
                                                                         BoxShadow(
-                                                                          color: tokens.cyanGlow.withValues(
-                                                                            alpha: _isDraggingVol ? 0.85 : 0.45,
-                                                                          ),
-                                                                          blurRadius: _isDraggingVol ? 10 : 5,
+                                                                          color: Colors.black.withValues(alpha: 0.35),
+                                                                          blurRadius: 3,
                                                                         ),
                                                                       ],
                                                                     ),
@@ -1121,15 +1119,6 @@ class _RoundActionV20 extends StatelessWidget {
                     : (highlighted ? tokens.accentGradient : null),
                 color: highlighted ? null : tokens.glassFill,
                 border: highlighted ? null : Border.all(color: tokens.glassBorder),
-                boxShadow: highlighted
-                    ? [
-                        BoxShadow(
-                          color: (activeAlert ? const Color(0xFFFF3B6B) : tokens.cyanGlow)
-                              .withValues(alpha: activeAlert ? 0.50 : 0.30),
-                          blurRadius: activeAlert ? 22 : 18,
-                        ),
-                      ]
-                    : null,
               ),
               child: Material(
                 color: Colors.transparent,
