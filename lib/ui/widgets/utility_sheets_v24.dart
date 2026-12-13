@@ -3,21 +3,20 @@ import 'dart:ui';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../models/app_shortcut_v2.dart';
-import '../../services/update_checker_v23.dart';
+import '../../services/update_checker_v24.dart';
 import '../../state/remote_controller_v13.dart';
 import '../../theme/app_theme_v2.dart';
 
-class QuickToolsSheetV23 extends StatefulWidget {
-  const QuickToolsSheetV23({super.key, required this.controller});
+class QuickToolsSheetV24 extends StatefulWidget {
+  const QuickToolsSheetV24({super.key, required this.controller});
 
   final RemoteControllerV13 controller;
 
   @override
-  State<QuickToolsSheetV23> createState() => _QuickToolsSheetV23State();
+  State<QuickToolsSheetV24> createState() => _QuickToolsSheetV24State();
 }
 
-class _QuickToolsSheetV23State extends State<QuickToolsSheetV23> {
+class _QuickToolsSheetV24State extends State<QuickToolsSheetV24> {
   static const Color _iosIndigo = Color(0xFF5E5CE6);
 
   final TextEditingController _hoursCtrl = TextEditingController();
@@ -48,17 +47,6 @@ class _QuickToolsSheetV23State extends State<QuickToolsSheetV23> {
     _hoursCtrl.clear();
     _minutesCtrl.clear();
     FocusScope.of(context).unfocus();
-  }
-
-  void _openManageCardsSheet() {
-    HapticFeedback.lightImpact();
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _ManageAppCardsSheetV23(controller: controller),
-    );
   }
 
   @override
@@ -141,7 +129,7 @@ class _QuickToolsSheetV23State extends State<QuickToolsSheetV23> {
                               ),
                             ),
                             child: const Text(
-                              'v${UpdateCheckerV23.currentVersionName}',
+                              'v${UpdateCheckerV24.currentVersionName}',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -227,7 +215,7 @@ class _QuickToolsSheetV23State extends State<QuickToolsSheetV23> {
                         ),
 
                       // Card 1: iOS Control Center Brightness + Night Mode + True Screen Off
-                      _IosLiquidCardV23(
+                      _IosLiquidCardV24(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -264,7 +252,7 @@ class _QuickToolsSheetV23State extends State<QuickToolsSheetV23> {
                             const SizedBox(height: 12),
                             Row(
                               children: [
-                                _IosCircleStepButtonV23(
+                                _IosCircleStepButtonV24(
                                   key: const Key('btn_backlight_down_v20'),
                                   icon: Icons.remove_rounded,
                                   tooltip: 'ลดแสง 10%',
@@ -272,14 +260,14 @@ class _QuickToolsSheetV23State extends State<QuickToolsSheetV23> {
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
-                                  child: _IosBrightnessCapsuleSliderV23(
+                                  child: _IosBrightnessCapsuleSliderV24(
                                     key: const Key('slider_backlight_v20'),
                                     value: backlight,
                                     onChanged: (v) => controller.setTvBacklight(v),
                                   ),
                                 ),
                                 const SizedBox(width: 10),
-                                _IosCircleStepButtonV23(
+                                _IosCircleStepButtonV24(
                                   key: const Key('btn_backlight_up_v20'),
                                   icon: Icons.add_rounded,
                                   tooltip: 'เพิ่มแสง 10%',
@@ -291,7 +279,7 @@ class _QuickToolsSheetV23State extends State<QuickToolsSheetV23> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: _IosControlTileV23(
+                                  child: _IosControlTileV24(
                                     key: const Key('chip_night_mode_v20'),
                                     icon: Icons.nights_stay_rounded,
                                     label: 'โหมดกลางคืน',
@@ -302,7 +290,7 @@ class _QuickToolsSheetV23State extends State<QuickToolsSheetV23> {
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
-                                  child: _IosControlTileV23(
+                                  child: _IosControlTileV24(
                                     key: const Key('chip_audio_only_v20'),
                                     icon: controller.audioOnlyEnabled
                                         ? Icons.visibility_rounded
@@ -324,7 +312,7 @@ class _QuickToolsSheetV23State extends State<QuickToolsSheetV23> {
                       const SizedBox(height: 12),
 
                       // Card 2: Sound Tuning (iOS Segmented Control + iOS Switch)
-                      _IosLiquidCardV23(
+                      _IosLiquidCardV24(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -370,7 +358,7 @@ class _QuickToolsSheetV23State extends State<QuickToolsSheetV23> {
                                     (SoundPresetV20.music, 'เพลง'),
                                   ])
                                     Expanded(
-                                      child: _IosSegmentItemV23(
+                                      child: _IosSegmentItemV24(
                                         key: Key('chip_sound_${item.$1.name}_v20'),
                                         label: item.$2,
                                         selected: controller.soundPreset == item.$1,
@@ -397,7 +385,7 @@ class _QuickToolsSheetV23State extends State<QuickToolsSheetV23> {
                                     ),
                                   ),
                                 ),
-                                _IosToggleSwitchV23(
+                                _IosToggleSwitchV24(
                                   key: const Key('switch_auto_sound_v20'),
                                   activeColor: tokens.onlineGreen,
                                   value: controller.autoSoundTuneEnabled,
@@ -476,7 +464,7 @@ class _QuickToolsSheetV23State extends State<QuickToolsSheetV23> {
                       const SizedBox(height: 12),
 
                       // Card 3: Sleep Timer
-                      _IosLiquidCardV23(
+                      _IosLiquidCardV24(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -518,7 +506,7 @@ class _QuickToolsSheetV23State extends State<QuickToolsSheetV23> {
                                   Expanded(
                                     child: Padding(
                                       padding: EdgeInsets.only(right: mins == 60 ? 0 : 8),
-                                      child: _IosGlassPillButtonV23(
+                                      child: _IosGlassPillButtonV24(
                                         key: Key('btn_sleep_${mins}_v12'),
                                         label: '$mins นาที',
                                         onTap: () => controller.startSleepTimer(Duration(minutes: mins)),
@@ -609,7 +597,7 @@ class _QuickToolsSheetV23State extends State<QuickToolsSheetV23> {
                             ),
                             if (controller.sleepTimerRemaining != null) ...[
                               const SizedBox(height: 10),
-                              _IosFooterRowV23(
+                              _IosFooterRowV24(
                                 key: const Key('btn_cancel_sleep_v12'),
                                 icon: Icons.timer_off_rounded,
                                 iconColor: tokens.powerRed,
@@ -626,7 +614,7 @@ class _QuickToolsSheetV23State extends State<QuickToolsSheetV23> {
                       const SizedBox(height: 12),
 
                       // Card 4: 4-Theme Selector (iOS Liquid Glass Swatches)
-                      _IosLiquidCardV23(
+                      _IosLiquidCardV24(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -727,12 +715,12 @@ class _QuickToolsSheetV23State extends State<QuickToolsSheetV23> {
 
                       const SizedBox(height: 12),
 
-                      // Card 5: TV App Management, APK Installer & Update Check
-                      _IosLiquidCardV23(
+                      // Card 5: APK Installer & Update Check
+                      _IosLiquidCardV24(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                         child: Column(
                           children: [
-                            _IosFooterRowV23(
+                            _IosFooterRowV24(
                               key: const Key('btn_install_apk_v23'),
                               icon: Icons.install_mobile_rounded,
                               iconColor: tokens.onlineGreen,
@@ -746,15 +734,7 @@ class _QuickToolsSheetV23State extends State<QuickToolsSheetV23> {
                                     },
                             ),
                             Divider(height: 1, color: Colors.white.withValues(alpha: 0.10)),
-                            _IosFooterRowV23(
-                              key: const Key('btn_manage_cards_v23'),
-                              icon: Icons.apps_rounded,
-                              iconColor: tokens.purpleGlow,
-                              label: 'จัดการการ์ดแอป (ดึงจากทีวี)',
-                              onTap: _openManageCardsSheet,
-                            ),
-                            Divider(height: 1, color: Colors.white.withValues(alpha: 0.10)),
-                            _IosFooterRowV23(
+                            _IosFooterRowV24(
                               key: const Key('btn_check_update_v12'),
                               icon: Icons.system_update_rounded,
                               iconColor: tokens.cyanGlow,
@@ -785,287 +765,8 @@ class _QuickToolsSheetV23State extends State<QuickToolsSheetV23> {
   }
 }
 
-class _ManageAppCardsSheetV23 extends StatefulWidget {
-  const _ManageAppCardsSheetV23({required this.controller});
-
-  final RemoteControllerV13 controller;
-
-  @override
-  State<_ManageAppCardsSheetV23> createState() => _ManageAppCardsSheetV23State();
-}
-
-class _ManageAppCardsSheetV23State extends State<_ManageAppCardsSheetV23> {
-  int _selectedSlot = 0;
-  String? _pickedImagePath;
-  final TextEditingController _labelCtrl = TextEditingController();
-  bool _saving = false;
-
-  RemoteControllerV13 get controller => widget.controller;
-
-  @override
-  void initState() {
-    super.initState();
-    controller.loadTvInstalledApps();
-  }
-
-  @override
-  void dispose() {
-    _labelCtrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _assignPackage(String pkg) async {
-    if (_saving) return;
-    setState(() => _saving = true);
-    try {
-      await controller.assignTvAppToSlot(
-        slotIndex: _selectedSlot,
-        packageName: pkg,
-        customLabel: _labelCtrl.text.trim().isEmpty ? null : _labelCtrl.text.trim(),
-        customIconPath: _pickedImagePath,
-      );
-      if (mounted) Navigator.of(context).pop();
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (context, _) {
-        final pkgs = controller.tvInstalledPackages;
-
-        return ClipRRect(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-            child: Container(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(context).size.height * 0.82,
-              ),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    tokens.sheetTop.withValues(alpha: 0.92),
-                    tokens.sheetBottom.withValues(alpha: 0.96),
-                  ],
-                ),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-                border: Border(
-                  top: BorderSide(color: Colors.white.withValues(alpha: 0.24), width: 0.9),
-                ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(16, 10, 16, 16 + bottomInset),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 38,
-                          height: 5,
-                          margin: const EdgeInsets.only(bottom: 12),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.30),
-                            borderRadius: BorderRadius.circular(3),
-                          ),
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: Text(
-                              'จัดการการ์ดแอป (ดึงจากทีวี)',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: () => Navigator.of(context).pop(),
-                            icon: const Icon(Icons.close_rounded, color: Colors.white70),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '1) เลือกช่องการ์ดที่ต้องการเปลี่ยน (ช่อง ${_selectedSlot + 1}):',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: tokens.mutedText,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        height: 40,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: controller.shortcuts.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 6),
-                          itemBuilder: (_, idx) {
-                            final app = controller.shortcuts[idx];
-                            final selected = idx == _selectedSlot;
-                            return GestureDetector(
-                              key: Key('btn_pick_slot_${idx}_v23'),
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                setState(() => _selectedSlot = idx);
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  color: selected
-                                      ? tokens.cyanGlow.withValues(alpha: 0.24)
-                                      : Colors.white.withValues(alpha: 0.08),
-                                  border: Border.all(
-                                    color: selected
-                                        ? tokens.cyanGlow
-                                        : Colors.white.withValues(alpha: 0.14),
-                                  ),
-                                ),
-                                child: Text(
-                                  '${idx + 1}. ${app.label}',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _labelCtrl,
-                              style: const TextStyle(color: Colors.white, fontSize: 13.5),
-                              decoration: InputDecoration(
-                                hintText: 'ตั้งชื่อการ์ดเอง (ไม่บังคับ)',
-                                isDense: true,
-                                filled: true,
-                                fillColor: Colors.white.withValues(alpha: 0.07),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          OutlinedButton.icon(
-                            key: const Key('btn_pick_custom_logo_v23'),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              side: BorderSide(color: Colors.white.withValues(alpha: 0.22)),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                            ),
-                            onPressed: () async {
-                              final path = await controller.pickCustomCardImage();
-                              if (path != null && mounted) {
-                                setState(() => _pickedImagePath = path);
-                              }
-                            },
-                            icon: Icon(
-                              _pickedImagePath != null ? Icons.check_circle_rounded : Icons.image_rounded,
-                              size: 17,
-                              color: _pickedImagePath != null ? tokens.onlineGreen : tokens.cyanGlow,
-                            ),
-                            label: Text(_pickedImagePath != null ? 'เลือกรูปแล้ว' : 'เลือกรูป'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        '2) แตะเลือกแอปที่ติดตั้งอยู่บนทีวี (ดึงโลโก้ให้อัตโนมัติ):',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: tokens.mutedText,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Expanded(
-                        child: controller.isLoadingTvApps || _saving
-                            ? const Center(child: CircularProgressIndicator())
-                            : pkgs.isEmpty
-                                ? Center(
-                                    child: Text(
-                                      'ไม่พบรายชื่อแอปจากทีวี\nกรุณาตรวจสอบว่าทีวีเปิดอยู่และเชื่อม ADB พอร์ต 5555 แล้ว',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(color: tokens.mutedText, fontSize: 13),
-                                    ),
-                                  )
-                                : ListView.separated(
-                                    itemCount: pkgs.length,
-                                    separatorBuilder: (_, _) =>
-                                        Divider(height: 1, color: Colors.white.withValues(alpha: 0.08)),
-                                    itemBuilder: (_, idx) {
-                                      final pkg = pkgs[idx];
-                                      final title = AppShortcutV2.friendlyAppName(pkg);
-                                      return ListTile(
-                                        key: Key('tv_app_item_$pkg'),
-                                        dense: true,
-                                        contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-                                        leading: Icon(Icons.tv_rounded, color: tokens.cyanGlow, size: 20),
-                                        title: Text(
-                                          title,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 14,
-                                          ),
-                                        ),
-                                        subtitle: Text(
-                                          pkg,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(color: tokens.mutedText, fontSize: 11.5),
-                                        ),
-                                        trailing: Icon(
-                                          Icons.add_circle_outline_rounded,
-                                          color: tokens.cyanGlow,
-                                          size: 20,
-                                        ),
-                                        onTap: () => _assignPackage(pkg),
-                                      );
-                                    },
-                                  ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _IosLiquidCardV23 extends StatelessWidget {
-  const _IosLiquidCardV23({
+class _IosLiquidCardV24 extends StatelessWidget {
+  const _IosLiquidCardV24({
     required this.child,
     this.padding = const EdgeInsets.all(14),
   });
@@ -1090,8 +791,8 @@ class _IosLiquidCardV23 extends StatelessWidget {
   }
 }
 
-class _IosBrightnessCapsuleSliderV23 extends StatelessWidget {
-  const _IosBrightnessCapsuleSliderV23({
+class _IosBrightnessCapsuleSliderV24 extends StatelessWidget {
+  const _IosBrightnessCapsuleSliderV24({
     super.key,
     required this.value,
     required this.onChanged,
@@ -1166,8 +867,8 @@ class _IosBrightnessCapsuleSliderV23 extends StatelessWidget {
   }
 }
 
-class _IosCircleStepButtonV23 extends StatelessWidget {
-  const _IosCircleStepButtonV23({
+class _IosCircleStepButtonV24 extends StatelessWidget {
+  const _IosCircleStepButtonV24({
     super.key,
     required this.icon,
     required this.tooltip,
@@ -1206,8 +907,8 @@ class _IosCircleStepButtonV23 extends StatelessWidget {
   }
 }
 
-class _IosControlTileV23 extends StatelessWidget {
-  const _IosControlTileV23({
+class _IosControlTileV24 extends StatelessWidget {
+  const _IosControlTileV24({
     super.key,
     required this.icon,
     required this.label,
@@ -1269,8 +970,8 @@ class _IosControlTileV23 extends StatelessWidget {
   }
 }
 
-class _IosSegmentItemV23 extends StatelessWidget {
-  const _IosSegmentItemV23({
+class _IosSegmentItemV24 extends StatelessWidget {
+  const _IosSegmentItemV24({
     super.key,
     required this.label,
     required this.selected,
@@ -1318,8 +1019,8 @@ class _IosSegmentItemV23 extends StatelessWidget {
   }
 }
 
-class _IosGlassPillButtonV23 extends StatelessWidget {
-  const _IosGlassPillButtonV23({
+class _IosGlassPillButtonV24 extends StatelessWidget {
+  const _IosGlassPillButtonV24({
     super.key,
     required this.label,
     required this.onTap,
@@ -1365,8 +1066,8 @@ class _IosGlassPillButtonV23 extends StatelessWidget {
   }
 }
 
-class _IosFooterRowV23 extends StatelessWidget {
-  const _IosFooterRowV23({
+class _IosFooterRowV24 extends StatelessWidget {
+  const _IosFooterRowV24({
     super.key,
     required this.icon,
     required this.label,
@@ -1427,8 +1128,8 @@ class _IosFooterRowV23 extends StatelessWidget {
   }
 }
 
-class _IosToggleSwitchV23 extends StatelessWidget {
-  const _IosToggleSwitchV23({
+class _IosToggleSwitchV24 extends StatelessWidget {
+  const _IosToggleSwitchV24({
     super.key,
     required this.value,
     required this.activeColor,

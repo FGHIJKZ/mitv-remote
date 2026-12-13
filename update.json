@@ -1,6 +1,6 @@
 {
-  "versionCode": 24,
-  "versionName": "1.6.1",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v23.apk",
-  "notes": "v1.6.1 (v23): ส่งไฟล์ .apk จากมือถือติดตั้งลงทีวีตรงๆ ผ่าน ADB, จัดการ/เพิ่มการ์ดแอปจากแอปจริงบนทีวี (ดึงโลโก้และสีแสงฟุ้งอัตโนมัติ/เลือกรูปเองได้), สั่งงานระบบทีวีทั้งหมดด้วยเสียงภาษาไทย (ดับจอ/เปิดจอ/แสง/ตั้งเวลาปิด/จูนเสียง/ล้างแคช), และธีม iOS Liquid Glass เข้าชุดทั้งแอปสลับได้ 4 ชุดสี (Midnight/AMOLED/Graphite/Cinema)"
+  "versionCode": 25,
+  "versionName": "1.6.2",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v24.apk",
+  "notes": "v1.6.2 (v24): ปรับหน้าตาหน้าหลักใหม่เป็น iOS Liquid Glass เต็มรูปแบบ (แถบเสียงแคปซูลแบบ iOS Control Center, ทัชแพดกระจกฝ้าขอบใส, แถบปุ่มล่าง Floating Glass Dock) + ปรับ 4 ธีมให้ต่างชัดเจนบนหน้าหลัก (Midnight/AMOLED/Graphite/Cinema) และลบตัวจัดการการ์ดแอปจากทีวีออกให้หน้าเมนูคลีนขึ้น"
 }

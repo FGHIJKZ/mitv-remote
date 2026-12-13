@@ -1,8 +1,6 @@
 package com.mitvremote.tv
 
 import android.content.Context
-import android.graphics.BitmapFactory
-import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
@@ -268,62 +266,6 @@ class AdbWifiBridge(
                     }
                 }
             }
-            "listInstalledApps" -> {
-                val host = call.argument<String>("host") ?: return result.success(emptyList<String>())
-                executor.execute {
-                    val cmd = "(pm list packages -3; pm list packages -s | grep -E 'vending|youtube|netflix|mediaexplorer') | sed 's/^package://' | sort -u"
-                    val out = runAdbShell(host, cmd, authWaitMs = 4500)
-                    val pkgs = out?.lines()
-                        ?.map { it.trim() }
-                        ?.filter { it.matches(Regex("^[A-Za-z0-9_.]+$")) }
-                        ?.distinct()
-                        ?.sorted()
-                        ?: emptyList()
-                    mainHandler.post { result.success(pkgs) }
-                }
-            }
-            "fetchAppIcon" -> {
-                val host = call.argument<String>("host") ?: return result.success(null)
-                val pkg = call.argument<String>("packageName")?.trim() ?: return result.success(null)
-                if (!pkg.matches(Regex("^[A-Za-z0-9_.]+$"))) {
-                    result.success(null)
-                    return
-                }
-                executor.execute {
-                    val cmd = "APK=\$(pm path \"$pkg\" | head -n 1 | cut -d: -f2); " +
-                        "if [ -z \"\$APK\" ]; then exit 1; fi; " +
-                        "ENTRY=\$(unzip -l \"\$APK\" | awk '{print \$4}' | grep -iE '(banner|ic_launcher).*\\.(png|webp)\$' | sort -r | head -n 1); " +
-                        "if [ -z \"\$ENTRY\" ]; then ENTRY=\$(unzip -l \"\$APK\" | awk '{print \$4}' | grep -iE '^res/(mipmap|drawable).*\\.(png|webp)\$' | sort -r | head -n 1); fi; " +
-                        "if [ -n \"\$ENTRY\" ]; then unzip -p \"\$APK\" \"\$ENTRY\" | base64; fi"
-                    val b64 = runAdbShell(host, cmd, authWaitMs = 4500, shellTimeoutMs = 10000)
-                        ?.replace(Regex("\\s+"), "")
-                    if (b64.isNullOrEmpty()) {
-                        mainHandler.post { result.success(null) }
-                        return@execute
-                    }
-                    try {
-                        val bytes = Base64.decode(b64, Base64.DEFAULT)
-                        if (bytes.size < 64) {
-                            mainHandler.post { result.success(null) }
-                            return@execute
-                        }
-                        val dir = File(context.filesDir, "tv_icons").apply { mkdirs() }
-                        val outFile = File(dir, "$pkg.png")
-                        outFile.writeBytes(bytes)
-                        val colorHex = sampleDominantColorHex(bytes)
-                        mainHandler.post {
-                            result.success(
-                                mapOf(
-                                    "path" to outFile.absolutePath,
-                                    "brandColorHex" to colorHex,
-                                ),
-                            )
-                        }
-                    } catch (_: Exception) {
-                        mainHandler.post { result.success(null) }
-                    }
-                }
-            }
             else -> result.notImplemented()
         }
     }
@@ -432,38 +374,6 @@ class AdbWifiBridge(
             ByteArray(0)
         }
         return AdbPacket(cmd, arg0, arg1, data)
-    }
-
-    private fun sampleDominantColorHex(bytes: ByteArray): Int {
-        return try {
-            val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
-            val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts) ?: return 0xFF38BDF8.toInt()
-            var rSum = 0L
-            var gSum = 0L
-            var bSum = 0L
-            var count = 0L
-            for (y in 0 until bmp.height step 2) {
-                for (x in 0 until bmp.width step 2) {
-                    val px = bmp.getPixel(x, y)
-                    val a = Color.alpha(px)
-                    if (a < 140) continue
-                    val r = Color.red(px)
-                    val g = Color.green(px)
-                    val b = Color.blue(px)
-                    // Skip pure black/white background pixels when sampling accent color
-                    if ((r > 235 && g > 235 && b > 235) || (r < 20 && g < 20 && b < 20)) continue
-                    rSum += r
-                    gSum += g
-                    bSum += b
-                    count++
-                }
-            }
-            bmp.recycle()
-            if (count == 0L) 0xFF38BDF8.toInt()
-            else Color.rgb((rSum / count).toInt(), (gSum / count).toInt(), (bSum / count).toInt())
-        } catch (_: Exception) {
-            0xFF38BDF8.toInt()
-        }
     }
 
     private fun openAuthenticatedAdbSocket(host: String, authWaitMs: Int): Triple<Socket, DataInputStream, java.io.OutputStream>? {

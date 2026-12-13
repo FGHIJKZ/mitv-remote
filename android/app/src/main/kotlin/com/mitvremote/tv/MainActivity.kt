@@ -35,11 +35,9 @@ class MainActivity : FlutterActivity() {
     @Volatile
     private var pendingSharedText: String? = null
     private var pendingApkPickResult: MethodChannel.Result? = null
-    private var pendingImagePickResult: MethodChannel.Result? = null
 
     companion object {
         private const val REQ_PICK_APK = 4223
-        private const val REQ_PICK_IMAGE = 4224
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -206,24 +204,6 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                 }
-                "pickImageFile" -> {
-                    if (pendingImagePickResult != null) {
-                        result.success(null)
-                        return@setMethodCallHandler
-                    }
-                    pendingImagePickResult = result
-                    try {
-                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                            addCategory(Intent.CATEGORY_OPENABLE)
-                            type = "image/*"
-                        }
-                        @Suppress("DEPRECATION")
-                        startActivityForResult(intent, REQ_PICK_IMAGE)
-                    } catch (_: Exception) {
-                        pendingImagePickResult = null
-                        result.success(null)
-                    }
-                }
                 else -> result.notImplemented()
             }
         }
@@ -292,31 +272,6 @@ class MainActivity : FlutterActivity() {
                     } else {
                         cb?.success(null)
                     }
-                }
-            }.start()
-            return
-        }
-        if (requestCode == REQ_PICK_IMAGE) {
-            val cb = pendingImagePickResult
-            pendingImagePickResult = null
-            val uri = if (resultCode == Activity.RESULT_OK) data?.data else null
-            if (uri == null) {
-                cb?.success(null)
-                return
-            }
-            Thread {
-                val dir = File(filesDir, "custom_icons").apply { mkdirs() }
-                val outFile = File(dir, "custom_${System.currentTimeMillis()}.img")
-                val copied = try {
-                    contentResolver.openInputStream(uri)?.use { input ->
-                        outFile.outputStream().use { output -> input.copyTo(output) }
-                    }
-                    outFile.exists() && outFile.length() > 0
-                } catch (_: Exception) {
-                    false
-                }
-                mainHandler.post {
-                    cb?.success(if (copied) outFile.absolutePath else null)
                 }
             }.start()
             return

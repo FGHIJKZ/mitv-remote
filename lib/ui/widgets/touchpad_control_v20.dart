@@ -238,25 +238,40 @@ class _TouchpadControlV20State extends State<TouchpadControlV20> {
         key: const Key('touchpad_surface_v20'),
         width: double.infinity,
         height: 236,
-        padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(32),
-          gradient: tokens.accentGradient,
+          borderRadius: BorderRadius.circular(34),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Colors.white.withValues(alpha: 0.14),
+              tokens.controlFill.withValues(alpha: 0.78),
+              tokens.bgBottom.withValues(alpha: 0.90),
+            ],
+            stops: const [0.0, 0.42, 1.0],
+          ),
+          border: Border.all(
+            color: _isHoldingOk
+                ? tokens.cyanGlow.withValues(alpha: 0.85)
+                : tokens.glassBorder,
+            width: _isHoldingOk ? 1.5 : 1.0,
+          ),
           boxShadow: [
             BoxShadow(
-              color: tokens.cyanGlow.withValues(alpha: _isHoldingOk ? 0.36 : 0.22),
-              blurRadius: _isHoldingOk ? 28 : 24,
-              spreadRadius: 1,
+              color: tokens.cyanGlow.withValues(alpha: _isHoldingOk ? 0.32 : 0.14),
+              blurRadius: _isHoldingOk ? 26 : 20,
+              spreadRadius: 0.5,
             ),
             BoxShadow(
-              color: tokens.purpleGlow.withValues(alpha: 0.20),
-              blurRadius: 30,
+              color: Colors.black.withValues(alpha: 0.32),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
             ),
           ],
         ),
         child: Material(
           color: Colors.transparent,
-          borderRadius: BorderRadius.circular(30),
+          borderRadius: BorderRadius.circular(33),
           clipBehavior: Clip.antiAlias,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -272,15 +287,13 @@ class _TouchpadControlV20State extends State<TouchpadControlV20> {
             child: Ink(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
+                  center: const Alignment(0, -0.55),
+                  radius: 1.05,
                   colors: [
-                    tokens.controlFill,
-                    tokens.bgMid,
+                    tokens.cyanGlow.withValues(alpha: 0.12),
+                    tokens.purpleGlow.withValues(alpha: 0.05),
+                    Colors.transparent,
                   ],
-                  radius: 0.98,
-                ),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  width: 0.85,
                 ),
               ),
               child: Stack(

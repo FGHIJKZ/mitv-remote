@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -229,69 +227,8 @@ class _BrandLockupV16 extends StatelessWidget {
     );
   }
 
-  Widget _customAppLockup() {
-    final localPath = app.localIconPath;
-    final hasFile = localPath != null && localPath.isNotEmpty && File(localPath).existsSync();
-    final initial = app.label.trim().isNotEmpty ? app.label.trim()[0].toUpperCase() : 'T';
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (hasFile)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: Image.file(
-              File(localPath),
-              width: _iconW,
-              height: _iconH,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-              errorBuilder: (_, _, _) => _monogramBadge(initial),
-            ),
-          )
-        else
-          _monogramBadge(initial),
-        const SizedBox(width: 6),
-        Text(
-          app.label,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: _fontSize,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _monogramBadge(String initial) {
-    return Container(
-      width: _iconH,
-      height: _iconH,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: Color(app.brandColorHex).withValues(alpha: 0.28),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: Color(app.brandColorHex).withValues(alpha: 0.65)),
-      ),
-      child: Text(
-        initial,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 12,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    if (app.localIconPath != null && app.localIconPath!.isNotEmpty) {
-      return FittedBox(
-        fit: BoxFit.scaleDown,
-        child: _customAppLockup(),
-      );
-    }
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: switch (app.id) {
@@ -369,7 +306,30 @@ class _BrandLockupV16 extends StatelessWidget {
         'monomax' => _wordmarkLogo('assets/icons/logo_monomax.png', maxHeight: 26, maxWidth: 92),
         'oned' => _wordmarkLogo('assets/icons/logo_oned.png', maxHeight: 28, maxWidth: 84),
         'viu' => _wordmarkLogo('assets/icons/logo_viu.png', maxHeight: 28, maxWidth: 80),
-        _ => _customAppLockup(),
+        _ => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: _iconH,
+                height: _iconH,
+                decoration: BoxDecoration(
+                  color: Color(app.brandColorHex).withValues(alpha: 0.24),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: Color(app.brandColorHex).withValues(alpha: 0.55)),
+                ),
+                child: const Icon(Icons.live_tv_rounded, color: Colors.white, size: 14),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                app.label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: _fontSize,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
       },
     );
   }

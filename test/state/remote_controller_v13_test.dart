@@ -7,7 +7,7 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v23.dart';
+import 'package:tv_remote_app/services/update_checker_v24.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
 
@@ -199,26 +199,11 @@ class _FakeTransportV16 implements TvTransportV13 {
       };
 
   @override
-  Future<String?> pickImageFile() async => null;
-
-  @override
   Future<Map<String, dynamic>?> adbInstallApk(String host, String localPath) async {
     if (!adbAvailable) return {'ok': false, 'message': 'offline'};
     installedApkPaths.add(localPath);
     return {'ok': true, 'message': 'Success'};
   }
-
-  @override
-  Future<List<String>> adbListInstalledApps(String host) async => const [
-        'com.custom.cinema',
-        'org.smarttube.stable',
-      ];
-
-  @override
-  Future<Map<String, dynamic>?> adbFetchAppIcon(String host, String packageName) async => {
-        'path': '/tmp/$packageName.png',
-        'brandColorHex': 0xFF0A84FF,
-      };
 
   void dispose() {
     _events.close();
@@ -235,7 +220,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV23(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV24(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -265,7 +250,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV23(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV24(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -299,7 +284,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV23(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV24(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -346,7 +331,7 @@ void main() {
     final transport = _FakeTransportV16()..adbAvailable = true;
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV23(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV24(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -371,7 +356,7 @@ void main() {
     final transport = _FakeTransportV16()..adbAvailable = true;
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV23(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV24(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -406,12 +391,12 @@ void main() {
     expect(transport.boosted, isTrue);
   });
 
-  test('v23 theme preset, APK installer, and custom TV app card assignment work end-to-end', () async {
+  test('v24 theme preset and APK installer work end-to-end', () async {
     SharedPreferences.setMockInitialValues({});
     final transport = _FakeTransportV16()..adbAvailable = true;
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV23(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV24(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -427,10 +412,5 @@ void main() {
 
     expect(await ctrl.pickAndInstallApkToTv(), isTrue);
     expect(transport.installedApkPaths, equals(['/tmp/smarttube.apk']));
-
-    await ctrl.assignTvAppToSlot(slotIndex: 5, packageName: 'com.custom.cinema', customLabel: 'My Cinema');
-    expect(ctrl.shortcuts[5].label, equals('My Cinema'));
-    expect(ctrl.shortcuts[5].packageName, equals('com.custom.cinema'));
-    expect(ctrl.shortcuts[5].localIconPath, equals('/tmp/com.custom.cinema.png'));
   });
 }

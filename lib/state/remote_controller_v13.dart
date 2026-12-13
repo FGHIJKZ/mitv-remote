@@ -11,7 +11,7 @@ import '../protocol/ir_patterns.dart';
 import '../protocol/polo_codec.dart';
 import '../protocol/proto_wire.dart';
 import '../protocol/remote_codec_v4.dart';
-import '../services/update_checker_v23.dart';
+import '../services/update_checker_v24.dart';
 import '../services/youtube_link_parser_v14.dart';
 import '../theme/app_theme_v2.dart';
 
@@ -81,10 +81,7 @@ abstract interface class TvTransportV13 {
   Future<bool> adbSetSoundPreset(String host, String preset);
   Future<Map<String, dynamic>?> adbBoostTv(String host);
   Future<Map<String, dynamic>?> pickApkFile();
-  Future<String?> pickImageFile();
   Future<Map<String, dynamic>?> adbInstallApk(String host, String localPath);
-  Future<List<String>> adbListInstalledApps(String host);
-  Future<Map<String, dynamic>?> adbFetchAppIcon(String host, String packageName);
 }
 
 class MethodChannelTvTransportV13 implements TvTransportV13 {
@@ -426,15 +423,6 @@ class MethodChannelTvTransportV13 implements TvTransportV13 {
   }
 
   @override
-  Future<String?> pickImageFile() async {
-    try {
-      return await _system.invokeMethod<String>('pickImageFile');
-    } catch (_) {
-      return null;
-    }
-  }
-
-  @override
   Future<Map<String, dynamic>?> adbInstallApk(String host, String localPath) async {
     try {
       final raw = await _adbMethod.invokeMethod<Map<Object?, Object?>>('installApk', {
@@ -447,41 +435,16 @@ class MethodChannelTvTransportV13 implements TvTransportV13 {
       return null;
     }
   }
-
-  @override
-  Future<List<String>> adbListInstalledApps(String host) async {
-    try {
-      final raw = await _adbMethod.invokeMethod<List<dynamic>>('listInstalledApps', {'host': host});
-      if (raw == null) return const [];
-      return raw.whereType<String>().toList();
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  @override
-  Future<Map<String, dynamic>?> adbFetchAppIcon(String host, String packageName) async {
-    try {
-      final raw = await _adbMethod.invokeMethod<Map<Object?, Object?>>('fetchAppIcon', {
-        'host': host,
-        'packageName': packageName,
-      });
-      if (raw == null) return null;
-      return Map<String, dynamic>.from(raw);
-    } catch (_) {
-      return null;
-    }
-  }
 }
 
 class RemoteControllerV13 extends ChangeNotifier {
   RemoteControllerV13({
     TvTransportV13? transport,
-    UpdateCheckerV23? updateChecker,
+    UpdateCheckerV24? updateChecker,
     this.reconnectBaseDelay = const Duration(milliseconds: 1500),
     this.watchdogTimeout = const Duration(seconds: 60),
   })  : _transport = transport ?? MethodChannelTvTransportV13(),
-        _updateChecker = updateChecker ?? UpdateCheckerV23();
+        _updateChecker = updateChecker ?? UpdateCheckerV24();
 
   static const _prefSavedTv = 'saved_tv_device_v3';
   static const _prefPairedIps = 'paired_tv_ips_v3';
@@ -492,7 +455,7 @@ class RemoteControllerV13 extends ChangeNotifier {
   static const String _remoteChannel = 'remote';
 
   final TvTransportV13 _transport;
-  final UpdateCheckerV23 _updateChecker;
+  final UpdateCheckerV24 _updateChecker;
   final Duration reconnectBaseDelay;
   final Duration watchdogTimeout;
 
@@ -531,11 +494,9 @@ class RemoteControllerV13 extends ChangeNotifier {
   String? thaiStatusNotice;
   String? errorMessage;
 
-  AppUpdateInfoV23? availableUpdate;
+  AppUpdateInfoV24? availableUpdate;
   bool isBoostingTv = false;
   bool isInstallingApk = false;
-  bool isLoadingTvApps = false;
-  List<String> tvInstalledPackages = const [];
   AppThemePresetV23 themePreset = AppThemePresetV23.midnight;
   bool isCheckingUpdate = false;
   bool isDownloadingUpdate = false;
@@ -637,7 +598,7 @@ class RemoteControllerV13 extends ChangeNotifier {
       final info = await _updateChecker.checkForUpdate();
       availableUpdate = info;
       if (!silent && info == null) {
-        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV23.currentVersionName})';
+        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV24.currentVersionName})';
       }
     } finally {
       isCheckingUpdate = false;
@@ -1241,104 +1202,6 @@ class RemoteControllerV13 extends ChangeNotifier {
       isInstallingApk = false;
       if (!_disposed) notifyListeners();
     }
-  }
-
-  Future<List<String>> loadTvInstalledApps() async {
-    final tv = activeTv;
-    if (tv == null) return const [];
-    if (isLoadingTvApps) return tvInstalledPackages;
-    isLoadingTvApps = true;
-    notifyListeners();
-    try {
-      final pkgs = await _transport.adbListInstalledApps(tv.ip);
-      if (_disposed) return pkgs;
-      tvInstalledPackages = pkgs;
-      return pkgs;
-    } finally {
-      isLoadingTvApps = false;
-      if (!_disposed) notifyListeners();
-    }
-  }
-
-  Future<String?> pickCustomCardImage() => _transport.pickImageFile();
-
-  Future<void> assignTvAppToSlot({
-    required int slotIndex,
-    required String packageName,
-    String? customLabel,
-    String? customIconPath,
-  }) async {
-    if (slotIndex < 0 || slotIndex >= shortcuts.length) return;
-    final pkg = packageName.trim();
-    if (pkg.isEmpty) return;
-
-    // If package matches a built-in preset and user didn't pick a custom image, reuse crisp preset.
-    final builtIn = AppShortcutV2.presets.where((p) =>
-        p.packageName == pkg || AppShortcutV2.candidatePackagesFor(p).contains(pkg));
-    if (builtIn.isNotEmpty && (customIconPath == null || customIconPath.isEmpty)) {
-      final preset = builtIn.first;
-      await updateShortcut(
-        slotIndex,
-        AppShortcutV2(
-          id: preset.id,
-          label: (customLabel != null && customLabel.trim().isNotEmpty)
-              ? customLabel.trim()
-              : preset.label,
-          packageName: pkg,
-          launchStrategy: preset.launchStrategy,
-          appLink: preset.appLink,
-          homeSlotIndex: preset.homeSlotIndex,
-          assetPath: preset.assetPath,
-          brandColorHex: preset.brandColorHex,
-        ),
-      );
-      thaiStatusNotice = 'อัปเดตการ์ดช่อง ${slotIndex + 1} เป็น ${preset.label} แล้ว';
-      notifyListeners();
-      return;
-    }
-
-    String? iconPath = customIconPath;
-    int brandColorHex = _paletteColorForPackage(pkg);
-    final tv = activeTv;
-    if ((iconPath == null || iconPath.isEmpty) && tv != null) {
-      final fetched = await _transport.adbFetchAppIcon(tv.ip, pkg);
-      if (fetched != null) {
-        iconPath = fetched['path'] as String?;
-        final hex = (fetched['brandColorHex'] as num?)?.toInt();
-        if (hex != null) brandColorHex = hex;
-      }
-    }
-
-    final label = (customLabel != null && customLabel.trim().isNotEmpty)
-        ? customLabel.trim()
-        : AppShortcutV2.friendlyAppName(pkg);
-
-    await updateShortcut(
-      slotIndex,
-      AppShortcutV2(
-        id: 'custom_$pkg',
-        label: label,
-        packageName: pkg,
-        launchStrategy: AppLaunchStrategy.appLink,
-        localIconPath: iconPath,
-        brandColorHex: brandColorHex,
-      ),
-    );
-    thaiStatusNotice = 'เพิ่มการ์ด "$label" ในช่อง ${slotIndex + 1} แล้ว';
-    notifyListeners();
-  }
-
-  static int _paletteColorForPackage(String pkg) {
-    const colors = [
-      0xFF0A84FF,
-      0xFF5E5CE6,
-      0xFF30D158,
-      0xFFFF9F0A,
-      0xFFBF5AF2,
-      0xFF64D2FF,
-      0xFFFF375F,
-    ];
-    return colors[pkg.hashCode.abs() % colors.length];
   }
 
   Future<void> openTvSettings({

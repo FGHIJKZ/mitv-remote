@@ -11,7 +11,6 @@ class AppShortcutV2 {
     this.appLink = '',
     this.homeSlotIndex = 0,
     this.assetPath,
-    this.localIconPath,
     this.brandColorHex = 0xFF38BDF8,
   });
 
@@ -22,7 +21,6 @@ class AppShortcutV2 {
   final String appLink;
   final int homeSlotIndex;
   final String? assetPath;
-  final String? localIconPath;
   final int brandColorHex;
 
   Map<String, dynamic> toJson() => {
@@ -33,7 +31,6 @@ class AppShortcutV2 {
         'appLink': appLink,
         'homeSlotIndex': homeSlotIndex,
         'assetPath': assetPath,
-        'localIconPath': localIconPath,
         'brandColorHex': brandColorHex,
       };
 
@@ -50,7 +47,6 @@ class AppShortcutV2 {
       appLink: (json['appLink'] as String?) ?? '',
       homeSlotIndex: (json['homeSlotIndex'] as int?) ?? 0,
       assetPath: json['assetPath'] as String?,
-      localIconPath: json['localIconPath'] as String?,
       brandColorHex: (json['brandColorHex'] as int?) ?? 0xFF38BDF8,
     );
   }
