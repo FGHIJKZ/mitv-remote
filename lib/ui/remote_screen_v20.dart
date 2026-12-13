@@ -13,7 +13,7 @@ import 'widgets/discovery_pairing_sheet_v13.dart';
 import 'widgets/touchpad_control_v20.dart';
 import 'widgets/update_dialog_v13.dart';
 import 'widgets/utility_sheets_v2.dart';
-import 'widgets/utility_sheets_v35.dart';
+import 'widgets/utility_sheets_v36.dart';
 
 class RemoteScreenV20 extends StatefulWidget {
   const RemoteScreenV20({super.key, required this.controller});
@@ -25,20 +25,13 @@ class RemoteScreenV20 extends StatefulWidget {
 }
 
 class _RemoteScreenV20State extends State<RemoteScreenV20> {
-  static const double _volSwipeStepPx = 5.0;
-  static const Duration _volDrainInterval = Duration(milliseconds: 35);
-  static const int _maxPendingVolLead = 6;
-
   bool _updateDialogOpen = false;
   int? _shownUpdateVersionCode;
 
-  bool _isDraggingVol = false;
+  int? _draggingVol;
   int? _draggingBacklight;
   int? _syncedVolLevel;
   double _fallbackVolFraction = 0.5;
-  double _volDragAccX = 0;
-  int _pendingVolSteps = 0;
-  Timer? _volDrainTimer;
   Timer? _volReleaseTimer;
 
   RemoteControllerV13 get controller => widget.controller;
@@ -67,7 +60,6 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
 
   @override
   void dispose() {
-    _volDrainTimer?.cancel();
     _volReleaseTimer?.cancel();
     controller.removeListener(_onControllerChanged);
     super.dispose();
@@ -75,9 +67,8 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
 
   void _onControllerChanged() {
     _maybeShowUpdateDialog();
-    if (!_isDraggingVol &&
+    if (_draggingVol == null &&
         _syncedVolLevel != null &&
-        _pendingVolSteps == 0 &&
         controller.volumeLevel == _syncedVolLevel) {
       _volReleaseTimer?.cancel();
       if (mounted) {
@@ -103,81 +94,15 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
             (_fallbackVolFraction + (isUp ? 0.04 : -0.04)).clamp(0.0, 1.0);
       }
     });
-    if (!_isDraggingVol) {
-      _scheduleVolRelease();
-    }
+    _scheduleVolRelease();
   }
 
   void _scheduleVolRelease() {
     _volReleaseTimer?.cancel();
     _volReleaseTimer = Timer(const Duration(milliseconds: 650), () {
-      if (!mounted || _isDraggingVol || _pendingVolSteps != 0) return;
+      if (!mounted || _draggingVol != null) return;
       setState(() => _syncedVolLevel = null);
     });
-  }
-
-  void _ensureVolDrainTimer() {
-    if (_volDrainTimer != null && _volDrainTimer!.isActive) return;
-    if (_pendingVolSteps == 0) return;
-
-    final firstUp = _pendingVolSteps > 0;
-    _pendingVolSteps += firstUp ? -1 : 1;
-    _sendOneVolStep(firstUp);
-
-    if (_pendingVolSteps == 0) return;
-    _volDrainTimer = Timer.periodic(_volDrainInterval, (timer) {
-      if (!mounted || _pendingVolSteps == 0) {
-        timer.cancel();
-        _volDrainTimer = null;
-        return;
-      }
-      final up = _pendingVolSteps > 0;
-      _pendingVolSteps += up ? -1 : 1;
-      _sendOneVolStep(up);
-      if (_pendingVolSteps == 0) {
-        timer.cancel();
-        _volDrainTimer = null;
-      }
-    });
-  }
-
-  void _onVolDragStart() {
-    _volReleaseTimer?.cancel();
-    _volDragAccX = 0;
-    setState(() {
-      _isDraggingVol = true;
-      if (controller.volumeLevel != null) {
-        _syncedVolLevel ??= controller.volumeLevel!;
-      }
-    });
-  }
-
-  void _onVolDragUpdate(double dx) {
-    _volDragAccX += dx;
-    var queued = false;
-    while (_volDragAccX >= _volSwipeStepPx) {
-      _volDragAccX -= _volSwipeStepPx;
-      if (_pendingVolSteps < _maxPendingVolLead) {
-        _pendingVolSteps++;
-        queued = true;
-      }
-    }
-    while (_volDragAccX <= -_volSwipeStepPx) {
-      _volDragAccX += _volSwipeStepPx;
-      if (_pendingVolSteps > -_maxPendingVolLead) {
-        _pendingVolSteps--;
-        queued = true;
-      }
-    }
-    if (queued) {
-      _ensureVolDrainTimer();
-    }
-  }
-
-  void _onVolDragEnd() {
-    _volDragAccX = 0;
-    setState(() => _isDraggingVol = false);
-    _scheduleVolRelease();
   }
 
   void _maybeShowUpdateDialog() {
@@ -248,7 +173,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => QuickToolsSheetV35(controller: controller),
+      builder: (_) => QuickToolsSheetV36(controller: controller),
     );
   }
 
@@ -259,7 +184,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => PowerMenuSheetV35(controller: controller),
+      builder: (_) => PowerMenuSheetV36(controller: controller),
     );
   }
 
@@ -287,7 +212,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
                 : controller.activeTv!.displayName;
 
         final volMax = _effectiveVolMax;
-        final activeVolLevel = _syncedVolLevel ?? controller.volumeLevel;
+        final activeVolLevel = _draggingVol ?? _syncedVolLevel ?? controller.volumeLevel;
         final displayVolFraction = activeVolLevel != null
             ? (activeVolLevel / volMax).clamp(0.0, 1.0)
             : _fallbackVolFraction;
@@ -650,11 +575,26 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
                                                 icon: controller.volumeMuted
                                                     ? Icons.volume_off_rounded
                                                     : Icons.volume_up_rounded,
-                                                semanticLabel: 'ระดับเสียงทีวี $displayVolShort ปัดขึ้นลงเพื่อปรับเสียง',
-                                                isActiveDrag: _isDraggingVol,
-                                                onVerticalDragStart: _onVolDragStart,
-                                                onVerticalDragDelta: (dy) => _onVolDragUpdate(-dy),
-                                                onVerticalDragEnd: _onVolDragEnd,
+                                                semanticLabel: 'ระดับเสียงทีวี $displayVolShort ปัดขึ้นลงเพื่อปรับเสียง แตะครึ่งบนหรือล่างเพื่อขยับทีละ 1',
+                                                isActiveDrag: _draggingVol != null,
+                                                onDragFraction: (f) {
+                                                  final target = (f * volMax).round().clamp(0, volMax);
+                                                  if (_draggingVol != target) {
+                                                    HapticFeedback.selectionClick();
+                                                    setState(() => _draggingVol = target);
+                                                  }
+                                                },
+                                                onVerticalDragEnd: () {
+                                                  final committed = _draggingVol;
+                                                  if (committed != null) {
+                                                    setState(() {
+                                                      _draggingVol = null;
+                                                      _syncedVolLevel = committed;
+                                                    });
+                                                    _scheduleVolRelease();
+                                                    unawaited(controller.setTvVolume(committed));
+                                                  }
+                                                },
                                                 onTapFraction: (f) => _sendOneVolStep(f >= 0.5),
                                               ),
                                             ),
@@ -979,8 +919,6 @@ class _VerticalControlCapsuleV34 extends StatelessWidget {
     required this.icon,
     required this.semanticLabel,
     required this.isActiveDrag,
-    this.onVerticalDragStart,
-    this.onVerticalDragDelta,
     this.onDragFraction,
     this.onVerticalDragEnd,
     this.onTapFraction,
@@ -993,8 +931,6 @@ class _VerticalControlCapsuleV34 extends StatelessWidget {
   final IconData icon;
   final String semanticLabel;
   final bool isActiveDrag;
-  final VoidCallback? onVerticalDragStart;
-  final ValueChanged<double>? onVerticalDragDelta;
   final ValueChanged<double>? onDragFraction;
   final VoidCallback? onVerticalDragEnd;
   final ValueChanged<double>? onTapFraction;
@@ -1047,9 +983,7 @@ class _VerticalControlCapsuleV34 extends StatelessWidget {
                 onTapFraction!(localYToFraction(d.localPosition.dy));
               }
             },
-            onVerticalDragStart: (_) => onVerticalDragStart?.call(),
             onVerticalDragUpdate: (d) {
-              onVerticalDragDelta?.call(d.delta.dy);
               if (h > 0 && onDragFraction != null) {
                 onDragFraction!(localYToFraction(d.localPosition.dy));
               }

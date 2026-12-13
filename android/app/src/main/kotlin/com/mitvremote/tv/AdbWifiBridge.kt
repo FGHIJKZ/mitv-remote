@@ -266,15 +266,35 @@ class AdbWifiBridge(
                     }
                 }
             }
+            "setVolume" -> {
+                val host = call.argument<String>("host") ?: return result.success(false)
+                val value = (call.argument<Int>("value") ?: 0).coerceIn(0, 100)
+                executor.execute {
+                    val cmd = "(media volume --stream 3 --set $value --show >/dev/null 2>&1 || " +
+                        "cmd media_session volume --stream 3 --set $value --show >/dev/null 2>&1) && echo VOL_OK"
+                    val out = runAdbShell(host, cmd, authWaitMs = 4500)
+                    val ok = out != null && out.contains("VOL_OK")
+                    mainHandler.post { result.success(ok) }
+                }
+            }
             "smartPlayPause" -> {
                 val host = call.argument<String>("host") ?: return result.success(false)
                 executor.execute {
-                    val cmd = "ACT=\$(dumpsys media_session | grep -A 6 'active=true' | grep -o 'actions=[0-9]*' | head -n 1 | cut -d= -f2); " +
+                    val cmd = "B=\$(dumpsys audio | grep -c 'state:started.*USAGE_MEDIA'); " +
+                        "ACT=\$(dumpsys media_session | grep -A 6 'active=true' | grep -o 'actions=[0-9]*' | head -n 1 | cut -d= -f2); " +
                         "if [ -n \"\$ACT\" ] && [ \$((ACT & 518)) -ne 0 ]; then " +
                         "input keyevent 85 && echo PP_MEDIA; " +
-                        "else input keyevent 23 && echo PP_OK; fi"
-                    val out = runAdbShell(host, cmd, authWaitMs = 3500)
-                    val ok = out != null && (out.contains("PP_MEDIA") || out.contains("PP_OK"))
+                        "else " +
+                        "input keyevent 85; (sleep 0.22 2>/dev/null || sleep 1); " +
+                        "A=\$(dumpsys audio | grep -c 'state:started.*USAGE_MEDIA'); " +
+                        "if [ \"\$A\" != \"\$B\" ]; then echo PP_MEDIA; " +
+                        "else input keyevent 23; (sleep 0.22 2>/dev/null || sleep 1); " +
+                        "A2=\$(dumpsys audio | grep -c 'state:started.*USAGE_MEDIA'); " +
+                        "if [ \"\$A2\" != \"\$B\" ]; then echo PP_OK1; " +
+                        "else input keyevent 23 && echo PP_OK2; fi; fi; fi"
+                    val out = runAdbShell(host, cmd, authWaitMs = 4500, shellTimeoutMs = 5000)
+                    val ok = out != null &&
+                        (out.contains("PP_MEDIA") || out.contains("PP_OK1") || out.contains("PP_OK2"))
                     mainHandler.post { result.success(ok) }
                 }
             }

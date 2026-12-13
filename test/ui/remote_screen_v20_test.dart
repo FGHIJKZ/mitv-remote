@@ -8,7 +8,7 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v35.dart';
+import 'package:tv_remote_app/services/update_checker_v36.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
 import 'package:tv_remote_app/ui/remote_screen_v20.dart';
@@ -23,6 +23,7 @@ class _UiFakeTransportV20 implements TvTransportV13 {
   final List<(int keyCode, int direction)> sentKeys = [];
   final List<String> sentAppLinks = [];
   final List<int> setBacklights = [];
+  final List<int> setVolumes = [];
   final List<bool> setPictureOffs = [];
   final List<String> setSoundPresets = [];
   bool boosted = false;
@@ -149,6 +150,12 @@ class _UiFakeTransportV20 implements TvTransportV13 {
   }
 
   @override
+  Future<bool> adbSetVolume(String host, int value) async {
+    setVolumes.add(value);
+    return true;
+  }
+
+  @override
   Future<bool> adbSetPictureOff(String host, bool off) async {
     setPictureOffs.add(off);
     return true;
@@ -219,7 +226,7 @@ void main() {
       final transport = _UiFakeTransportV20();
       final ctrl = RemoteControllerV13(
         transport: transport,
-        updateChecker: UpdateCheckerV35(fetcher: (_) async => null),
+        updateChecker: UpdateCheckerV36(fetcher: (_) async => null),
         reconnectBaseDelay: const Duration(seconds: 30),
       );
       addTearDown(() {
@@ -252,6 +259,17 @@ void main() {
       expect(tester.getBottomRight(find.byKey(const Key('btn_voice_v12'))).dy, greaterThan(740));
       expect(tester.getSize(touchpadFinder).height, inInclusiveRange(210, 252));
       expect(tester.getSize(find.byKey(const Key('control_center_deck_v34'))).height, equals(122));
+
+      // Control Center vertical volume: tap top = +1 step, vertical drag = direct 1:1 adbSetVolume
+      transport.sentKeys.clear();
+      final volBox = tester.getRect(find.byKey(const Key('vol_cc_capsule_v34')));
+      await tester.tapAt(Offset(volBox.center.dx, volBox.top + volBox.height * 0.2));
+      await tester.pump();
+      expect(transport.sentKeys, contains((RemoteKeyCodeV4.volumeUp, RemoteDirectionV4.short)));
+
+      await tester.drag(find.byKey(const Key('vol_cc_capsule_v34')), const Offset(0, -40));
+      await tester.pumpAndSettle();
+      expect(transport.setVolumes, isNotEmpty);
 
       // Control Center vertical brightness tap sets backlight, Screen Off & Night Mode & Mute work directly
       final brightBox = tester.getRect(find.byKey(const Key('brightness_cc_capsule_v34')));

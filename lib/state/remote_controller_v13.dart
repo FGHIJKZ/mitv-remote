@@ -11,7 +11,7 @@ import '../protocol/ir_patterns.dart';
 import '../protocol/polo_codec.dart';
 import '../protocol/proto_wire.dart';
 import '../protocol/remote_codec_v4.dart';
-import '../services/update_checker_v35.dart';
+import '../services/update_checker_v36.dart';
 import '../services/youtube_link_parser_v14.dart';
 import '../theme/app_theme_v2.dart';
 
@@ -76,6 +76,7 @@ abstract interface class TvTransportV13 {
   Future<bool> adbOpenSettings(String host);
   Future<Map<String, dynamic>?> adbGetTvStatus(String host);
   Future<bool> adbSetBacklight(String host, int value);
+  Future<bool> adbSetVolume(String host, int value);
   Future<bool> adbSetPictureOff(String host, bool off);
   Future<bool> adbSetNightVisual(String host, int backlight, bool blueLight);
   Future<bool> adbSetSoundPreset(String host, String preset);
@@ -364,6 +365,19 @@ class MethodChannelTvTransportV13 implements TvTransportV13 {
   }
 
   @override
+  Future<bool> adbSetVolume(String host, int value) async {
+    try {
+      return (await _adbMethod.invokeMethod<bool>('setVolume', {
+            'host': host,
+            'value': value.clamp(0, 100),
+          })) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
   Future<bool> adbSetPictureOff(String host, bool off) async {
     try {
       return (await _adbMethod.invokeMethod<bool>('setPictureOff', {
@@ -470,11 +484,11 @@ class MethodChannelTvTransportV13 implements TvTransportV13 {
 class RemoteControllerV13 extends ChangeNotifier {
   RemoteControllerV13({
     TvTransportV13? transport,
-    UpdateCheckerV35? updateChecker,
+    UpdateCheckerV36? updateChecker,
     this.reconnectBaseDelay = const Duration(milliseconds: 1500),
     this.watchdogTimeout = const Duration(seconds: 60),
   })  : _transport = transport ?? MethodChannelTvTransportV13(),
-        _updateChecker = updateChecker ?? UpdateCheckerV35();
+        _updateChecker = updateChecker ?? UpdateCheckerV36();
 
   static const _prefSavedTv = 'saved_tv_device_v3';
   static const _prefPairedIps = 'paired_tv_ips_v3';
@@ -485,7 +499,7 @@ class RemoteControllerV13 extends ChangeNotifier {
   static const String _remoteChannel = 'remote';
 
   final TvTransportV13 _transport;
-  final UpdateCheckerV35 _updateChecker;
+  final UpdateCheckerV36 _updateChecker;
   final Duration reconnectBaseDelay;
   final Duration watchdogTimeout;
 
@@ -524,7 +538,7 @@ class RemoteControllerV13 extends ChangeNotifier {
   String? thaiStatusNotice;
   String? errorMessage;
 
-  AppUpdateInfoV35? availableUpdate;
+  AppUpdateInfoV36? availableUpdate;
   bool isBoostingTv = false;
   bool isInstallingApk = false;
   AppThemePresetV23 themePreset = AppThemePresetV23.midnight;
@@ -628,7 +642,7 @@ class RemoteControllerV13 extends ChangeNotifier {
       final info = await _updateChecker.checkForUpdate();
       availableUpdate = info;
       if (!silent && info == null) {
-        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV35.currentVersionName})';
+        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV36.currentVersionName})';
       }
     } finally {
       isCheckingUpdate = false;
@@ -1021,6 +1035,35 @@ class RemoteControllerV13 extends ChangeNotifier {
       notifyListeners();
     }
     return ok;
+  }
+
+  Future<bool> setTvVolume(int level) async {
+    final maxVol = (volumeMax == null || volumeMax == 0) ? 100 : volumeMax!;
+    final target = level.clamp(0, maxVol);
+    final prev = volumeLevel;
+    volumeLevel = target;
+    if (target > 0) volumeMuted = false;
+    notifyListeners();
+
+    final tv = activeTv;
+    if (controlMode != ControlModeV13.ir && tv != null) {
+      final ok = await _transport.adbSetVolume(tv.ip, target);
+      if (ok) return true;
+    }
+
+    // Fallback: step delta via Remote v2 / IR when ADB is unavailable
+    if (prev != null && prev != target) {
+      final isUp = target > prev;
+      final steps = (target - prev).abs().clamp(1, 20);
+      for (var i = 0; i < steps; i++) {
+        await sendKey(
+          isUp ? RemoteKeyCodeV4.volumeUp : RemoteKeyCodeV4.volumeDown,
+          irFallback: isUp ? IrAction.volumeUp : IrAction.volumeDown,
+        );
+      }
+      return true;
+    }
+    return false;
   }
 
   Future<bool> toggleNightMode() async {
