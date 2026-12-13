@@ -8,7 +8,7 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v32.dart';
+import 'package:tv_remote_app/services/update_checker_v33.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
 import 'package:tv_remote_app/ui/remote_screen_v20.dart';
@@ -219,7 +219,7 @@ void main() {
       final transport = _UiFakeTransportV20();
       final ctrl = RemoteControllerV13(
         transport: transport,
-        updateChecker: UpdateCheckerV32(fetcher: (_) async => null),
+        updateChecker: UpdateCheckerV33(fetcher: (_) async => null),
         reconnectBaseDelay: const Duration(seconds: 30),
       );
       addTearDown(() {
@@ -245,10 +245,26 @@ void main() {
       final touchpadFinder = find.byKey(const Key('touchpad_surface_v20'));
       expect(touchpadFinder, findsOneWidget);
 
-      // Vertical layout spans full screen height (top header near top, dock near bottom, expanded touchpad)
+      // Vertical layout spans full screen height with balanced touchpad proportion & main-screen Display card
       expect(tester.getTopLeft(find.byKey(const Key('btn_power_v12'))).dy, lessThan(40));
-      expect(tester.getBottomRight(find.byKey(const Key('btn_voice_v12'))).dy, greaterThan(760));
-      expect(tester.getSize(touchpadFinder).height, greaterThan(260));
+      expect(tester.getBottomRight(find.byKey(const Key('btn_voice_v12'))).dy, greaterThan(740));
+      expect(tester.getSize(touchpadFinder).height, inInclusiveRange(192, 232));
+      expect(find.byKey(const Key('card_display_controls_v33')), findsOneWidget);
+      expect(find.byKey(const Key('brightness_slim_v30')), findsOneWidget);
+
+      // Main-screen Brightness, Screen Off, and Night Mode controls
+      await tester.tap(find.byKey(const Key('btn_backlight_down_v20')));
+      await tester.pump();
+      expect(transport.setBacklights, contains(70));
+
+      await tester.tap(find.byKey(const Key('chip_audio_only_v20')));
+      await tester.pump();
+      expect(transport.setPictureOffs, equals([true]));
+
+      await tester.tap(find.byKey(const Key('chip_night_mode_v20')));
+      await tester.pump();
+      expect(transport.setBacklights, contains(35));
+      expect(transport.setSoundPresets, contains('night'));
 
       // Play/Pause button triggers smart Play/Pause
       await tester.tap(find.byKey(const Key('btn_play_pause_v12')));
@@ -300,7 +316,7 @@ void main() {
         ]),
       );
 
-      // 5) Open QuickTools (iOS Liquid Glass v22) -> verify 5 pruned items are absent, true screen-off, backlight, night, sound presets, boost
+      // 5) Open QuickTools -> verify pruned items are absent, sound presets, boost, theme switcher
       await tester.tap(find.byKey(const Key('btn_more_tools_v12')));
       await tester.pumpAndSettle();
       expect(find.text('CH -'), findsNothing);
@@ -311,20 +327,6 @@ void main() {
       expect(find.byKey(const Key('btn_paste_youtube_v12')), findsNothing);
       expect(find.byKey(const Key('btn_adb_authorize_v19')), findsNothing);
       expect(find.byKey(const Key('tv_status_pill_v20')), findsOneWidget);
-      expect(find.byKey(const Key('brightness_slim_v30')), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('btn_backlight_down_v20')));
-      await tester.pump();
-      expect(transport.setBacklights, contains(70));
-
-      await tester.tap(find.byKey(const Key('chip_audio_only_v20')));
-      await tester.pump();
-      expect(transport.setPictureOffs, equals([true]));
-
-      await tester.tap(find.byKey(const Key('chip_night_mode_v20')));
-      await tester.pump();
-      expect(transport.setBacklights, contains(35));
-      expect(transport.setSoundPresets, contains('night'));
 
       await tester.ensureVisible(find.byKey(const Key('chip_sound_cinema_v20')));
       await tester.tap(find.byKey(const Key('chip_sound_cinema_v20')));
@@ -341,14 +343,14 @@ void main() {
       await tester.tap(find.byKey(const Key('btn_theme_graphite_v23')));
       await tester.pumpAndSettle();
       expect(ctrl.themePreset, equals(AppThemePresetV23.graphite));
-      expect(find.byKey(const Key('brightness_capsule_v30')), findsOneWidget);
       expect(find.byKey(const Key('btn_install_apk_v23')), findsOneWidget);
       expect(find.byKey(const Key('btn_manage_cards_v23')), findsNothing);
 
-      // 6) Close QuickTools -> verify Graphite main screen now shows iOS capsule volume & floating glass dock
+      // 6) Close QuickTools -> verify Graphite main screen now shows iOS capsule volume, brightness capsule, & floating glass dock
       Navigator.of(tester.element(find.byKey(const Key('tv_status_pill_v20')))).pop();
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('vol_ios_capsule_v25')), findsOneWidget);
+      expect(find.byKey(const Key('brightness_capsule_v30')), findsOneWidget);
       expect(find.byKey(const Key('dock_floating_glass_v25')), findsOneWidget);
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

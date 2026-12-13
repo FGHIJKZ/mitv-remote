@@ -13,7 +13,7 @@ import 'widgets/discovery_pairing_sheet_v13.dart';
 import 'widgets/touchpad_control_v20.dart';
 import 'widgets/update_dialog_v13.dart';
 import 'widgets/utility_sheets_v2.dart';
-import 'widgets/utility_sheets_v32.dart';
+import 'widgets/utility_sheets_v33.dart';
 
 class RemoteScreenV20 extends StatefulWidget {
   const RemoteScreenV20({super.key, required this.controller});
@@ -49,7 +49,10 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
   void initState() {
     super.initState();
     controller.addListener(_onControllerChanged);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowUpdateDialog());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybeShowUpdateDialog();
+      unawaited(controller.refreshTvStatus());
+    });
   }
 
   @override
@@ -244,7 +247,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => QuickToolsSheetV32(controller: controller),
+      builder: (_) => QuickToolsSheetV33(controller: controller),
     );
   }
 
@@ -255,7 +258,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => PowerMenuSheetV32(controller: controller),
+      builder: (_) => PowerMenuSheetV33(controller: controller),
     );
   }
 
@@ -306,10 +309,85 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
             child: SafeArea(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final availHeight = (constraints.maxHeight - 16).clamp(0.0, double.infinity);
-                  final touchpadHeight = (availHeight - 475).clamp(220.0, 320.0);
+                  final availHeight = (constraints.maxHeight - 28).clamp(0.0, double.infinity);
+                  final touchpadHeight = (availHeight - 600).clamp(192.0, 232.0);
+                  final preset = controller.themePreset;
+                  final useCapsuleVolume =
+                      preset == AppThemePresetV23.graphite ||
+                      preset == AppThemePresetV23.cinema;
+                  final useFloatingDock =
+                      preset == AppThemePresetV23.graphite ||
+                      preset == AppThemePresetV23.cinema;
+                  final double? dockButtonRadius = switch (preset) {
+                    AppThemePresetV23.cinema => 16,
+                    AppThemePresetV23.amoled => 12,
+                    _ => null,
+                  };
+
+                  final dockRow = Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _RoundActionV20(
+                        key: const Key('btn_back_v12'),
+                        icon: Icons.undo_rounded,
+                        label: 'ย้อนกลับ',
+                        cornerRadius: dockButtonRadius,
+                        onTap: () => controller.sendKey(
+                          RemoteKeyCodeV4.back,
+                          irFallback: IrAction.back,
+                        ),
+                      ),
+                      _RoundActionV20(
+                        key: const Key('btn_home_v12'),
+                        icon: Icons.home_rounded,
+                        label: 'หน้าหลัก',
+                        cornerRadius: dockButtonRadius,
+                        onTap: () => controller.sendKey(
+                          RemoteKeyCodeV4.home,
+                          irFallback: IrAction.home,
+                        ),
+                      ),
+                      _RoundActionV20(
+                        key: const Key('btn_voice_v12'),
+                        icon: controller.isVoiceListening
+                            ? Icons.graphic_eq_rounded
+                            : Icons.mic_rounded,
+                        label: controller.isVoiceListening ? 'กำลังฟัง...' : 'สั่งด้วยเสียง',
+                        highlighted: true,
+                        cornerRadius: dockButtonRadius,
+                        activeAlert: controller.isVoiceListening,
+                        onTap: () => controller.toggleVoiceSearch(),
+                      ),
+                      _RoundActionV20(
+                        key: const Key('btn_keyboard_v12'),
+                        icon: Icons.keyboard_alt_outlined,
+                        label: 'พิมพ์',
+                        cornerRadius: dockButtonRadius,
+                        onTap: () => _openKeyboardSheet(context),
+                      ),
+                      _RoundActionV20(
+                        key: const Key('btn_play_pause_v12'),
+                        icon: Icons.play_arrow_rounded,
+                        cornerRadius: dockButtonRadius,
+                        iconWidget: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.play_arrow_rounded, size: 17),
+                            Transform.translate(
+                              offset: const Offset(-2, 0),
+                              child: const Icon(Icons.pause_rounded, size: 16),
+                            ),
+                          ],
+                        ),
+                        label: 'เล่น/หยุด',
+                        onTap: () => controller.sendPlayPause(),
+                      ),
+                    ],
+                  );
+
                   return SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 18),
                     child: Align(
                       alignment: Alignment.topCenter,
                       child: ConstrainedBox(
@@ -534,103 +612,25 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
                                     ),
                                   ],
 
-                                  const SizedBox(height: 12),
-
-                                  // UPPER-MIDDLE ZONE: 3x2 Dark Glassmorphism App Cards (2 swipeable pages = 12 apps)
-                                  AppShortcutsGridV16(
-                                    shortcuts: controller.shortcuts,
-                                    activePackage: controller.currentAppPackage,
-                                    onLaunch: controller.launchApp,
-                                    onSwap: controller.swapShortcuts,
-                                  ),
                                 ],
                               ),
 
-                              const SizedBox(height: 14),
+                              // SECTION 2: 3x2 App Cards Grid (2 swipeable pages = 12 apps)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: AppShortcutsGridV16(
+                                  shortcuts: controller.shortcuts,
+                                  activePackage: controller.currentAppPackage,
+                                  onLaunch: controller.launchApp,
+                                  onSwap: controller.swapShortcuts,
+                                ),
+                              ),
 
-                              // LOWER THUMB ZONE: Theme-Adaptive Volume Bar -> Touchpad -> Bottom 5-Button Dock
-                              Builder(
-                                builder: (context) {
-                                  final preset = controller.themePreset;
-                                  final useCapsuleVolume =
-                                      preset == AppThemePresetV23.graphite ||
-                                      preset == AppThemePresetV23.cinema;
-                                  final useFloatingDock =
-                                      preset == AppThemePresetV23.graphite ||
-                                      preset == AppThemePresetV23.cinema;
-                                  final double? dockButtonRadius = switch (preset) {
-                                    AppThemePresetV23.cinema => 16,
-                                    AppThemePresetV23.amoled => 12,
-                                    _ => null,
-                                  };
-
-                                  final dockRow = Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      _RoundActionV20(
-                                        key: const Key('btn_back_v12'),
-                                        icon: Icons.undo_rounded,
-                                        label: 'ย้อนกลับ',
-                                        cornerRadius: dockButtonRadius,
-                                        onTap: () => controller.sendKey(
-                                          RemoteKeyCodeV4.back,
-                                          irFallback: IrAction.back,
-                                        ),
-                                      ),
-                                      _RoundActionV20(
-                                        key: const Key('btn_home_v12'),
-                                        icon: Icons.home_rounded,
-                                        label: 'หน้าหลัก',
-                                        cornerRadius: dockButtonRadius,
-                                        onTap: () => controller.sendKey(
-                                          RemoteKeyCodeV4.home,
-                                          irFallback: IrAction.home,
-                                        ),
-                                      ),
-                                      _RoundActionV20(
-                                        key: const Key('btn_voice_v12'),
-                                        icon: controller.isVoiceListening
-                                            ? Icons.graphic_eq_rounded
-                                            : Icons.mic_rounded,
-                                        label: controller.isVoiceListening ? 'กำลังฟัง...' : 'สั่งด้วยเสียง',
-                                        highlighted: true,
-                                        cornerRadius: dockButtonRadius,
-                                        activeAlert: controller.isVoiceListening,
-                                        onTap: () => controller.toggleVoiceSearch(),
-                                      ),
-                                      _RoundActionV20(
-                                        key: const Key('btn_keyboard_v12'),
-                                        icon: Icons.keyboard_alt_outlined,
-                                        label: 'พิมพ์',
-                                        cornerRadius: dockButtonRadius,
-                                        onTap: () => _openKeyboardSheet(context),
-                                      ),
-                                      _RoundActionV20(
-                                        key: const Key('btn_play_pause_v12'),
-                                        icon: Icons.play_arrow_rounded,
-                                        cornerRadius: dockButtonRadius,
-                                        iconWidget: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          mainAxisAlignment: MainAxisAlignment.center,
-                                          children: [
-                                            const Icon(Icons.play_arrow_rounded, size: 17),
-                                            Transform.translate(
-                                              offset: const Offset(-2, 0),
-                                              child: const Icon(Icons.pause_rounded, size: 16),
-                                            ),
-                                          ],
-                                        ),
-                                        label: 'เล่น/หยุด',
-                                        onTap: () => controller.sendPlayPause(),
-                                      ),
-                                    ],
-                                  );
-
-                                  return Column(
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                                    children: [
-                                      if (useCapsuleVolume)
-                                        Container(
+                              // SECTION 3: Theme-Adaptive Volume Bar
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: useCapsuleVolume
+                                    ? Container(
                                           key: const Key('vol_ios_capsule_v25'),
                                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                                           decoration: BoxDecoration(
@@ -778,8 +778,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
                                             ],
                                           ),
                                         )
-                                      else
-                                        Container(
+                                    : Container(
                                           key: const Key('vol_classic_bar_v25'),
                                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                                           decoration: BoxDecoration(
@@ -941,66 +940,71 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
                                             ],
                                           ),
                                         ),
+                              ),
 
-                                      const SizedBox(height: 14),
+                              // SECTION 4: Theme-Adaptive Brightness + Night Mode + Screen Off
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: DisplayControlsCardV33(controller: controller),
+                              ),
 
-                                      // Theme-Adaptive Touchpad
-                                      TouchpadControlV20(
-                                        themePreset: preset,
-                                        height: touchpadHeight,
-                                        onKeyTap: (keyCode, irAction) =>
-                                            controller.sendKey(keyCode, irFallback: irAction),
-                                        onKeyHoldStart: (keyCode) {
-                                          if (controller.controlMode == ControlModeV13.ir &&
-                                              controller.hasIr) {
-                                            controller.sendIr(IrAction.ok);
-                                          } else {
-                                            controller.sendKey(
-                                              keyCode,
-                                              direction: RemoteDirectionV4.startLong,
-                                            );
-                                          }
-                                        },
-                                        onKeyHoldEnd: (keyCode) {
-                                          if (controller.controlMode != ControlModeV13.ir) {
-                                            controller.sendKey(
-                                              keyCode,
-                                              direction: RemoteDirectionV4.endLong,
-                                            );
-                                          }
-                                        },
-                                      ),
+                              // SECTION 5: Theme-Adaptive Touchpad
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: TouchpadControlV20(
+                                  themePreset: preset,
+                                  height: touchpadHeight,
+                                  onKeyTap: (keyCode, irAction) =>
+                                      controller.sendKey(keyCode, irFallback: irAction),
+                                  onKeyHoldStart: (keyCode) {
+                                    if (controller.controlMode == ControlModeV13.ir &&
+                                        controller.hasIr) {
+                                      controller.sendIr(IrAction.ok);
+                                    } else {
+                                      controller.sendKey(
+                                        keyCode,
+                                        direction: RemoteDirectionV4.startLong,
+                                      );
+                                    }
+                                  },
+                                  onKeyHoldEnd: (keyCode) {
+                                    if (controller.controlMode != ControlModeV13.ir) {
+                                      controller.sendKey(
+                                        keyCode,
+                                        direction: RemoteDirectionV4.endLong,
+                                      );
+                                    }
+                                  },
+                                ),
+                              ),
 
-                                      SizedBox(height: useFloatingDock ? 14 : 16),
-
-                                      if (useFloatingDock)
-                                        Container(
-                                          key: const Key('dock_floating_glass_v25'),
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                                          decoration: BoxDecoration(
-                                            color: tokens.glassFill,
-                                            borderRadius: BorderRadius.circular(
-                                              preset == AppThemePresetV23.cinema ? 22 : 30,
-                                            ),
-                                            border: Border.all(
-                                              color: tokens.glassBorder,
-                                              width: 0.9,
-                                            ),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: Colors.black.withValues(alpha: 0.28),
-                                                blurRadius: 16,
-                                                offset: const Offset(0, 6),
-                                              ),
-                                            ],
+                              // SECTION 6: Bottom 5-Button Dock
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: useFloatingDock
+                                    ? Container(
+                                        key: const Key('dock_floating_glass_v25'),
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                        decoration: BoxDecoration(
+                                          color: tokens.glassFill,
+                                          borderRadius: BorderRadius.circular(
+                                            preset == AppThemePresetV23.cinema ? 22 : 30,
                                           ),
-                                          child: dockRow,
-                                        )
-                                      else
-                                        dockRow,
-                                    ],
-                                  );
-                                },
+                                          border: Border.all(
+                                            color: tokens.glassBorder,
+                                            width: 0.9,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black.withValues(alpha: 0.28),
+                                              blurRadius: 16,
+                                              offset: const Offset(0, 6),
+                                            ),
+                                          ],
+                                        ),
+                                        child: dockRow,
+                                      )
+                                    : dockRow,
                               ),
                             ],
                           ),
