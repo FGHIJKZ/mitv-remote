@@ -1,6 +1,6 @@
 {
-  "versionCode": 29,
-  "versionName": "1.6.6",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v28.apk",
-  "notes": "v1.6.6 (v28): ลบแสงฟุ้งรอบเส้นขอบออกทั้งหมด (การ์ดแอป, กรอบทัชแพด, จุดเลื่อนแถบเสียง, ปุ่มไมค์กลาง และปุ่มเร่งความเร็ว) ให้เส้นขอบคมชัดคลีนสะอาดตา"
+  "versionCode": 30,
+  "versionName": "1.6.7",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v29.apk",
+  "notes": "v1.6.7 (v29): ปรับธีม Cinema เป็นดำ-ถ่านเข้มขอบทองคมชัด (เลิกฟุ้งเบลอ) และแก้เส้นขอบปุ่มการ์ดตอนเลือกให้เปลี่ยนสีเข้ากับแต่ละธีมโดยอัตโนมัติ"
 }

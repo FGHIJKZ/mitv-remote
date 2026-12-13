@@ -135,21 +135,13 @@ class _AppGlassCardV16State extends State<AppGlassCardV16> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(radius),
             gradient: isDropTarget
-                ? const LinearGradient(
+                ? LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Color(0xFF4BE8FF), Color(0xFF63F5D0)],
+                    colors: [tokens.cyanGlow, tokens.onlineGreen],
                   )
                 : isActive
-                    ? const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xFF4BE8FF),
-                          Color(0xFF8B7BFF),
-                          Color(0xFFB36CFF),
-                        ],
-                      )
+                    ? tokens.accentGradient
                     : null,
             border: (isActive || isDropTarget)
                 ? null

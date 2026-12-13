@@ -4,7 +4,7 @@ enum AppThemePresetV23 {
   midnight('Midnight', Color(0xFF38BDF8), Color(0xFF171430)),
   graphite('iOS Dark', Color(0xFF0A84FF), Color(0xFF2B2C36)),
   amoled('AMOLED', Color(0xFF00F5A0), Color(0xFF000000)),
-  cinema('Cinema', Color(0xFFF5C451), Color(0xFF2E1016));
+  cinema('Cinema', Color(0xFFF5C451), Color(0xFF14110D));
 
   const AppThemePresetV23(this.label, this.accentSwatch, this.bgSwatch);
 
@@ -128,25 +128,25 @@ class RemoteThemeColorsV2 extends ThemeExtension<RemoteThemeColorsV2> {
     mutedText: Color(0xFF8CA69C),
   );
 
-  // Luxury Burgundy-Velvet Theater + Champagne Gold (#F5C451)
+  // Crisp Obsidian Dark + Metallic Champagne Gold (#F5C451) — zero hazy wash
   static const cinemaTokens = RemoteThemeColorsV2(
     isLight: false,
-    bgTop: Color(0xFF341118),
-    bgMid: Color(0xFF220B10),
-    bgBottom: Color(0xFF120508),
-    sheetTop: Color(0xFF3A141C),
-    sheetBottom: Color(0xFF19070B),
-    glassFill: Color(0x22FFD79A),
-    glassBorder: Color(0x52F5C451),
-    controlFill: Color(0xFF3B151D),
-    cardBase: Color(0xFF2B0F15),
-    primaryText: Color(0xFFFFF8EB),
+    bgTop: Color(0xFF12100C),
+    bgMid: Color(0xFF0E0C09),
+    bgBottom: Color(0xFF090806),
+    sheetTop: Color(0xFF1D1913),
+    sheetBottom: Color(0xFF100E0A),
+    glassFill: Color(0xFF1B1712),
+    glassBorder: Color(0x88F5C451),
+    controlFill: Color(0xFF221D16),
+    cardBase: Color(0xFF191510),
+    primaryText: Color(0xFFFFFFFF),
     cyanGlow: Color(0xFFF5C451),
     purpleGlow: Color(0xFFE07A38),
-    powerRed: Color(0xFFFF5252),
-    onlineGreen: Color(0xFF4ADE80),
+    powerRed: Color(0xFFFF453A),
+    onlineGreen: Color(0xFF30D158),
     warningAmber: Color(0xFFF5C451),
-    mutedText: Color(0xFFD8B8A8),
+    mutedText: Color(0xFFCBBBA4),
   );
 
   static const darkTokens = midnightTokens;

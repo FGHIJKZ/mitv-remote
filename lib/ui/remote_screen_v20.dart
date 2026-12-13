@@ -13,7 +13,7 @@ import 'widgets/discovery_pairing_sheet_v13.dart';
 import 'widgets/touchpad_control_v20.dart';
 import 'widgets/update_dialog_v13.dart';
 import 'widgets/utility_sheets_v2.dart';
-import 'widgets/utility_sheets_v28.dart';
+import 'widgets/utility_sheets_v29.dart';
 
 class RemoteScreenV20 extends StatefulWidget {
   const RemoteScreenV20({super.key, required this.controller});
@@ -244,7 +244,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => QuickToolsSheetV28(controller: controller),
+      builder: (_) => QuickToolsSheetV29(controller: controller),
     );
   }
 

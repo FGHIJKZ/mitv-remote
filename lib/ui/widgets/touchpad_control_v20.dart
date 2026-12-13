@@ -283,16 +283,9 @@ class _TouchpadControlV20State extends State<TouchpadControlV20> {
         ),
       AppThemePresetV23.cinema => BoxDecoration(
           borderRadius: BorderRadius.circular(outerRadius),
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF421520),
-              Color(0xFF1A070B),
-            ],
-          ),
+          color: const Color(0xFF18140F),
           border: Border.all(
-            color: tokens.cyanGlow.withValues(alpha: _isHoldingOk ? 0.95 : 0.60),
+            color: tokens.cyanGlow.withValues(alpha: _isHoldingOk ? 1.0 : 0.72),
             width: 1.5,
           ),
         ),
@@ -317,15 +310,7 @@ class _TouchpadControlV20State extends State<TouchpadControlV20> {
           ),
         ),
       AppThemePresetV23.amoled => const BoxDecoration(color: Color(0xFF000000)),
-      AppThemePresetV23.cinema => BoxDecoration(
-          gradient: RadialGradient(
-            colors: [
-              tokens.cyanGlow.withValues(alpha: 0.14),
-              Colors.transparent,
-            ],
-            radius: 0.95,
-          ),
-        ),
+      AppThemePresetV23.cinema => const BoxDecoration(color: Color(0xFF18140F)),
     };
 
     return Semantics(

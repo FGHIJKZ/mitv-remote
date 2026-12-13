@@ -3,20 +3,20 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../services/update_checker_v28.dart';
+import '../../services/update_checker_v29.dart';
 import '../../state/remote_controller_v13.dart';
 import '../../theme/app_theme_v2.dart';
 
-class QuickToolsSheetV28 extends StatefulWidget {
-  const QuickToolsSheetV28({super.key, required this.controller});
+class QuickToolsSheetV29 extends StatefulWidget {
+  const QuickToolsSheetV29({super.key, required this.controller});
 
   final RemoteControllerV13 controller;
 
   @override
-  State<QuickToolsSheetV28> createState() => _QuickToolsSheetV28State();
+  State<QuickToolsSheetV29> createState() => _QuickToolsSheetV29State();
 }
 
-class _QuickToolsSheetV28State extends State<QuickToolsSheetV28> {
+class _QuickToolsSheetV29State extends State<QuickToolsSheetV29> {
   static const Color _iosIndigo = Color(0xFF5E5CE6);
 
   final TextEditingController _hoursCtrl = TextEditingController();
@@ -137,7 +137,7 @@ class _QuickToolsSheetV28State extends State<QuickToolsSheetV28> {
                               ),
                             ),
                             child: Text(
-                              'v${UpdateCheckerV28.currentVersionName}',
+                              'v${UpdateCheckerV29.currentVersionName}',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -225,7 +225,7 @@ class _QuickToolsSheetV28State extends State<QuickToolsSheetV28> {
                         ),
 
                       // Card 1: iOS Control Center Brightness + Night Mode + True Screen Off
-                      _IosLiquidCardV28(
+                      _IosLiquidCardV29(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -262,7 +262,7 @@ class _QuickToolsSheetV28State extends State<QuickToolsSheetV28> {
                             const SizedBox(height: 12),
                             Row(
                               children: [
-                                _IosCircleStepButtonV28(
+                                _IosCircleStepButtonV29(
                                   key: const Key('btn_backlight_down_v20'),
                                   icon: Icons.remove_rounded,
                                   tooltip: 'ลดแสง 10%',
@@ -270,14 +270,14 @@ class _QuickToolsSheetV28State extends State<QuickToolsSheetV28> {
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
-                                  child: _IosBrightnessCapsuleSliderV28(
+                                  child: _IosBrightnessCapsuleSliderV29(
                                     key: const Key('slider_backlight_v20'),
                                     value: backlight,
                                     onChanged: (v) => controller.setTvBacklight(v),
                                   ),
                                 ),
                                 const SizedBox(width: 10),
-                                _IosCircleStepButtonV28(
+                                _IosCircleStepButtonV29(
                                   key: const Key('btn_backlight_up_v20'),
                                   icon: Icons.add_rounded,
                                   tooltip: 'เพิ่มแสง 10%',
@@ -289,7 +289,7 @@ class _QuickToolsSheetV28State extends State<QuickToolsSheetV28> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: _IosControlTileV28(
+                                  child: _IosControlTileV29(
                                     key: const Key('chip_night_mode_v20'),
                                     icon: Icons.nights_stay_rounded,
                                     label: 'โหมดกลางคืน',
@@ -300,7 +300,7 @@ class _QuickToolsSheetV28State extends State<QuickToolsSheetV28> {
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
-                                  child: _IosControlTileV28(
+                                  child: _IosControlTileV29(
                                     key: const Key('chip_audio_only_v20'),
                                     icon: controller.audioOnlyEnabled
                                         ? Icons.visibility_rounded
@@ -322,7 +322,7 @@ class _QuickToolsSheetV28State extends State<QuickToolsSheetV28> {
                       const SizedBox(height: 12),
 
                       // Card 2: Sound Tuning (iOS Segmented Control + iOS Switch)
-                      _IosLiquidCardV28(
+                      _IosLiquidCardV29(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -370,7 +370,7 @@ class _QuickToolsSheetV28State extends State<QuickToolsSheetV28> {
                                     (SoundPresetV20.music, 'เพลง'),
                                   ])
                                     Expanded(
-                                      child: _IosSegmentItemV28(
+                                      child: _IosSegmentItemV29(
                                         key: Key('chip_sound_${item.$1.name}_v20'),
                                         label: item.$2,
                                         selected: controller.soundPreset == item.$1,
@@ -397,7 +397,7 @@ class _QuickToolsSheetV28State extends State<QuickToolsSheetV28> {
                                     ),
                                   ),
                                 ),
-                                _IosToggleSwitchV28(
+                                _IosToggleSwitchV29(
                                   key: const Key('switch_auto_sound_v20'),
                                   activeColor: tokens.onlineGreen,
                                   value: controller.autoSoundTuneEnabled,
@@ -469,7 +469,7 @@ class _QuickToolsSheetV28State extends State<QuickToolsSheetV28> {
                       const SizedBox(height: 12),
 
                       // Card 3: Sleep Timer
-                      _IosLiquidCardV28(
+                      _IosLiquidCardV29(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -511,7 +511,7 @@ class _QuickToolsSheetV28State extends State<QuickToolsSheetV28> {
                                   Expanded(
                                     child: Padding(
                                       padding: EdgeInsets.only(right: mins == 60 ? 0 : 8),
-                                      child: _IosGlassPillButtonV28(
+                                      child: _IosGlassPillButtonV29(
                                         key: Key('btn_sleep_${mins}_v12'),
                                         label: '$mins นาที',
                                         onTap: () => controller.startSleepTimer(Duration(minutes: mins)),
@@ -594,7 +594,7 @@ class _QuickToolsSheetV28State extends State<QuickToolsSheetV28> {
                             ),
                             if (controller.sleepTimerRemaining != null) ...[
                               const SizedBox(height: 10),
-                              _IosFooterRowV28(
+                              _IosFooterRowV29(
                                 key: const Key('btn_cancel_sleep_v12'),
                                 icon: Icons.timer_off_rounded,
                                 iconColor: tokens.powerRed,
@@ -611,7 +611,7 @@ class _QuickToolsSheetV28State extends State<QuickToolsSheetV28> {
                       const SizedBox(height: 12),
 
                       // Card 4: 4-Theme Selector (4 Distinct Visual Worlds)
-                      _IosLiquidCardV28(
+                      _IosLiquidCardV29(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -713,11 +713,11 @@ class _QuickToolsSheetV28State extends State<QuickToolsSheetV28> {
                       const SizedBox(height: 12),
 
                       // Card 5: APK Installer & Update Check
-                      _IosLiquidCardV28(
+                      _IosLiquidCardV29(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                         child: Column(
                           children: [
-                            _IosFooterRowV28(
+                            _IosFooterRowV29(
                               key: const Key('btn_install_apk_v23'),
                               icon: Icons.install_mobile_rounded,
                               iconColor: tokens.onlineGreen,
@@ -731,7 +731,7 @@ class _QuickToolsSheetV28State extends State<QuickToolsSheetV28> {
                                     },
                             ),
                             Divider(height: 1, color: dividerColor),
-                            _IosFooterRowV28(
+                            _IosFooterRowV29(
                               key: const Key('btn_check_update_v12'),
                               icon: Icons.system_update_rounded,
                               iconColor: tokens.cyanGlow,
@@ -762,8 +762,8 @@ class _QuickToolsSheetV28State extends State<QuickToolsSheetV28> {
   }
 }
 
-class _IosLiquidCardV28 extends StatelessWidget {
-  const _IosLiquidCardV28({
+class _IosLiquidCardV29 extends StatelessWidget {
+  const _IosLiquidCardV29({
     required this.child,
     this.padding = const EdgeInsets.all(14),
   });
@@ -793,8 +793,8 @@ class _IosLiquidCardV28 extends StatelessWidget {
   }
 }
 
-class _IosBrightnessCapsuleSliderV28 extends StatelessWidget {
-  const _IosBrightnessCapsuleSliderV28({
+class _IosBrightnessCapsuleSliderV29 extends StatelessWidget {
+  const _IosBrightnessCapsuleSliderV29({
     super.key,
     required this.value,
     required this.onChanged,
@@ -878,8 +878,8 @@ class _IosBrightnessCapsuleSliderV28 extends StatelessWidget {
   }
 }
 
-class _IosCircleStepButtonV28 extends StatelessWidget {
-  const _IosCircleStepButtonV28({
+class _IosCircleStepButtonV29 extends StatelessWidget {
+  const _IosCircleStepButtonV29({
     super.key,
     required this.icon,
     required this.tooltip,
@@ -921,8 +921,8 @@ class _IosCircleStepButtonV28 extends StatelessWidget {
   }
 }
 
-class _IosControlTileV28 extends StatelessWidget {
-  const _IosControlTileV28({
+class _IosControlTileV29 extends StatelessWidget {
+  const _IosControlTileV29({
     super.key,
     required this.icon,
     required this.label,
@@ -990,8 +990,8 @@ class _IosControlTileV28 extends StatelessWidget {
   }
 }
 
-class _IosSegmentItemV28 extends StatelessWidget {
-  const _IosSegmentItemV28({
+class _IosSegmentItemV29 extends StatelessWidget {
+  const _IosSegmentItemV29({
     super.key,
     required this.label,
     required this.selected,
@@ -1044,8 +1044,8 @@ class _IosSegmentItemV28 extends StatelessWidget {
   }
 }
 
-class _IosGlassPillButtonV28 extends StatelessWidget {
-  const _IosGlassPillButtonV28({
+class _IosGlassPillButtonV29 extends StatelessWidget {
+  const _IosGlassPillButtonV29({
     super.key,
     required this.label,
     required this.onTap,
@@ -1094,8 +1094,8 @@ class _IosGlassPillButtonV28 extends StatelessWidget {
   }
 }
 
-class _IosFooterRowV28 extends StatelessWidget {
-  const _IosFooterRowV28({
+class _IosFooterRowV29 extends StatelessWidget {
+  const _IosFooterRowV29({
     super.key,
     required this.icon,
     required this.label,
@@ -1157,8 +1157,8 @@ class _IosFooterRowV28 extends StatelessWidget {
   }
 }
 
-class _IosToggleSwitchV28 extends StatelessWidget {
-  const _IosToggleSwitchV28({
+class _IosToggleSwitchV29 extends StatelessWidget {
+  const _IosToggleSwitchV29({
     super.key,
     required this.value,
     required this.activeColor,
