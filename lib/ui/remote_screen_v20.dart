@@ -13,7 +13,7 @@ import 'widgets/discovery_pairing_sheet_v13.dart';
 import 'widgets/touchpad_control_v20.dart';
 import 'widgets/update_dialog_v13.dart';
 import 'widgets/utility_sheets_v2.dart';
-import 'widgets/utility_sheets_v25.dart';
+import 'widgets/utility_sheets_v26.dart';
 
 class RemoteScreenV20 extends StatefulWidget {
   const RemoteScreenV20({super.key, required this.controller});
@@ -244,7 +244,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => QuickToolsSheetV25(controller: controller),
+      builder: (_) => QuickToolsSheetV26(controller: controller),
     );
   }
 
@@ -566,8 +566,11 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
                                   final useFloatingDock =
                                       preset == AppThemePresetV23.graphite ||
                                       preset == AppThemePresetV23.cinema;
-                                  final useSquircleDockButtons =
-                                      preset == AppThemePresetV23.cinema;
+                                  final double? dockButtonRadius = switch (preset) {
+                                    AppThemePresetV23.cinema => 16,
+                                    AppThemePresetV23.amoled => 12,
+                                    _ => null,
+                                  };
 
                                   final dockRow = Row(
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -576,7 +579,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
                                         key: const Key('btn_back_v12'),
                                         icon: Icons.undo_rounded,
                                         label: 'ย้อนกลับ',
-                                        squircle: useSquircleDockButtons,
+                                        cornerRadius: dockButtonRadius,
                                         onTap: () => controller.sendKey(
                                           RemoteKeyCodeV4.back,
                                           irFallback: IrAction.back,
@@ -586,7 +589,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
                                         key: const Key('btn_home_v12'),
                                         icon: Icons.home_rounded,
                                         label: 'หน้าหลัก',
-                                        squircle: useSquircleDockButtons,
+                                        cornerRadius: dockButtonRadius,
                                         onTap: () => controller.sendKey(
                                           RemoteKeyCodeV4.home,
                                           irFallback: IrAction.home,
@@ -599,7 +602,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
                                             : Icons.mic_rounded,
                                         label: controller.isVoiceListening ? 'กำลังฟัง...' : 'สั่งด้วยเสียง',
                                         highlighted: true,
-                                        squircle: useSquircleDockButtons,
+                                        cornerRadius: dockButtonRadius,
                                         activeAlert: controller.isVoiceListening,
                                         onTap: () => controller.toggleVoiceSearch(),
                                       ),
@@ -607,13 +610,13 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
                                         key: const Key('btn_keyboard_v12'),
                                         icon: Icons.keyboard_alt_outlined,
                                         label: 'พิมพ์',
-                                        squircle: useSquircleDockButtons,
+                                        cornerRadius: dockButtonRadius,
                                         onTap: () => _openKeyboardSheet(context),
                                       ),
                                       _RoundActionV20(
                                         key: const Key('btn_play_pause_v12'),
                                         icon: Icons.play_arrow_rounded,
-                                        squircle: useSquircleDockButtons,
+                                        cornerRadius: dockButtonRadius,
                                         iconWidget: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           mainAxisAlignment: MainAxisAlignment.center,
@@ -676,12 +679,16 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
                                                     child: Container(
                                                       height: 44,
                                                       decoration: BoxDecoration(
-                                                        color: Colors.black.withValues(alpha: 0.34),
+                                                        color: tokens.isLight
+                                                            ? const Color(0xFFC9D6E8)
+                                                            : Colors.black.withValues(alpha: 0.34),
                                                         borderRadius: BorderRadius.circular(
                                                           preset == AppThemePresetV23.cinema ? 14 : 22,
                                                         ),
                                                         border: Border.all(
-                                                          color: Colors.white.withValues(alpha: 0.16),
+                                                          color: tokens.isLight
+                                                              ? Colors.white
+                                                              : Colors.white.withValues(alpha: 0.16),
                                                           width: 0.75,
                                                         ),
                                                       ),
@@ -1067,7 +1074,7 @@ class _RoundActionV20 extends StatelessWidget {
     required this.onTap,
     this.highlighted = false,
     this.activeAlert = false,
-    this.squircle = false,
+    this.cornerRadius,
   });
 
   final IconData icon;
@@ -1076,21 +1083,24 @@ class _RoundActionV20 extends StatelessWidget {
   final VoidCallback onTap;
   final bool highlighted;
   final bool activeAlert;
-  final bool squircle;
+  final double? cornerRadius;
 
   @override
   Widget build(BuildContext context) {
     final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
     final fgColor = activeAlert
         ? Colors.white
-        : (highlighted ? const Color(0xFF080A14) : Colors.white);
+        : (highlighted
+            ? (tokens.isLight ? Colors.white : const Color(0xFF080A14))
+            : tokens.primaryText);
     const activeGradient = LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: [Color(0xFFFF4D6D), Color(0xFFFF1E56)],
     );
-    final ShapeBorder btnShape = squircle
-        ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))
+    final isRoundedRect = cornerRadius != null;
+    final ShapeBorder btnShape = isRoundedRect
+        ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(cornerRadius!))
         : const CircleBorder();
     return Expanded(
       child: Semantics(
@@ -1104,8 +1114,8 @@ class _RoundActionV20 extends StatelessWidget {
               width: highlighted ? 56 : 50,
               height: highlighted ? 56 : 50,
               decoration: BoxDecoration(
-                shape: squircle ? BoxShape.rectangle : BoxShape.circle,
-                borderRadius: squircle ? BorderRadius.circular(16) : null,
+                shape: isRoundedRect ? BoxShape.rectangle : BoxShape.circle,
+                borderRadius: isRoundedRect ? BorderRadius.circular(cornerRadius!) : null,
                 gradient: activeAlert
                     ? activeGradient
                     : (highlighted ? tokens.accentGradient : null),

@@ -8,7 +8,7 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v25.dart';
+import 'package:tv_remote_app/services/update_checker_v26.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
 import 'package:tv_remote_app/ui/remote_screen_v20.dart';
@@ -205,7 +205,7 @@ void main() {
       final transport = _UiFakeTransportV20();
       final ctrl = RemoteControllerV13(
         transport: transport,
-        updateChecker: UpdateCheckerV25(fetcher: (_) async => null),
+        updateChecker: UpdateCheckerV26(fetcher: (_) async => null),
         reconnectBaseDelay: const Duration(seconds: 30),
       );
       addTearDown(() {

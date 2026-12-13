@@ -53,7 +53,9 @@ class _MiTvRemoteAppV20State extends State<MiTvRemoteAppV20> with WidgetsBinding
           debugShowCheckedModeBanner: false,
           theme: activeTheme,
           darkTheme: activeTheme,
-          themeMode: ThemeMode.dark,
+          themeMode: _controller.themePreset == AppThemePresetV23.graphite
+              ? ThemeMode.light
+              : ThemeMode.dark,
           home: RemoteScreenV20(controller: _controller),
         );
       },

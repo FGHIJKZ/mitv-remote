@@ -1,22 +1,22 @@
-﻿import 'dart:ui';
+import 'dart:ui';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../services/update_checker_v25.dart';
+import '../../services/update_checker_v26.dart';
 import '../../state/remote_controller_v13.dart';
 import '../../theme/app_theme_v2.dart';
 
-class QuickToolsSheetV25 extends StatefulWidget {
-  const QuickToolsSheetV25({super.key, required this.controller});
+class QuickToolsSheetV26 extends StatefulWidget {
+  const QuickToolsSheetV26({super.key, required this.controller});
 
   final RemoteControllerV13 controller;
 
   @override
-  State<QuickToolsSheetV25> createState() => _QuickToolsSheetV25State();
+  State<QuickToolsSheetV26> createState() => _QuickToolsSheetV26State();
 }
 
-class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
+class _QuickToolsSheetV26State extends State<QuickToolsSheetV26> {
   static const Color _iosIndigo = Color(0xFF5E5CE6);
 
   final TextEditingController _hoursCtrl = TextEditingController();
@@ -51,12 +51,20 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
 
   @override
   Widget build(BuildContext context) {
-    final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return AnimatedBuilder(
       animation: controller,
       builder: (context, _) {
+        final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
+        final isLight = tokens.isLight;
+        final fg = tokens.primaryText;
+        final subtleBg = isLight
+            ? Colors.black.withValues(alpha: 0.06)
+            : Colors.white.withValues(alpha: 0.10);
+        final dividerColor = isLight
+            ? Colors.black.withValues(alpha: 0.10)
+            : Colors.white.withValues(alpha: 0.10);
         final backlight = (controller.tvBacklight ?? 100).clamp(0, 100);
 
         return ClipRRect(
@@ -69,15 +77,15 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    tokens.sheetTop.withValues(alpha: 0.90),
-                    tokens.sheetBottom.withValues(alpha: 0.95),
+                    tokens.sheetTop.withValues(alpha: 0.94),
+                    tokens.sheetBottom.withValues(alpha: 0.97),
                   ],
                 ),
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
                 border: Border(
                   top: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.24),
-                    width: 0.9,
+                    color: isLight ? Colors.white : Colors.white.withValues(alpha: 0.24),
+                    width: 1.0,
                   ),
                 ),
               ),
@@ -96,7 +104,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                           height: 5,
                           margin: const EdgeInsets.only(bottom: 12),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.30),
+                            color: fg.withValues(alpha: 0.28),
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -105,7 +113,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                       // Header
                       Row(
                         children: [
-                          const Expanded(
+                          Expanded(
                             child: Text(
                               'เครื่องมือเพิ่มเติม',
                               maxLines: 1,
@@ -114,26 +122,26 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                 fontSize: 19,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: -0.3,
-                                color: Colors.white,
+                                color: fg,
                               ),
                             ),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.10),
+                              color: subtleBg,
                               borderRadius: BorderRadius.circular(999),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.16),
+                                color: tokens.glassBorder,
                                 width: 0.7,
                               ),
                             ),
-                            child: const Text(
-                              'v${UpdateCheckerV25.currentVersionName}',
+                            child: Text(
+                              'v${UpdateCheckerV26.currentVersionName}',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFFEBEBF5),
+                                color: tokens.mutedText,
                               ),
                             ),
                           ),
@@ -151,16 +159,16 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                 height: 32,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: Colors.white.withValues(alpha: 0.14),
+                                  color: subtleBg,
                                   border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.18),
+                                    color: tokens.glassBorder,
                                     width: 0.7,
                                   ),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.close_rounded,
                                   size: 16,
-                                  color: Colors.white,
+                                  color: fg,
                                 ),
                               ),
                             ),
@@ -177,10 +185,12 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                           margin: const EdgeInsets.only(bottom: 12),
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.08),
+                            color: isLight
+                                ? Colors.white.withValues(alpha: 0.78)
+                                : Colors.white.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(18),
                             border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.15),
+                              color: tokens.glassBorder,
                               width: 0.7,
                             ),
                           ),
@@ -203,10 +213,10 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                   ].join('  •  '),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
-                                    color: Colors.white,
+                                    color: fg,
                                   ),
                                 ),
                               ),
@@ -215,19 +225,19 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                         ),
 
                       // Card 1: iOS Control Center Brightness + Night Mode + True Screen Off
-                      _IosLiquidCardV25(
+                      _IosLiquidCardV26(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.wb_sunny_rounded,
                                   size: 18,
-                                  color: Color(0xFFFFD60A),
+                                  color: isLight ? const Color(0xFFD97706) : const Color(0xFFFFD60A),
                                 ),
                                 const SizedBox(width: 8),
-                                const Expanded(
+                                Expanded(
                                   child: Text(
                                     'ความสว่างหน้าจอทีวี',
                                     maxLines: 1,
@@ -235,16 +245,16 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                     style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
-                                      color: Colors.white,
+                                      color: fg,
                                     ),
                                   ),
                                 ),
                                 Text(
                                   '$backlight%',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFFEBEBF5),
+                                    color: tokens.mutedText,
                                   ),
                                 ),
                               ],
@@ -252,7 +262,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                             const SizedBox(height: 12),
                             Row(
                               children: [
-                                _IosCircleStepButtonV25(
+                                _IosCircleStepButtonV26(
                                   key: const Key('btn_backlight_down_v20'),
                                   icon: Icons.remove_rounded,
                                   tooltip: 'ลดแสง 10%',
@@ -260,14 +270,14 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
-                                  child: _IosBrightnessCapsuleSliderV25(
+                                  child: _IosBrightnessCapsuleSliderV26(
                                     key: const Key('slider_backlight_v20'),
                                     value: backlight,
                                     onChanged: (v) => controller.setTvBacklight(v),
                                   ),
                                 ),
                                 const SizedBox(width: 10),
-                                _IosCircleStepButtonV25(
+                                _IosCircleStepButtonV26(
                                   key: const Key('btn_backlight_up_v20'),
                                   icon: Icons.add_rounded,
                                   tooltip: 'เพิ่มแสง 10%',
@@ -279,7 +289,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: _IosControlTileV25(
+                                  child: _IosControlTileV26(
                                     key: const Key('chip_night_mode_v20'),
                                     icon: Icons.nights_stay_rounded,
                                     label: 'โหมดกลางคืน',
@@ -290,7 +300,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
-                                  child: _IosControlTileV25(
+                                  child: _IosControlTileV26(
                                     key: const Key('chip_audio_only_v20'),
                                     icon: controller.audioOnlyEnabled
                                         ? Icons.visibility_rounded
@@ -312,7 +322,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                       const SizedBox(height: 12),
 
                       // Card 2: Sound Tuning (iOS Segmented Control + iOS Switch)
-                      _IosLiquidCardV25(
+                      _IosLiquidCardV26(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -324,7 +334,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                   color: tokens.cyanGlow,
                                 ),
                                 const SizedBox(width: 8),
-                                const Expanded(
+                                Expanded(
                                   child: Text(
                                     'จูนเสียงทีวี (DTS / Dolby)',
                                     maxLines: 1,
@@ -332,7 +342,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                     style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
-                                      color: Colors.white,
+                                      color: fg,
                                     ),
                                   ),
                                 ),
@@ -342,10 +352,12 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                             Container(
                               padding: const EdgeInsets.all(3),
                               decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.34),
+                                color: isLight
+                                    ? const Color(0xFFD5DFEE)
+                                    : Colors.black.withValues(alpha: 0.34),
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.08),
+                                  color: dividerColor,
                                   width: 0.7,
                                 ),
                               ),
@@ -358,7 +370,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                     (SoundPresetV20.music, 'เพลง'),
                                   ])
                                     Expanded(
-                                      child: _IosSegmentItemV25(
+                                      child: _IosSegmentItemV26(
                                         key: Key('chip_sound_${item.$1.name}_v20'),
                                         label: item.$2,
                                         selected: controller.soundPreset == item.$1,
@@ -369,11 +381,11 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                               ),
                             ),
                             const SizedBox(height: 12),
-                            Divider(height: 1, color: Colors.white.withValues(alpha: 0.10)),
+                            Divider(height: 1, color: dividerColor),
                             const SizedBox(height: 8),
                             Row(
                               children: [
-                                const Expanded(
+                                Expanded(
                                   child: Text(
                                     'จูนเสียงอัตโนมัติตามแอปที่เปิด',
                                     maxLines: 1,
@@ -381,11 +393,11 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w500,
-                                      color: Colors.white,
+                                      color: fg,
                                     ),
                                   ),
                                 ),
-                                _IosToggleSwitchV25(
+                                _IosToggleSwitchV26(
                                   key: const Key('switch_auto_sound_v20'),
                                   activeColor: tokens.onlineGreen,
                                   value: controller.autoSoundTuneEnabled,
@@ -402,7 +414,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
 
                       const SizedBox(height: 12),
 
-                      // Primary iOS Liquid Action: Speed Boost
+                      // Primary Action: Speed Boost
                       GestureDetector(
                         key: const Key('btn_boost_tv_v20'),
                         onTap: controller.isBoostingTv
@@ -435,10 +447,10 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.bolt_rounded,
                                   size: 20,
-                                  color: Color(0xFF080A14),
+                                  color: isLight ? Colors.white : const Color(0xFF080A14),
                                 ),
                                 const SizedBox(width: 8),
                                 Flexible(
@@ -448,8 +460,8 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                         : 'เร่งความเร็วทีวี (ล้างแคช + คืน RAM)',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Color(0xFF080A14),
+                                    style: TextStyle(
+                                      color: isLight ? Colors.white : const Color(0xFF080A14),
                                       fontWeight: FontWeight.w800,
                                       fontSize: 14.5,
                                     ),
@@ -464,7 +476,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                       const SizedBox(height: 12),
 
                       // Card 3: Sleep Timer
-                      _IosLiquidCardV25(
+                      _IosLiquidCardV26(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -476,7 +488,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                   color: tokens.purpleGlow,
                                 ),
                                 const SizedBox(width: 8),
-                                const Expanded(
+                                Expanded(
                                   child: Text(
                                     'ตั้งเวลาปิดทีวี',
                                     maxLines: 1,
@@ -484,7 +496,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                     style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
-                                      color: Colors.white,
+                                      color: fg,
                                     ),
                                   ),
                                 ),
@@ -506,7 +518,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                   Expanded(
                                     child: Padding(
                                       padding: EdgeInsets.only(right: mins == 60 ? 0 : 8),
-                                      child: _IosGlassPillButtonV25(
+                                      child: _IosGlassPillButtonV26(
                                         key: Key('btn_sleep_${mins}_v12'),
                                         label: '$mins นาที',
                                         onTap: () => controller.startSleepTimer(Duration(minutes: mins)),
@@ -525,24 +537,20 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                     controller: _hoursCtrl,
                                     keyboardType: TextInputType.number,
                                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                                    style: TextStyle(color: fg, fontSize: 14),
                                     decoration: InputDecoration(
                                       labelText: 'ชั่วโมง',
                                       hintText: '0',
                                       isDense: true,
                                       filled: true,
-                                      fillColor: Colors.white.withValues(alpha: 0.07),
+                                      fillColor: subtleBg,
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(14),
-                                        borderSide: BorderSide(
-                                          color: Colors.white.withValues(alpha: 0.14),
-                                        ),
+                                        borderSide: BorderSide(color: dividerColor),
                                       ),
                                       enabledBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(14),
-                                        borderSide: BorderSide(
-                                          color: Colors.white.withValues(alpha: 0.14),
-                                        ),
+                                        borderSide: BorderSide(color: dividerColor),
                                       ),
                                     ),
                                   ),
@@ -554,24 +562,20 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                     controller: _minutesCtrl,
                                     keyboardType: TextInputType.number,
                                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                                    style: TextStyle(color: fg, fontSize: 14),
                                     decoration: InputDecoration(
                                       labelText: 'นาที',
                                       hintText: '45',
                                       isDense: true,
                                       filled: true,
-                                      fillColor: Colors.white.withValues(alpha: 0.07),
+                                      fillColor: subtleBg,
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(14),
-                                        borderSide: BorderSide(
-                                          color: Colors.white.withValues(alpha: 0.14),
-                                        ),
+                                        borderSide: BorderSide(color: dividerColor),
                                       ),
                                       enabledBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(14),
-                                        borderSide: BorderSide(
-                                          color: Colors.white.withValues(alpha: 0.14),
-                                        ),
+                                        borderSide: BorderSide(color: dividerColor),
                                       ),
                                     ),
                                   ),
@@ -581,7 +585,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                   key: const Key('btn_start_sleep_v12'),
                                   style: FilledButton.styleFrom(
                                     backgroundColor: tokens.cyanGlow,
-                                    foregroundColor: const Color(0xFF080A14),
+                                    foregroundColor: isLight ? Colors.white : const Color(0xFF080A14),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(14),
                                     ),
@@ -597,7 +601,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                             ),
                             if (controller.sleepTimerRemaining != null) ...[
                               const SizedBox(height: 10),
-                              _IosFooterRowV25(
+                              _IosFooterRowV26(
                                 key: const Key('btn_cancel_sleep_v12'),
                                 icon: Icons.timer_off_rounded,
                                 iconColor: tokens.powerRed,
@@ -613,8 +617,8 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
 
                       const SizedBox(height: 12),
 
-                      // Card 4: 4-Theme Selector (iOS Liquid Glass Swatches)
-                      _IosLiquidCardV25(
+                      // Card 4: 4-Theme Selector (4 Distinct Visual Worlds)
+                      _IosLiquidCardV26(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -626,7 +630,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                   color: tokens.cyanGlow,
                                 ),
                                 const SizedBox(width: 8),
-                                const Expanded(
+                                Expanded(
                                   child: Text(
                                     'ธีมและหน้าตาแอป (4 สไตล์)',
                                     maxLines: 1,
@@ -634,7 +638,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                     style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
-                                      color: Colors.white,
+                                      color: fg,
                                     ),
                                   ),
                                 ),
@@ -662,20 +666,20 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                             borderRadius: BorderRadius.circular(14),
                                             color: controller.themePreset == preset
                                                 ? preset.accentSwatch.withValues(alpha: 0.22)
-                                                : Colors.white.withValues(alpha: 0.07),
+                                                : subtleBg,
                                             border: Border.all(
                                               color: controller.themePreset == preset
                                                   ? preset.accentSwatch
-                                                  : Colors.white.withValues(alpha: 0.14),
-                                              width: controller.themePreset == preset ? 1.4 : 0.7,
+                                                  : dividerColor,
+                                              width: controller.themePreset == preset ? 1.6 : 0.8,
                                             ),
                                           ),
                                           child: Column(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
                                               Container(
-                                                width: 18,
-                                                height: 18,
+                                                width: 20,
+                                                height: 20,
                                                 decoration: BoxDecoration(
                                                   shape: BoxShape.circle,
                                                   color: preset.bgSwatch,
@@ -696,7 +700,7 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                                     fontWeight: controller.themePreset == preset
                                                         ? FontWeight.w700
                                                         : FontWeight.w500,
-                                                    color: Colors.white,
+                                                    color: fg,
                                                   ),
                                                 ),
                                               ),
@@ -716,11 +720,11 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                       const SizedBox(height: 12),
 
                       // Card 5: APK Installer & Update Check
-                      _IosLiquidCardV25(
+                      _IosLiquidCardV26(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                         child: Column(
                           children: [
-                            _IosFooterRowV25(
+                            _IosFooterRowV26(
                               key: const Key('btn_install_apk_v23'),
                               icon: Icons.install_mobile_rounded,
                               iconColor: tokens.onlineGreen,
@@ -733,8 +737,8 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
                                       await controller.pickAndInstallApkToTv();
                                     },
                             ),
-                            Divider(height: 1, color: Colors.white.withValues(alpha: 0.10)),
-                            _IosFooterRowV25(
+                            Divider(height: 1, color: dividerColor),
+                            _IosFooterRowV26(
                               key: const Key('btn_check_update_v12'),
                               icon: Icons.system_update_rounded,
                               iconColor: tokens.cyanGlow,
@@ -765,8 +769,8 @@ class _QuickToolsSheetV25State extends State<QuickToolsSheetV25> {
   }
 }
 
-class _IosLiquidCardV25 extends StatelessWidget {
-  const _IosLiquidCardV25({
+class _IosLiquidCardV26 extends StatelessWidget {
+  const _IosLiquidCardV26({
     required this.child,
     this.padding = const EdgeInsets.all(14),
   });
@@ -776,14 +780,19 @@ class _IosLiquidCardV25 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: tokens.isLight
+            ? Colors.white.withValues(alpha: 0.78)
+            : Colors.white.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.16),
-          width: 0.8,
+          color: tokens.isLight
+              ? Colors.white
+              : Colors.white.withValues(alpha: 0.16),
+          width: 0.9,
         ),
       ),
       child: child,
@@ -791,8 +800,8 @@ class _IosLiquidCardV25 extends StatelessWidget {
   }
 }
 
-class _IosBrightnessCapsuleSliderV25 extends StatelessWidget {
-  const _IosBrightnessCapsuleSliderV25({
+class _IosBrightnessCapsuleSliderV26 extends StatelessWidget {
+  const _IosBrightnessCapsuleSliderV26({
     super.key,
     required this.value,
     required this.onChanged,
@@ -813,6 +822,7 @@ class _IosBrightnessCapsuleSliderV25 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
     final fraction = (value / 100).clamp(0.0, 1.0);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -826,10 +836,14 @@ class _IosBrightnessCapsuleSliderV25 extends StatelessWidget {
             child: Container(
               height: 44,
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.34),
+                color: tokens.isLight
+                    ? const Color(0xFFCCD7E8)
+                    : Colors.black.withValues(alpha: 0.34),
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.16),
+                  color: tokens.isLight
+                      ? Colors.white
+                      : Colors.white.withValues(alpha: 0.16),
                   width: 0.7,
                 ),
               ),
@@ -843,7 +857,9 @@ class _IosBrightnessCapsuleSliderV25 extends StatelessWidget {
                     heightFactor: 1.0,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.90),
+                        color: tokens.isLight
+                            ? tokens.cyanGlow
+                            : Colors.white.withValues(alpha: 0.90),
                       ),
                     ),
                   ),
@@ -852,9 +868,11 @@ class _IosBrightnessCapsuleSliderV25 extends StatelessWidget {
                     child: Icon(
                       Icons.wb_sunny_rounded,
                       size: 19,
-                      color: fraction > 0.14
-                          ? const Color(0xFF1C1C1E)
-                          : Colors.white.withValues(alpha: 0.75),
+                      color: tokens.isLight
+                          ? (fraction > 0.14 ? Colors.white : const Color(0xFF334155))
+                          : (fraction > 0.14
+                              ? const Color(0xFF1C1C1E)
+                              : Colors.white.withValues(alpha: 0.75)),
                     ),
                   ),
                 ],
@@ -867,8 +885,8 @@ class _IosBrightnessCapsuleSliderV25 extends StatelessWidget {
   }
 }
 
-class _IosCircleStepButtonV25 extends StatelessWidget {
-  const _IosCircleStepButtonV25({
+class _IosCircleStepButtonV26 extends StatelessWidget {
+  const _IosCircleStepButtonV26({
     super.key,
     required this.icon,
     required this.tooltip,
@@ -881,6 +899,7 @@ class _IosCircleStepButtonV25 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
     return Semantics(
       button: true,
       label: tooltip,
@@ -894,21 +913,23 @@ class _IosCircleStepButtonV25 extends StatelessWidget {
           height: 44,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Colors.white.withValues(alpha: 0.12),
+            color: tokens.isLight
+                ? Colors.black.withValues(alpha: 0.06)
+                : Colors.white.withValues(alpha: 0.12),
             border: Border.all(
-              color: Colors.white.withValues(alpha: 0.18),
+              color: tokens.glassBorder,
               width: 0.7,
             ),
           ),
-          child: Icon(icon, size: 18, color: Colors.white),
+          child: Icon(icon, size: 18, color: tokens.primaryText),
         ),
       ),
     );
   }
 }
 
-class _IosControlTileV25 extends StatelessWidget {
-  const _IosControlTileV25({
+class _IosControlTileV26 extends StatelessWidget {
+  const _IosControlTileV26({
     super.key,
     required this.icon,
     required this.label,
@@ -925,6 +946,8 @@ class _IosControlTileV25 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
+    final fg = active ? Colors.white : tokens.primaryText;
     return GestureDetector(
       onTap: () {
         HapticFeedback.mediumImpact();
@@ -936,18 +959,22 @@ class _IosControlTileV25 extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
-          color: active ? activeColor : Colors.white.withValues(alpha: 0.10),
+          color: active
+              ? activeColor
+              : (tokens.isLight
+                  ? Colors.black.withValues(alpha: 0.06)
+                  : Colors.white.withValues(alpha: 0.10)),
           border: Border.all(
             color: active
                 ? Colors.white.withValues(alpha: 0.30)
-                : Colors.white.withValues(alpha: 0.14),
+                : tokens.glassBorder,
             width: 0.8,
           ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 17, color: Colors.white),
+            Icon(icon, size: 17, color: fg),
             const SizedBox(width: 7),
             Flexible(
               child: FittedBox(
@@ -955,10 +982,10 @@ class _IosControlTileV25 extends StatelessWidget {
                 child: Text(
                   label,
                   maxLines: 1,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: fg,
                   ),
                 ),
               ),
@@ -970,8 +997,8 @@ class _IosControlTileV25 extends StatelessWidget {
   }
 }
 
-class _IosSegmentItemV25 extends StatelessWidget {
-  const _IosSegmentItemV25({
+class _IosSegmentItemV26 extends StatelessWidget {
+  const _IosSegmentItemV26({
     super.key,
     required this.label,
     required this.selected,
@@ -984,6 +1011,7 @@ class _IosSegmentItemV25 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
     return GestureDetector(
       onTap: () {
         HapticFeedback.selectionClick();
@@ -995,9 +1023,11 @@ class _IosSegmentItemV25 extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(11),
-          color: selected ? Colors.white.withValues(alpha: 0.22) : Colors.transparent,
+          color: selected
+              ? (tokens.isLight ? Colors.white : Colors.white.withValues(alpha: 0.22))
+              : Colors.transparent,
           border: selected
-              ? Border.all(color: Colors.white.withValues(alpha: 0.24), width: 0.7)
+              ? Border.all(color: tokens.glassBorder, width: 0.7)
               : null,
         ),
         child: Center(
@@ -1009,7 +1039,9 @@ class _IosSegmentItemV25 extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? Colors.white : const Color(0xFFEBEBF5).withValues(alpha: 0.72),
+                color: selected
+                    ? tokens.primaryText
+                    : tokens.mutedText,
               ),
             ),
           ),
@@ -1019,8 +1051,8 @@ class _IosSegmentItemV25 extends StatelessWidget {
   }
 }
 
-class _IosGlassPillButtonV25 extends StatelessWidget {
-  const _IosGlassPillButtonV25({
+class _IosGlassPillButtonV26 extends StatelessWidget {
+  const _IosGlassPillButtonV26({
     super.key,
     required this.label,
     required this.onTap,
@@ -1031,6 +1063,7 @@ class _IosGlassPillButtonV25 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
     return GestureDetector(
       onTap: () {
         HapticFeedback.selectionClick();
@@ -1041,9 +1074,11 @@ class _IosGlassPillButtonV25 extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          color: Colors.white.withValues(alpha: 0.10),
+          color: tokens.isLight
+              ? Colors.black.withValues(alpha: 0.06)
+              : Colors.white.withValues(alpha: 0.10),
           border: Border.all(
-            color: Colors.white.withValues(alpha: 0.16),
+            color: tokens.glassBorder,
             width: 0.7,
           ),
         ),
@@ -1053,10 +1088,10 @@ class _IosGlassPillButtonV25 extends StatelessWidget {
             child: Text(
               label,
               maxLines: 1,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: tokens.primaryText,
               ),
             ),
           ),
@@ -1066,26 +1101,27 @@ class _IosGlassPillButtonV25 extends StatelessWidget {
   }
 }
 
-class _IosFooterRowV25 extends StatelessWidget {
-  const _IosFooterRowV25({
+class _IosFooterRowV26 extends StatelessWidget {
+  const _IosFooterRowV26({
     super.key,
     required this.icon,
     required this.label,
     required this.onTap,
-    this.iconColor = Colors.white,
-    this.labelColor = Colors.white,
+    this.iconColor,
+    this.labelColor,
     this.showChevron = true,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
-  final Color iconColor;
-  final Color labelColor;
+  final Color? iconColor;
+  final Color? labelColor;
   final bool showChevron;
 
   @override
   Widget build(BuildContext context) {
+    final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap == null
@@ -1100,7 +1136,7 @@ class _IosFooterRowV25 extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
             children: [
-              Icon(icon, size: 20, color: iconColor),
+              Icon(icon, size: 20, color: iconColor ?? tokens.primaryText),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -1110,7 +1146,7 @@ class _IosFooterRowV25 extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w600,
-                    color: labelColor,
+                    color: labelColor ?? tokens.primaryText,
                   ),
                 ),
               ),
@@ -1118,7 +1154,7 @@ class _IosFooterRowV25 extends StatelessWidget {
                 Icon(
                   Icons.chevron_right_rounded,
                   size: 20,
-                  color: Colors.white.withValues(alpha: 0.42),
+                  color: tokens.mutedText.withValues(alpha: 0.65),
                 ),
             ],
           ),
@@ -1128,8 +1164,8 @@ class _IosFooterRowV25 extends StatelessWidget {
   }
 }
 
-class _IosToggleSwitchV25 extends StatelessWidget {
-  const _IosToggleSwitchV25({
+class _IosToggleSwitchV26 extends StatelessWidget {
+  const _IosToggleSwitchV26({
     super.key,
     required this.value,
     required this.activeColor,
@@ -1142,6 +1178,7 @@ class _IosToggleSwitchV25 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
     return Semantics(
       toggled: value,
       child: GestureDetector(
@@ -1154,7 +1191,11 @@ class _IosToggleSwitchV25 extends StatelessWidget {
           padding: const EdgeInsets.all(2),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(15),
-            color: value ? activeColor : Colors.white.withValues(alpha: 0.22),
+            color: value
+                ? activeColor
+                : (tokens.isLight
+                    ? Colors.black.withValues(alpha: 0.16)
+                    : Colors.white.withValues(alpha: 0.22)),
           ),
           child: AnimatedAlign(
             duration: const Duration(milliseconds: 180),

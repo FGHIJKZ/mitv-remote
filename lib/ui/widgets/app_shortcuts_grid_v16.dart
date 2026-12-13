@@ -67,8 +67,10 @@ class _AppGlassCardV16State extends State<AppGlassCardV16> {
     final isDropTarget = widget.isDropTarget;
     final borderThickness = (isActive || isDropTarget) ? 2.0 : 1.0;
 
-    // Dark Glassmorphism: translucent dark frosted base matching active theme + muted brand radial glow.
-    final cardBase = tokens.controlFill.withValues(alpha: isActive ? 0.78 : 0.66);
+    // Card surface adapts cleanly per theme while keeping white brand logos 100% crisp.
+    final cardBase = tokens.isLight
+        ? tokens.cardBase.withValues(alpha: isActive ? 0.94 : 0.88)
+        : tokens.cardBase.withValues(alpha: isActive ? 0.86 : 0.74);
     final ambientGlow = RadialGradient(
       center: const Alignment(0, -0.02),
       radius: 0.90,
@@ -152,7 +154,9 @@ class _AppGlassCardV16State extends State<AppGlassCardV16> {
             border: (isActive || isDropTarget)
                 ? null
                 : Border.all(
-                    color: Colors.white.withValues(alpha: 0.14),
+                    color: tokens.isLight
+                        ? Colors.white.withValues(alpha: 0.75)
+                        : tokens.glassBorder.withValues(alpha: 0.55),
                     width: 1.0,
                   ),
             boxShadow: (isActive || isDropTarget)

@@ -112,7 +112,7 @@ class _KeyboardInputSheetV2State extends State<KeyboardInputSheetV2> {
                           style: Theme.of(context)
                               .textTheme
                               .titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700, color: Colors.white),
+                              ?.copyWith(fontWeight: FontWeight.w700, color: tokens.primaryText),
                         ),
                       ),
                       IconButton(
@@ -122,7 +122,7 @@ class _KeyboardInputSheetV2State extends State<KeyboardInputSheetV2> {
                           HapticFeedback.lightImpact();
                           Navigator.of(context).pop();
                         },
-                        icon: const Icon(Icons.close_rounded, color: Colors.white70),
+                        icon: Icon(Icons.close_rounded, color: tokens.mutedText),
                       ),
                     ],
                   ),
@@ -131,18 +131,20 @@ class _KeyboardInputSheetV2State extends State<KeyboardInputSheetV2> {
                     controller: _ctrl,
                     autofocus: true,
                     textInputAction: TextInputAction.send,
-                    style: const TextStyle(color: Colors.white),
+                    style: TextStyle(color: tokens.primaryText),
                     decoration: InputDecoration(
                       hintText: 'พิมพ์ข้อความ…',
                       filled: true,
-                      fillColor: Colors.white.withValues(alpha: 0.08),
+                      fillColor: tokens.isLight
+                          ? Colors.white.withValues(alpha: 0.80)
+                          : Colors.white.withValues(alpha: 0.08),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+                        borderSide: BorderSide(color: tokens.glassBorder),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+                        borderSide: BorderSide(color: tokens.glassBorder),
                       ),
                     ),
                     onSubmitted: (_) => _send(),
@@ -155,7 +157,7 @@ class _KeyboardInputSheetV2State extends State<KeyboardInputSheetV2> {
                         child: FilledButton.icon(
                           style: FilledButton.styleFrom(
                             backgroundColor: tokens.cyanGlow,
-                            foregroundColor: const Color(0xFF080A14),
+                            foregroundColor: tokens.isLight ? Colors.white : const Color(0xFF080A14),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                           ),
@@ -172,8 +174,8 @@ class _KeyboardInputSheetV2State extends State<KeyboardInputSheetV2> {
                         flex: 2,
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: BorderSide(color: Colors.white.withValues(alpha: 0.20)),
+                            foregroundColor: tokens.primaryText,
+                            side: BorderSide(color: tokens.glassBorder),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                           ),
@@ -195,8 +197,8 @@ class _KeyboardInputSheetV2State extends State<KeyboardInputSheetV2> {
                           style: FilledButton.styleFrom(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                            backgroundColor: tokens.purpleGlow.withValues(alpha: 0.28),
-                            foregroundColor: Colors.white,
+                            backgroundColor: tokens.purpleGlow.withValues(alpha: 0.24),
+                            foregroundColor: tokens.primaryText,
                           ),
                           onPressed: () {
                             HapticFeedback.mediumImpact();
@@ -215,8 +217,8 @@ class _KeyboardInputSheetV2State extends State<KeyboardInputSheetV2> {
                   OutlinedButton.icon(
                     key: const Key('btn_paste_and_send_v11'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
+                      foregroundColor: tokens.primaryText,
+                      side: BorderSide(color: tokens.glassBorder),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
