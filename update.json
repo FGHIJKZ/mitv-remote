@@ -1,6 +1,6 @@
 {
-  "versionCode": 32,
-  "versionName": "1.6.9",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v31.apk",
-  "notes": "v1.6.9 (v31): กดปุ่มปิดเครื่อง (Power) ค้างเปิดเมนูตัวเลือกในแอปทันทีไม่ต้องมองทีวี — พักเครื่อง (Sleep), ดับจอฟังเสียง (Screen Off), รีสตาร์ททีวี (Reboot), และปิดเครื่องสนิท (Power Off) ปรับหน้าตาเข้ากับทั้ง 4 ธีม"
+  "versionCode": 33,
+  "versionName": "1.7.0",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v32.apk",
+  "notes": "v1.7.0 (v32): แก้ปุ่มรีสตาร์ท (Reboot) และปิดเครื่องสนิท (Power Off) ในเมนูกดปุ่มปิดเครื่องค้างให้ใช้ ADB Native reboot: service โดยตรง และจัดสัดส่วนหน้าหลักให้เต็มจอพอดีพร้อมขยายทัชแพดตามขนาดจอ"
 }

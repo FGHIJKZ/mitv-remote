@@ -13,7 +13,7 @@ import 'widgets/discovery_pairing_sheet_v13.dart';
 import 'widgets/touchpad_control_v20.dart';
 import 'widgets/update_dialog_v13.dart';
 import 'widgets/utility_sheets_v2.dart';
-import 'widgets/utility_sheets_v31.dart';
+import 'widgets/utility_sheets_v32.dart';
 
 class RemoteScreenV20 extends StatefulWidget {
   const RemoteScreenV20({super.key, required this.controller});
@@ -244,7 +244,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => QuickToolsSheetV31(controller: controller),
+      builder: (_) => QuickToolsSheetV32(controller: controller),
     );
   }
 
@@ -255,7 +255,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => PowerMenuSheetV31(controller: controller),
+      builder: (_) => PowerMenuSheetV32(controller: controller),
     );
   }
 
@@ -306,19 +306,21 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
             child: SafeArea(
               child: LayoutBuilder(
                 builder: (context, constraints) {
+                  final availHeight = (constraints.maxHeight - 16).clamp(0.0, double.infinity);
+                  final touchpadHeight = (availHeight - 475).clamp(220.0, 320.0);
                   return SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: (constraints.maxHeight - 22).clamp(0.0, double.infinity),
-                      ),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 440),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: availHeight,
+                          maxWidth: 440,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                               // TOP ZONE: Compact single-row Header + Status + Settings + Tools + Power
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -945,6 +947,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
                                       // Theme-Adaptive Touchpad
                                       TouchpadControlV20(
                                         themePreset: preset,
+                                        height: touchpadHeight,
                                         onKeyTap: (keyCode, irAction) =>
                                             controller.sendKey(keyCode, irFallback: irAction),
                                         onKeyHoldStart: (keyCode) {
@@ -1003,8 +1006,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
                           ),
                         ),
                       ),
-                    ),
-                  );
+                    );
                 },
               ),
             ),

@@ -281,17 +281,14 @@ class AdbWifiBridge(
             "rebootTv" -> {
                 val host = call.argument<String>("host") ?: return result.success(false)
                 executor.execute {
-                    // `reboot` drops ADB socket immediately on success, so echo before exec
-                    val out = runAdbShell(host, "echo REBOOT_SENT; (sleep 0.2; reboot) >/dev/null 2>&1 &", authWaitMs = 4500)
-                    val ok = out != null && out.contains("REBOOT_SENT")
+                    val ok = runAdbRebootService(host, "") || runPowerShellFallback(host, "svc power reboot")
                     mainHandler.post { result.success(ok) }
                 }
             }
             "shutdownTv" -> {
                 val host = call.argument<String>("host") ?: return result.success(false)
                 executor.execute {
-                    val out = runAdbShell(host, "echo SHUTDOWN_SENT; (sleep 0.2; reboot -p) >/dev/null 2>&1 &", authWaitMs = 4500)
-                    val ok = out != null && out.contains("SHUTDOWN_SENT")
+                    val ok = runAdbRebootService(host, "shutdown") || runPowerShellFallback(host, "svc power shutdown")
                     mainHandler.post { result.success(ok) }
                 }
             }
@@ -542,6 +539,48 @@ class AdbWifiBridge(
             } catch (_: Exception) {
             }
         }
+    }
+
+    // Native ADB `reboot:<target>` service (same wire path as `adb reboot` / `adb reboot -p`).
+    private fun runAdbRebootService(host: String, target: String): Boolean {
+        val conn = openAuthenticatedAdbSocket(host, authWaitMs = 4500) ?: return false
+        val (socket, input, output) = conn
+        try {
+            socket.soTimeout = 4000
+            val localId = 3
+            val service = "reboot:$target\u0000".toByteArray(Charsets.UTF_8)
+            writePacket(output, A_OPEN, localId, 0, service)
+            while (true) {
+                val pkt = readPacket(input)
+                when (pkt.cmd) {
+                    A_OKAY -> return true
+                    A_WRTE -> {
+                        val msg = String(pkt.data, Charsets.UTF_8).lowercase()
+                        if (msg.contains("error") || msg.contains("failed") || msg.contains("denied")) {
+                            return false
+                        }
+                    }
+                    A_CLSE -> return false
+                }
+            }
+        } catch (_: Exception) {
+            return false
+        } finally {
+            try {
+                socket.close()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun runPowerShellFallback(host: String, cmd: String): Boolean {
+        val out = runAdbShell(host, "$cmd 2>&1", authWaitMs = 4500, shellTimeoutMs = 4000) ?: return false
+        val lower = out.lowercase()
+        return !lower.contains("exception") &&
+            !lower.contains("permission") &&
+            !lower.contains("denied") &&
+            !lower.contains("not found") &&
+            !lower.contains("failed")
     }
 
     private fun runAdbShell(host: String, command: String, authWaitMs: Int, shellTimeoutMs: Int = 5000): String? {

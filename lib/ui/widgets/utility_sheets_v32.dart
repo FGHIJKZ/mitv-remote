@@ -1,16 +1,16 @@
-﻿import 'dart:ui';
+import 'dart:ui';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../protocol/ir_patterns.dart';
 import '../../protocol/remote_codec_v4.dart';
-import '../../services/update_checker_v31.dart';
+import '../../services/update_checker_v32.dart';
 import '../../state/remote_controller_v13.dart';
 import '../../theme/app_theme_v2.dart';
 
-class _SheetStyleV31 {
-  const _SheetStyleV31({
+class _SheetStyleV32 {
+  const _SheetStyleV32({
     required this.sheetRadius,
     required this.cardRadius,
     required this.buttonRadius,
@@ -36,9 +36,9 @@ class _SheetStyleV31 {
   final Color sheetBottom;
   final Color sheetTopBorder;
 
-  static _SheetStyleV31 of(AppThemePresetV23 preset, RemoteThemeColorsV2 tokens) {
+  static _SheetStyleV32 of(AppThemePresetV23 preset, RemoteThemeColorsV2 tokens) {
     return switch (preset) {
-      AppThemePresetV23.midnight => _SheetStyleV31(
+      AppThemePresetV23.midnight => _SheetStyleV32(
           sheetRadius: 28,
           cardRadius: 20,
           buttonRadius: 14,
@@ -51,7 +51,7 @@ class _SheetStyleV31 {
           sheetBottom: const Color(0xFF0E0C1E).withValues(alpha: 0.98),
           sheetTopBorder: Colors.white.withValues(alpha: 0.18),
         ),
-      AppThemePresetV23.graphite => _SheetStyleV31(
+      AppThemePresetV23.graphite => _SheetStyleV32(
           sheetRadius: 32,
           cardRadius: 24,
           buttonRadius: 18,
@@ -64,7 +64,7 @@ class _SheetStyleV31 {
           sheetBottom: tokens.sheetBottom.withValues(alpha: 0.96),
           sheetTopBorder: Colors.white.withValues(alpha: 0.26),
         ),
-      AppThemePresetV23.amoled => _SheetStyleV31(
+      AppThemePresetV23.amoled => _SheetStyleV32(
           sheetRadius: 18,
           cardRadius: 12,
           buttonRadius: 12,
@@ -77,7 +77,7 @@ class _SheetStyleV31 {
           sheetBottom: const Color(0xFF000000),
           sheetTopBorder: tokens.cyanGlow.withValues(alpha: 0.65),
         ),
-      AppThemePresetV23.cinema => _SheetStyleV31(
+      AppThemePresetV23.cinema => _SheetStyleV32(
           sheetRadius: 22,
           cardRadius: 18,
           buttonRadius: 14,
@@ -94,16 +94,16 @@ class _SheetStyleV31 {
   }
 }
 
-class QuickToolsSheetV31 extends StatefulWidget {
-  const QuickToolsSheetV31({super.key, required this.controller});
+class QuickToolsSheetV32 extends StatefulWidget {
+  const QuickToolsSheetV32({super.key, required this.controller});
 
   final RemoteControllerV13 controller;
 
   @override
-  State<QuickToolsSheetV31> createState() => _QuickToolsSheetV31State();
+  State<QuickToolsSheetV32> createState() => _QuickToolsSheetV32State();
 }
 
-class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
+class _QuickToolsSheetV32State extends State<QuickToolsSheetV32> {
   static const Color _iosIndigo = Color(0xFF5E5CE6);
 
   final TextEditingController _hoursCtrl = TextEditingController();
@@ -145,7 +145,7 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
       builder: (context, _) {
         final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
         final preset = controller.themePreset;
-        final style = _SheetStyleV31.of(preset, tokens);
+        final style = _SheetStyleV32.of(preset, tokens);
         final fg = tokens.primaryText;
         final subtleBg = preset == AppThemePresetV23.amoled
             ? const Color(0xFF0A0F0D)
@@ -219,7 +219,7 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
                           border: Border.all(color: style.cardBorder, width: 0.8),
                         ),
                         child: Text(
-                          'v${UpdateCheckerV31.currentVersionName}',
+                          'v${UpdateCheckerV32.currentVersionName}',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -296,7 +296,7 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
                     ),
 
                   // Card 1: Theme-Adaptive TV Brightness + Night Mode + True Screen Off
-                  _ThemedCardV31(
+                  _ThemedCardV32(
                     style: style,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -336,7 +336,7 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
                         const SizedBox(height: 12),
                         Row(
                           children: [
-                            _StepButtonV31(
+                            _StepButtonV32(
                               key: const Key('btn_backlight_down_v20'),
                               icon: Icons.remove_rounded,
                               tooltip: 'ลดแสง 10%',
@@ -347,14 +347,14 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: style.useCapsuleSlider
-                                  ? _CapsuleBrightnessSliderV31(
+                                  ? _CapsuleBrightnessSliderV32(
                                       key: const Key('slider_backlight_v20'),
                                       value: backlight,
                                       preset: preset,
                                       tokens: tokens,
                                       onChanged: (v) => controller.setTvBacklight(v),
                                     )
-                                  : _SlimBrightnessSliderV31(
+                                  : _SlimBrightnessSliderV32(
                                       key: const Key('slider_backlight_v20'),
                                       value: backlight,
                                       preset: preset,
@@ -363,7 +363,7 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
                                     ),
                             ),
                             const SizedBox(width: 10),
-                            _StepButtonV31(
+                            _StepButtonV32(
                               key: const Key('btn_backlight_up_v20'),
                               icon: Icons.add_rounded,
                               tooltip: 'เพิ่มแสง 10%',
@@ -377,7 +377,7 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
                         Row(
                           children: [
                             Expanded(
-                              child: _ToggleTileV31(
+                              child: _ToggleTileV32(
                                 key: const Key('chip_night_mode_v20'),
                                 icon: Icons.nights_stay_rounded,
                                 label: 'โหมดกลางคืน',
@@ -397,7 +397,7 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
                             ),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: _ToggleTileV31(
+                              child: _ToggleTileV32(
                                 key: const Key('chip_audio_only_v20'),
                                 icon: controller.audioOnlyEnabled
                                     ? Icons.visibility_rounded
@@ -424,7 +424,7 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
                   const SizedBox(height: 12),
 
                   // Card 2: Sound Tuning (Theme-Adaptive Selector + Switch)
-                  _ThemedCardV31(
+                  _ThemedCardV32(
                     style: style,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -465,7 +465,7 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
                                   (SoundPresetV20.music, 'เพลง'),
                                 ])
                                   Expanded(
-                                    child: _SoundOptionV31(
+                                    child: _SoundOptionV32(
                                       key: Key('chip_sound_${item.$1.name}_v20'),
                                       label: item.$2,
                                       selected: controller.soundPreset == item.$1,
@@ -493,7 +493,7 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
                                     padding: EdgeInsets.only(
                                       right: item.$1 == SoundPresetV20.music ? 0 : 6,
                                     ),
-                                    child: _SoundOptionV31(
+                                    child: _SoundOptionV32(
                                       key: Key('chip_sound_${item.$1.name}_v20'),
                                       label: item.$2,
                                       selected: controller.soundPreset == item.$1,
@@ -524,7 +524,7 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
                                 ),
                               ),
                             ),
-                            _ThemedSwitchV31(
+                            _ThemedSwitchV32(
                               key: const Key('switch_auto_sound_v20'),
                               activeColor: preset == AppThemePresetV23.cinema
                                   ? tokens.cyanGlow
@@ -603,7 +603,7 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
                   const SizedBox(height: 12),
 
                   // Card 3: Sleep Timer
-                  _ThemedCardV31(
+                  _ThemedCardV32(
                     style: style,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -642,7 +642,7 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
                               Expanded(
                                 child: Padding(
                                   padding: EdgeInsets.only(right: mins == 60 ? 0 : 8),
-                                  child: _GlassPillButtonV31(
+                                  child: _GlassPillButtonV32(
                                     key: Key('btn_sleep_${mins}_v12'),
                                     label: '$mins นาที',
                                     style: style,
@@ -729,7 +729,7 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
                         ),
                         if (controller.sleepTimerRemaining != null) ...[
                           const SizedBox(height: 10),
-                          _FooterRowV31(
+                          _FooterRowV32(
                             key: const Key('btn_cancel_sleep_v12'),
                             icon: Icons.timer_off_rounded,
                             iconColor: tokens.powerRed,
@@ -746,7 +746,7 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
                   const SizedBox(height: 12),
 
                   // Card 4: 4-Theme Selector
-                  _ThemedCardV31(
+                  _ThemedCardV32(
                     style: style,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -845,12 +845,12 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
                   const SizedBox(height: 12),
 
                   // Card 5: APK Installer & Update Check
-                  _ThemedCardV31(
+                  _ThemedCardV32(
                     style: style,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                     child: Column(
                       children: [
-                        _FooterRowV31(
+                        _FooterRowV32(
                           key: const Key('btn_install_apk_v23'),
                           icon: Icons.install_mobile_rounded,
                           iconColor: tokens.onlineGreen,
@@ -864,7 +864,7 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
                                 },
                         ),
                         Divider(height: 1, color: dividerColor),
-                        _FooterRowV31(
+                        _FooterRowV32(
                           key: const Key('btn_check_update_v12'),
                           icon: Icons.system_update_rounded,
                           iconColor: tokens.cyanGlow,
@@ -903,14 +903,14 @@ class _QuickToolsSheetV31State extends State<QuickToolsSheetV31> {
   }
 }
 
-class _ThemedCardV31 extends StatelessWidget {
-  const _ThemedCardV31({
+class _ThemedCardV32 extends StatelessWidget {
+  const _ThemedCardV32({
     required this.style,
     required this.child,
     this.padding = const EdgeInsets.all(14),
   });
 
-  final _SheetStyleV31 style;
+  final _SheetStyleV32 style;
   final Widget child;
   final EdgeInsetsGeometry padding;
 
@@ -928,8 +928,8 @@ class _ThemedCardV31 extends StatelessWidget {
   }
 }
 
-class _CapsuleBrightnessSliderV31 extends StatelessWidget {
-  const _CapsuleBrightnessSliderV31({
+class _CapsuleBrightnessSliderV32 extends StatelessWidget {
+  const _CapsuleBrightnessSliderV32({
     super.key,
     required this.value,
     required this.preset,
@@ -1015,8 +1015,8 @@ class _CapsuleBrightnessSliderV31 extends StatelessWidget {
   }
 }
 
-class _SlimBrightnessSliderV31 extends StatelessWidget {
-  const _SlimBrightnessSliderV31({
+class _SlimBrightnessSliderV32 extends StatelessWidget {
+  const _SlimBrightnessSliderV32({
     super.key,
     required this.value,
     required this.preset,
@@ -1105,8 +1105,8 @@ class _SlimBrightnessSliderV31 extends StatelessWidget {
   }
 }
 
-class _StepButtonV31 extends StatelessWidget {
-  const _StepButtonV31({
+class _StepButtonV32 extends StatelessWidget {
+  const _StepButtonV32({
     super.key,
     required this.icon,
     required this.tooltip,
@@ -1117,7 +1117,7 @@ class _StepButtonV31 extends StatelessWidget {
 
   final IconData icon;
   final String tooltip;
-  final _SheetStyleV31 style;
+  final _SheetStyleV32 style;
   final Color subtleBg;
   final VoidCallback onTap;
 
@@ -1150,8 +1150,8 @@ class _StepButtonV31 extends StatelessWidget {
   }
 }
 
-class _ToggleTileV31 extends StatelessWidget {
-  const _ToggleTileV31({
+class _ToggleTileV32 extends StatelessWidget {
+  const _ToggleTileV32({
     super.key,
     required this.icon,
     required this.label,
@@ -1168,7 +1168,7 @@ class _ToggleTileV31 extends StatelessWidget {
   final bool active;
   final Color activeColor;
   final Color activeFg;
-  final _SheetStyleV31 style;
+  final _SheetStyleV32 style;
   final Color subtleBg;
   final VoidCallback onTap;
 
@@ -1219,8 +1219,8 @@ class _ToggleTileV31 extends StatelessWidget {
   }
 }
 
-class _SoundOptionV31 extends StatelessWidget {
-  const _SoundOptionV31({
+class _SoundOptionV32 extends StatelessWidget {
+  const _SoundOptionV32({
     super.key,
     required this.label,
     required this.selected,
@@ -1234,7 +1234,7 @@ class _SoundOptionV31 extends StatelessWidget {
   final String label;
   final bool selected;
   final AppThemePresetV23 preset;
-  final _SheetStyleV31 style;
+  final _SheetStyleV32 style;
   final RemoteThemeColorsV2 tokens;
   final Color subtleBg;
   final VoidCallback onTap;
@@ -1291,8 +1291,8 @@ class _SoundOptionV31 extends StatelessWidget {
   }
 }
 
-class _GlassPillButtonV31 extends StatelessWidget {
-  const _GlassPillButtonV31({
+class _GlassPillButtonV32 extends StatelessWidget {
+  const _GlassPillButtonV32({
     super.key,
     required this.label,
     required this.style,
@@ -1301,7 +1301,7 @@ class _GlassPillButtonV31 extends StatelessWidget {
   });
 
   final String label;
-  final _SheetStyleV31 style;
+  final _SheetStyleV32 style;
   final Color subtleBg;
   final VoidCallback onTap;
 
@@ -1340,8 +1340,8 @@ class _GlassPillButtonV31 extends StatelessWidget {
   }
 }
 
-class _FooterRowV31 extends StatelessWidget {
-  const _FooterRowV31({
+class _FooterRowV32 extends StatelessWidget {
+  const _FooterRowV32({
     super.key,
     required this.icon,
     required this.label,
@@ -1403,8 +1403,8 @@ class _FooterRowV31 extends StatelessWidget {
   }
 }
 
-class _ThemedSwitchV31 extends StatelessWidget {
-  const _ThemedSwitchV31({
+class _ThemedSwitchV32 extends StatelessWidget {
+  const _ThemedSwitchV32({
     super.key,
     required this.value,
     required this.activeColor,
@@ -1462,8 +1462,8 @@ class _ThemedSwitchV31 extends StatelessWidget {
   }
 }
 
-class PowerMenuSheetV31 extends StatelessWidget {
-  const PowerMenuSheetV31({super.key, required this.controller});
+class PowerMenuSheetV32 extends StatelessWidget {
+  const PowerMenuSheetV32({super.key, required this.controller});
 
   final RemoteControllerV13 controller;
 
@@ -1474,7 +1474,7 @@ class PowerMenuSheetV31 extends StatelessWidget {
       builder: (context, _) {
         final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
         final preset = controller.themePreset;
-        final style = _SheetStyleV31.of(preset, tokens);
+        final style = _SheetStyleV32.of(preset, tokens);
         final fg = tokens.primaryText;
         final dividerColor = preset == AppThemePresetV23.amoled
             ? tokens.cyanGlow.withValues(alpha: 0.22)
@@ -1543,12 +1543,12 @@ class PowerMenuSheetV31 extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  _ThemedCardV31(
+                  _ThemedCardV32(
                     style: style,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                     child: Column(
                       children: [
-                        _FooterRowV31(
+                        _FooterRowV32(
                           key: const Key('btn_power_sleep_v31'),
                           icon: Icons.bedtime_rounded,
                           iconColor: tokens.cyanGlow,
@@ -1562,7 +1562,7 @@ class PowerMenuSheetV31 extends StatelessWidget {
                           },
                         ),
                         Divider(height: 1, color: dividerColor),
-                        _FooterRowV31(
+                        _FooterRowV32(
                           key: const Key('btn_power_screen_off_v31'),
                           icon: controller.audioOnlyEnabled
                               ? Icons.visibility_rounded
@@ -1577,7 +1577,7 @@ class PowerMenuSheetV31 extends StatelessWidget {
                           },
                         ),
                         Divider(height: 1, color: dividerColor),
-                        _FooterRowV31(
+                        _FooterRowV32(
                           key: const Key('btn_power_reboot_v31'),
                           icon: Icons.restart_alt_rounded,
                           iconColor: tokens.warningAmber,
@@ -1588,7 +1588,7 @@ class PowerMenuSheetV31 extends StatelessWidget {
                           },
                         ),
                         Divider(height: 1, color: dividerColor),
-                        _FooterRowV31(
+                        _FooterRowV32(
                           key: const Key('btn_power_shutdown_v31'),
                           icon: Icons.power_off_rounded,
                           iconColor: tokens.powerRed,

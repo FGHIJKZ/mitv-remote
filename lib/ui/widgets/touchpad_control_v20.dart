@@ -15,6 +15,7 @@ class TouchpadControlV20 extends StatefulWidget {
     required this.onKeyHoldStart,
     required this.onKeyHoldEnd,
     this.themePreset = AppThemePresetV23.midnight,
+    this.height = 236.0,
     this.initialHoldDelay = const Duration(milliseconds: 280),
     this.repeatInterval = const Duration(milliseconds: 240),
     this.singleTapConfirmDelay = const Duration(milliseconds: 220),
@@ -25,6 +26,7 @@ class TouchpadControlV20 extends StatefulWidget {
   final void Function(int keyCode) onKeyHoldStart;
   final void Function(int keyCode) onKeyHoldEnd;
   final AppThemePresetV23 themePreset;
+  final double height;
   final Duration initialHoldDelay;
   final Duration repeatInterval;
   final Duration singleTapConfirmDelay;
@@ -318,7 +320,7 @@ class _TouchpadControlV20State extends State<TouchpadControlV20> {
       child: Container(
         key: const Key('touchpad_surface_v20'),
         width: double.infinity,
-        height: 236,
+        height: widget.height,
         padding: preset == AppThemePresetV23.midnight ? const EdgeInsets.all(2) : EdgeInsets.zero,
         decoration: outerDeco,
         child: Material(

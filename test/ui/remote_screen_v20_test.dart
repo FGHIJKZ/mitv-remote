@@ -8,7 +8,7 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v31.dart';
+import 'package:tv_remote_app/services/update_checker_v32.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
 import 'package:tv_remote_app/ui/remote_screen_v20.dart';
@@ -219,7 +219,7 @@ void main() {
       final transport = _UiFakeTransportV20();
       final ctrl = RemoteControllerV13(
         transport: transport,
-        updateChecker: UpdateCheckerV31(fetcher: (_) async => null),
+        updateChecker: UpdateCheckerV32(fetcher: (_) async => null),
         reconnectBaseDelay: const Duration(seconds: 30),
       );
       addTearDown(() {
@@ -244,6 +244,11 @@ void main() {
       expect(find.byKey(const Key('dock_floating_glass_v25')), findsNothing);
       final touchpadFinder = find.byKey(const Key('touchpad_surface_v20'));
       expect(touchpadFinder, findsOneWidget);
+
+      // Vertical layout spans full screen height (top header near top, dock near bottom, expanded touchpad)
+      expect(tester.getTopLeft(find.byKey(const Key('btn_power_v12'))).dy, lessThan(40));
+      expect(tester.getBottomRight(find.byKey(const Key('btn_voice_v12'))).dy, greaterThan(760));
+      expect(tester.getSize(touchpadFinder).height, greaterThan(260));
 
       // Play/Pause button triggers smart Play/Pause
       await tester.tap(find.byKey(const Key('btn_play_pause_v12')));
