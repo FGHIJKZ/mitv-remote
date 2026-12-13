@@ -108,12 +108,27 @@ class AdbWifiBridge(
                 executor.execute {
                     val cmd = "echo BL=\$(settings get global picture_backlight); " +
                         "echo BLUE=\$(settings get global picture_blue_light); " +
+                        "echo POFF=\$(settings get global power_picture_off); " +
                         "echo SS=\$(settings get global sound_style); " +
                         "echo DF=\$(df -k /data | tail -n 1); " +
                         "echo RAM=\$(grep -i MemAvailable /proc/meminfo | head -n 1)"
                     val out = runAdbShell(host, cmd, authWaitMs = 4500)
                     val parsed = parseTvStatus(out)
                     mainHandler.post { result.success(parsed) }
+                }
+            }
+            "setPictureOff" -> {
+                val host = call.argument<String>("host") ?: return result.success(false)
+                val off = call.argument<Boolean>("off") == true
+                val flag = if (off) 0 else 1
+                executor.execute {
+                    val out = runAdbShell(
+                        host,
+                        "settings put global power_picture_off $flag && echo POFF_OK",
+                        authWaitMs = 4500,
+                    )
+                    val ok = out != null && out.contains("POFF_OK")
+                    mainHandler.post { result.success(ok) }
                 }
             }
             "setBacklight" -> {
@@ -427,6 +442,7 @@ class AdbWifiBridge(
         }
         val bl = kv["BL"]?.toIntOrNull()?.coerceIn(0, 100)
         val blue = kv["BLUE"]?.toIntOrNull() == 1
+        val pictureOff = kv["POFF"]?.toIntOrNull() == 0
         val ss = kv["SS"]?.toIntOrNull()
         val storageMb = parseDfAvailMb(kv["DF"])
         val ramMb = parseRamAvailMb(kv["RAM"])
@@ -434,6 +450,7 @@ class AdbWifiBridge(
         return mapOf(
             "backlight" to bl,
             "blueLight" to blue,
+            "pictureOff" to pictureOff,
             "soundStyle" to ss,
             "freeStorageMb" to storageMb,
             "freeRamMb" to ramMb,

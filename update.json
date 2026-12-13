@@ -1,6 +1,6 @@
 {
-  "versionCode": 22,
-  "versionName": "1.5.9",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v21.apk",
-  "notes": "1) ออกแบบไอคอน Vector Monochrome ใหม่สำหรับศูนย์ควบคุม (Quick Settings Tile) และแถบแจ้งเตือน Sleep Timer คมชัดไม่เป็นสี่เหลี่ยมทึบ\n2) ลบแป้นตัวเลข 0-9 และปุ่ม CH-/CH+ ออกจากหน้าเครื่องมือเพิ่มเติม\n3) รีดีไซน์หน้าเครื่องมือเพิ่มเติมใหม่ทั้งหน้าเป็นสไตล์ Dark Glassmorphism เข้ากับหน้าหลัก 100% พร้อมแก้ระยะขอบบนไม่ให้ทับแถบสถานะนาฬิกา/แบต"
+  "versionCode": 23,
+  "versionName": "1.6.0",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v22.apk",
+  "notes": "v1.6.0 (v22): โหมดดับจอฟังเสียงดับพาเนลจอจริง (power_picture_off), หน้าเครื่องมือเพิ่มเติมโฉมใหม่ธีม iOS Liquid Glass + ตัดเมนูรก 5 รายการ, และปุ่มวางคลิปบอร์ดในแป้นพิมพ์ตรวจจับลิงก์ YouTube เปิดเข้า SmartTube อัตโนมัติ"
 }

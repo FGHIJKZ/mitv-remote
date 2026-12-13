@@ -8,7 +8,7 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v21.dart';
+import 'package:tv_remote_app/services/update_checker_v22.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
 import 'package:tv_remote_app/ui/remote_screen_v20.dart';
@@ -23,6 +23,7 @@ class _UiFakeTransportV20 implements TvTransportV13 {
   final List<(int keyCode, int direction)> sentKeys = [];
   final List<String> sentAppLinks = [];
   final List<int> setBacklights = [];
+  final List<bool> setPictureOffs = [];
   final List<String> setSoundPresets = [];
   bool boosted = false;
 
@@ -132,6 +133,7 @@ class _UiFakeTransportV20 implements TvTransportV13 {
   Future<Map<String, dynamic>?> adbGetTvStatus(String host) async => {
         'backlight': 80,
         'blueLight': false,
+        'pictureOff': false,
         'soundStyle': 1,
         'freeStorageMb': 9600,
         'freeRamMb': 650,
@@ -140,6 +142,12 @@ class _UiFakeTransportV20 implements TvTransportV13 {
   @override
   Future<bool> adbSetBacklight(String host, int value) async {
     setBacklights.add(value);
+    return true;
+  }
+
+  @override
+  Future<bool> adbSetPictureOff(String host, bool off) async {
+    setPictureOffs.add(off);
     return true;
   }
 
@@ -183,7 +191,7 @@ void main() {
       final transport = _UiFakeTransportV20();
       final ctrl = RemoteControllerV13(
         transport: transport,
-        updateChecker: UpdateCheckerV21(fetcher: (_) async => null),
+        updateChecker: UpdateCheckerV22(fetcher: (_) async => null),
         reconnectBaseDelay: const Duration(seconds: 30),
       );
       addTearDown(() {
@@ -244,16 +252,25 @@ void main() {
         ]),
       );
 
-      // 5) Open QuickTools -> verify numpad/CH removed, TV status pill, backlight -10%, Night Mode, Cinema sound, and Speed Boost
+      // 5) Open QuickTools (iOS Liquid Glass v22) -> verify 5 pruned items are absent, true screen-off, backlight, night, sound presets, boost
       await tester.tap(find.byKey(const Key('btn_more_tools_v12')));
       await tester.pumpAndSettle();
       expect(find.text('CH -'), findsNothing);
       expect(find.text('CH +'), findsNothing);
+      expect(find.text('โหมด Wi-Fi'), findsNothing);
+      expect(find.byKey(const Key('switch_hw_vol_v12')), findsNothing);
+      expect(find.byKey(const Key('btn_tv_input_v21')), findsNothing);
+      expect(find.byKey(const Key('btn_paste_youtube_v12')), findsNothing);
+      expect(find.byKey(const Key('btn_adb_authorize_v19')), findsNothing);
       expect(find.byKey(const Key('tv_status_pill_v20')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('btn_backlight_down_v20')));
       await tester.pump();
       expect(transport.setBacklights, contains(70));
+
+      await tester.tap(find.byKey(const Key('chip_audio_only_v20')));
+      await tester.pump();
+      expect(transport.setPictureOffs, equals([true]));
 
       await tester.tap(find.byKey(const Key('chip_night_mode_v20')));
       await tester.pump();
@@ -269,6 +286,28 @@ void main() {
       await tester.tap(find.byKey(const Key('btn_boost_tv_v20')));
       await tester.pumpAndSettle();
       expect(transport.boosted, isTrue);
+
+      // 6) Close QuickTools -> open Keyboard -> smart clipboard paste detects YouTube URL and opens SmartTube
+      Navigator.of(tester.element(find.byKey(const Key('tv_status_pill_v20')))).pop();
+      await tester.pumpAndSettle();
+
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.getData') {
+          return <String, dynamic>{'text': 'https://youtu.be/dQw4w9WgXcQ'};
+        }
+        return null;
+      });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null);
+      });
+
+      await tester.tap(find.byKey(const Key('btn_keyboard_v12')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('btn_paste_and_send_v11')));
+      await tester.pumpAndSettle();
+      expect(transport.sentAppLinks, equals(['youtube://play?v=dQw4w9WgXcQ']));
     },
   );
 }

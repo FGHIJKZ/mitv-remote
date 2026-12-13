@@ -7,7 +7,7 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v21.dart';
+import 'package:tv_remote_app/services/update_checker_v22.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 
 class _FakeTransportV16 implements TvTransportV13 {
@@ -153,8 +153,17 @@ class _FakeTransportV16 implements TvTransportV13 {
   @override
   Future<Map<String, dynamic>?> adbGetTvStatus(String host) async => null;
 
+  final List<bool> setPictureOffCalls = [];
+
   @override
   Future<bool> adbSetBacklight(String host, int value) async => adbAvailable;
+
+  @override
+  Future<bool> adbSetPictureOff(String host, bool off) async {
+    if (!adbAvailable) return false;
+    setPictureOffCalls.add(off);
+    return true;
+  }
 
   @override
   Future<bool> adbSetNightVisual(String host, int backlight, bool blueLight) async => adbAvailable;
@@ -180,7 +189,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV21(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV22(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -210,7 +219,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV21(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV22(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -244,7 +253,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV21(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV22(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -284,5 +293,30 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
     await ctrl.sendText('action');
     expect(transport.sentImeEdits.last, equals((4, 0, 'action')));
+  });
+
+  test('toggleAudioOnly uses true panel power_picture_off via ADB', () async {
+    SharedPreferences.setMockInitialValues({});
+    final transport = _FakeTransportV16()..adbAvailable = true;
+    final ctrl = RemoteControllerV13(
+      transport: transport,
+      updateChecker: UpdateCheckerV22(fetcher: (_) async => null),
+      reconnectBaseDelay: const Duration(seconds: 30),
+    );
+    addTearDown(() {
+      ctrl.dispose();
+      transport.dispose();
+    });
+
+    await ctrl.init();
+    ctrl.activeTv = const TvDevice(ip: '192.168.1.52', name: 'MiTV');
+
+    expect(await ctrl.toggleAudioOnly(), isTrue);
+    expect(ctrl.audioOnlyEnabled, isTrue);
+    expect(transport.setPictureOffCalls, equals([true]));
+
+    expect(await ctrl.toggleAudioOnly(), isTrue);
+    expect(ctrl.audioOnlyEnabled, isFalse);
+    expect(transport.setPictureOffCalls, equals([true, false]));
   });
 }

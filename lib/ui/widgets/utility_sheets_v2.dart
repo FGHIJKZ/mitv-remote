@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../services/youtube_link_parser_v14.dart';
 import '../../theme/app_theme_v2.dart';
 
 class KeyboardInputSheetV2 extends StatefulWidget {
@@ -9,11 +10,13 @@ class KeyboardInputSheetV2 extends StatefulWidget {
     required this.onSendText,
     required this.onBackspace,
     required this.onEnter,
+    this.onPasteYoutube,
   });
 
   final Future<void> Function(String text) onSendText;
   final Future<void> Function() onBackspace;
   final Future<void> Function() onEnter;
+  final Future<bool> Function(String rawText)? onPasteYoutube;
 
   @override
   State<KeyboardInputSheetV2> createState() => _KeyboardInputSheetV2State();
@@ -41,6 +44,12 @@ class _KeyboardInputSheetV2State extends State<KeyboardInputSheetV2> {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.trim() ?? '';
     if (text.isEmpty) return;
+    if (widget.onPasteYoutube != null &&
+        YoutubeLinkParserV14.extractNormalizedUrl(text) != null) {
+      await widget.onPasteYoutube!(text);
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
     await widget.onSendText(text);
   }
 
@@ -152,7 +161,7 @@ class _KeyboardInputSheetV2State extends State<KeyboardInputSheetV2> {
             key: const Key('btn_paste_and_send_v11'),
             onPressed: _pasteAndSend,
             icon: const Icon(Icons.content_paste_go_rounded, size: 18),
-            label: const Text('วางและส่งจากคลิปบอร์ด'),
+            label: const Text('วางและส่งจากคลิปบอร์ด (รองรับลิงก์ YouTube)'),
           ),
         ],
       ),
