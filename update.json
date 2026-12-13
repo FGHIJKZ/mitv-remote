@@ -1,6 +1,6 @@
 {
-  "versionCode": 34,
-  "versionName": "1.7.1",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v33.apk",
-  "notes": "v1.7.1 (v33): ย้ายแผงปรับความสว่างหน้าจอทีวี พร้อมปุ่มลัดโหมดกลางคืนและดับจอฟังเสียงมาวางบนหน้าหลัก (ปรับตามทั้ง 4 ธีม) ลบส่วนซ้ำออกจากเครื่องมือเพิ่มเติม และเกลี่ยสัดส่วนระยะห่างหน้าหลักทุกส่วนให้สมดุลพอดีตา"
+  "versionCode": 35,
+  "versionName": "1.7.2",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v34.apk",
+  "notes": "v1.7.2 (v34): ออกแบบแผงเสียงและแสงสว่างใหม่เป็นชุด Control Center กะทัดรัด (122 px) แท่งแคปซูลแนวตั้งปัดขึ้น-ลงคู่กันทางซ้าย พร้อมปุ่มลัดโหมดกลางคืน ดับจอฟังเสียง และปิดเสียง 3 ปุ่มเรียงซ้อนทางขวา ปรับตามทั้ง 4 ธีม"
 }

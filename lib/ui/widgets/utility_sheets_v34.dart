@@ -5,12 +5,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../protocol/ir_patterns.dart';
 import '../../protocol/remote_codec_v4.dart';
-import '../../services/update_checker_v33.dart';
+import '../../services/update_checker_v34.dart';
 import '../../state/remote_controller_v13.dart';
 import '../../theme/app_theme_v2.dart';
 
-class _SheetStyleV33 {
-  const _SheetStyleV33({
+class _SheetStyleV34 {
+  const _SheetStyleV34({
     required this.sheetRadius,
     required this.cardRadius,
     required this.buttonRadius,
@@ -36,9 +36,9 @@ class _SheetStyleV33 {
   final Color sheetBottom;
   final Color sheetTopBorder;
 
-  static _SheetStyleV33 of(AppThemePresetV23 preset, RemoteThemeColorsV2 tokens) {
+  static _SheetStyleV34 of(AppThemePresetV23 preset, RemoteThemeColorsV2 tokens) {
     return switch (preset) {
-      AppThemePresetV23.midnight => _SheetStyleV33(
+      AppThemePresetV23.midnight => _SheetStyleV34(
           sheetRadius: 28,
           cardRadius: 20,
           buttonRadius: 14,
@@ -51,7 +51,7 @@ class _SheetStyleV33 {
           sheetBottom: const Color(0xFF0E0C1E).withValues(alpha: 0.98),
           sheetTopBorder: Colors.white.withValues(alpha: 0.18),
         ),
-      AppThemePresetV23.graphite => _SheetStyleV33(
+      AppThemePresetV23.graphite => _SheetStyleV34(
           sheetRadius: 32,
           cardRadius: 24,
           buttonRadius: 18,
@@ -64,7 +64,7 @@ class _SheetStyleV33 {
           sheetBottom: tokens.sheetBottom.withValues(alpha: 0.96),
           sheetTopBorder: Colors.white.withValues(alpha: 0.26),
         ),
-      AppThemePresetV23.amoled => _SheetStyleV33(
+      AppThemePresetV23.amoled => _SheetStyleV34(
           sheetRadius: 18,
           cardRadius: 12,
           buttonRadius: 12,
@@ -77,7 +77,7 @@ class _SheetStyleV33 {
           sheetBottom: const Color(0xFF000000),
           sheetTopBorder: tokens.cyanGlow.withValues(alpha: 0.65),
         ),
-      AppThemePresetV23.cinema => _SheetStyleV33(
+      AppThemePresetV23.cinema => _SheetStyleV34(
           sheetRadius: 22,
           cardRadius: 18,
           buttonRadius: 14,
@@ -94,16 +94,16 @@ class _SheetStyleV33 {
   }
 }
 
-class QuickToolsSheetV33 extends StatefulWidget {
-  const QuickToolsSheetV33({super.key, required this.controller});
+class QuickToolsSheetV34 extends StatefulWidget {
+  const QuickToolsSheetV34({super.key, required this.controller});
 
   final RemoteControllerV13 controller;
 
   @override
-  State<QuickToolsSheetV33> createState() => _QuickToolsSheetV33State();
+  State<QuickToolsSheetV34> createState() => _QuickToolsSheetV34State();
 }
 
-class _QuickToolsSheetV33State extends State<QuickToolsSheetV33> {
+class _QuickToolsSheetV34State extends State<QuickToolsSheetV34> {
   final TextEditingController _hoursCtrl = TextEditingController();
   final TextEditingController _minutesCtrl = TextEditingController();
 
@@ -143,7 +143,7 @@ class _QuickToolsSheetV33State extends State<QuickToolsSheetV33> {
       builder: (context, _) {
         final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
         final preset = controller.themePreset;
-        final style = _SheetStyleV33.of(preset, tokens);
+        final style = _SheetStyleV34.of(preset, tokens);
         final fg = tokens.primaryText;
         final subtleBg = preset == AppThemePresetV23.amoled
             ? const Color(0xFF0A0F0D)
@@ -216,7 +216,7 @@ class _QuickToolsSheetV33State extends State<QuickToolsSheetV33> {
                           border: Border.all(color: style.cardBorder, width: 0.8),
                         ),
                         child: Text(
-                          'v${UpdateCheckerV33.currentVersionName}',
+                          'v${UpdateCheckerV34.currentVersionName}',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -293,7 +293,7 @@ class _QuickToolsSheetV33State extends State<QuickToolsSheetV33> {
                     ),
 
                   // Card 1: Sound Tuning (Theme-Adaptive Selector + Switch)
-                  _ThemedCardV33(
+                  _ThemedCardV34(
                     style: style,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -334,7 +334,7 @@ class _QuickToolsSheetV33State extends State<QuickToolsSheetV33> {
                                   (SoundPresetV20.music, 'เพลง'),
                                 ])
                                   Expanded(
-                                    child: _SoundOptionV33(
+                                    child: _SoundOptionV34(
                                       key: Key('chip_sound_${item.$1.name}_v20'),
                                       label: item.$2,
                                       selected: controller.soundPreset == item.$1,
@@ -362,7 +362,7 @@ class _QuickToolsSheetV33State extends State<QuickToolsSheetV33> {
                                     padding: EdgeInsets.only(
                                       right: item.$1 == SoundPresetV20.music ? 0 : 6,
                                     ),
-                                    child: _SoundOptionV33(
+                                    child: _SoundOptionV34(
                                       key: Key('chip_sound_${item.$1.name}_v20'),
                                       label: item.$2,
                                       selected: controller.soundPreset == item.$1,
@@ -393,7 +393,7 @@ class _QuickToolsSheetV33State extends State<QuickToolsSheetV33> {
                                 ),
                               ),
                             ),
-                            _ThemedSwitchV33(
+                            _ThemedSwitchV34(
                               key: const Key('switch_auto_sound_v20'),
                               activeColor: preset == AppThemePresetV23.cinema
                                   ? tokens.cyanGlow
@@ -472,7 +472,7 @@ class _QuickToolsSheetV33State extends State<QuickToolsSheetV33> {
                   const SizedBox(height: 12),
 
                   // Card 3: Sleep Timer
-                  _ThemedCardV33(
+                  _ThemedCardV34(
                     style: style,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -511,7 +511,7 @@ class _QuickToolsSheetV33State extends State<QuickToolsSheetV33> {
                               Expanded(
                                 child: Padding(
                                   padding: EdgeInsets.only(right: mins == 60 ? 0 : 8),
-                                  child: _GlassPillButtonV33(
+                                  child: _GlassPillButtonV34(
                                     key: Key('btn_sleep_${mins}_v12'),
                                     label: '$mins นาที',
                                     style: style,
@@ -598,7 +598,7 @@ class _QuickToolsSheetV33State extends State<QuickToolsSheetV33> {
                         ),
                         if (controller.sleepTimerRemaining != null) ...[
                           const SizedBox(height: 10),
-                          _FooterRowV33(
+                          _FooterRowV34(
                             key: const Key('btn_cancel_sleep_v12'),
                             icon: Icons.timer_off_rounded,
                             iconColor: tokens.powerRed,
@@ -615,7 +615,7 @@ class _QuickToolsSheetV33State extends State<QuickToolsSheetV33> {
                   const SizedBox(height: 12),
 
                   // Card 4: 4-Theme Selector
-                  _ThemedCardV33(
+                  _ThemedCardV34(
                     style: style,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -714,12 +714,12 @@ class _QuickToolsSheetV33State extends State<QuickToolsSheetV33> {
                   const SizedBox(height: 12),
 
                   // Card 5: APK Installer & Update Check
-                  _ThemedCardV33(
+                  _ThemedCardV34(
                     style: style,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                     child: Column(
                       children: [
-                        _FooterRowV33(
+                        _FooterRowV34(
                           key: const Key('btn_install_apk_v23'),
                           icon: Icons.install_mobile_rounded,
                           iconColor: tokens.onlineGreen,
@@ -733,7 +733,7 @@ class _QuickToolsSheetV33State extends State<QuickToolsSheetV33> {
                                 },
                         ),
                         Divider(height: 1, color: dividerColor),
-                        _FooterRowV33(
+                        _FooterRowV34(
                           key: const Key('btn_check_update_v12'),
                           icon: Icons.system_update_rounded,
                           iconColor: tokens.cyanGlow,
@@ -772,15 +772,14 @@ class _QuickToolsSheetV33State extends State<QuickToolsSheetV33> {
   }
 }
 
-class _ThemedCardV33 extends StatelessWidget {
-  const _ThemedCardV33({
-    super.key,
+class _ThemedCardV34 extends StatelessWidget {
+  const _ThemedCardV34({
     required this.style,
     required this.child,
     this.padding = const EdgeInsets.all(14),
   });
 
-  final _SheetStyleV33 style;
+  final _SheetStyleV34 style;
   final Widget child;
   final EdgeInsetsGeometry padding;
 
@@ -798,299 +797,8 @@ class _ThemedCardV33 extends StatelessWidget {
   }
 }
 
-class _CapsuleBrightnessSliderV33 extends StatelessWidget {
-  const _CapsuleBrightnessSliderV33({
-    super.key,
-    required this.value,
-    required this.preset,
-    required this.tokens,
-    required this.onChanged,
-  });
-
-  final int value;
-  final AppThemePresetV23 preset;
-  final RemoteThemeColorsV2 tokens;
-  final ValueChanged<int> onChanged;
-
-  void _updateFromLocalX(double localX, double width) {
-    if (width <= 0) return;
-    final pct = ((localX / width).clamp(0.0, 1.0) * 100).round();
-    final stepped = ((pct / 5).round() * 5).clamp(0, 100);
-    if (stepped != value) {
-      HapticFeedback.selectionClick();
-      onChanged(stepped);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final fraction = (value / 100).clamp(0.0, 1.0);
-    final isCinema = preset == AppThemePresetV23.cinema;
-    final radius = isCinema ? 14.0 : 22.0;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        return GestureDetector(
-          key: const Key('brightness_capsule_v30'),
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (d) => _updateFromLocalX(d.localPosition.dx, width),
-          onHorizontalDragUpdate: (d) => _updateFromLocalX(d.localPosition.dx, width),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(radius),
-            child: Container(
-              height: 44,
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.36),
-                borderRadius: BorderRadius.circular(radius),
-                border: Border.all(
-                  color: isCinema
-                      ? tokens.cyanGlow.withValues(alpha: 0.45)
-                      : Colors.white.withValues(alpha: 0.16),
-                  width: 0.8,
-                ),
-              ),
-              child: Stack(
-                alignment: Alignment.centerLeft,
-                children: [
-                  AnimatedFractionallySizedBox(
-                    duration: const Duration(milliseconds: 90),
-                    curve: Curves.easeOut,
-                    widthFactor: fraction,
-                    heightFactor: 1.0,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        gradient: isCinema ? tokens.accentGradient : null,
-                        color: isCinema ? null : Colors.white.withValues(alpha: 0.90),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 14),
-                    child: Icon(
-                      Icons.wb_sunny_rounded,
-                      size: 19,
-                      color: fraction > 0.14
-                          ? const Color(0xFF14110D)
-                          : Colors.white.withValues(alpha: 0.75),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _SlimBrightnessSliderV33 extends StatelessWidget {
-  const _SlimBrightnessSliderV33({
-    super.key,
-    required this.value,
-    required this.preset,
-    required this.tokens,
-    required this.onChanged,
-  });
-
-  final int value;
-  final AppThemePresetV23 preset;
-  final RemoteThemeColorsV2 tokens;
-  final ValueChanged<int> onChanged;
-
-  void _updateFromLocalX(double localX, double width) {
-    if (width <= 0) return;
-    final pct = ((localX / width).clamp(0.0, 1.0) * 100).round();
-    final stepped = ((pct / 5).round() * 5).clamp(0, 100);
-    if (stepped != value) {
-      HapticFeedback.selectionClick();
-      onChanged(stepped);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final fraction = (value / 100).clamp(0.0, 1.0);
-    final trackHeight = preset == AppThemePresetV23.amoled ? 6.0 : 8.0;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        return GestureDetector(
-          key: const Key('brightness_slim_v30'),
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (d) => _updateFromLocalX(d.localPosition.dx, width),
-          onHorizontalDragUpdate: (d) => _updateFromLocalX(d.localPosition.dx, width),
-          child: SizedBox(
-            height: 44,
-            child: Stack(
-              alignment: Alignment.centerLeft,
-              clipBehavior: Clip.none,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: Container(
-                    height: trackHeight,
-                    width: double.infinity,
-                    color: tokens.controlFill,
-                    alignment: Alignment.centerLeft,
-                    child: AnimatedFractionallySizedBox(
-                      duration: const Duration(milliseconds: 90),
-                      curve: Curves.easeOut,
-                      widthFactor: fraction,
-                      child: Container(
-                        decoration: BoxDecoration(gradient: tokens.accentGradient),
-                      ),
-                    ),
-                  ),
-                ),
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 90),
-                  curve: Curves.easeOut,
-                  left: (fraction * width - 8).clamp(0.0, (width - 16).clamp(0.0, width)),
-                  child: Container(
-                    width: 16,
-                    height: 16,
-                    decoration: BoxDecoration(
-                      shape: preset == AppThemePresetV23.amoled
-                          ? BoxShape.rectangle
-                          : BoxShape.circle,
-                      borderRadius: preset == AppThemePresetV23.amoled
-                          ? BorderRadius.circular(4)
-                          : null,
-                      color: Colors.white,
-                      border: preset == AppThemePresetV23.amoled
-                          ? Border.all(color: tokens.cyanGlow, width: 1.5)
-                          : null,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _StepButtonV33 extends StatelessWidget {
-  const _StepButtonV33({
-    super.key,
-    required this.icon,
-    required this.tooltip,
-    required this.style,
-    required this.subtleBg,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final _SheetStyleV33 style;
-  final Color subtleBg;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
-    return Semantics(
-      button: true,
-      label: tooltip,
-      child: GestureDetector(
-        onTap: () {
-          HapticFeedback.lightImpact();
-          onTap();
-        },
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            shape: style.useRoundedRectStepBtn ? BoxShape.rectangle : BoxShape.circle,
-            borderRadius: style.useRoundedRectStepBtn
-                ? BorderRadius.circular(style.buttonRadius)
-                : null,
-            color: subtleBg,
-            border: Border.all(color: style.cardBorder, width: 0.9),
-          ),
-          child: Icon(icon, size: 18, color: tokens.primaryText),
-        ),
-      ),
-    );
-  }
-}
-
-class _ToggleTileV33 extends StatelessWidget {
-  const _ToggleTileV33({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.active,
-    required this.activeColor,
-    required this.activeFg,
-    required this.style,
-    required this.subtleBg,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool active;
-  final Color activeColor;
-  final Color activeFg;
-  final _SheetStyleV33 style;
-  final Color subtleBg;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
-    final fg = active ? activeFg : tokens.primaryText;
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.mediumImpact();
-        onTap();
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        constraints: const BoxConstraints(minHeight: 46),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(style.buttonRadius),
-          color: active ? activeColor : subtleBg,
-          border: Border.all(
-            color: active ? activeColor : style.cardBorder,
-            width: 0.9,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 17, color: fg),
-            const SizedBox(width: 7),
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: fg,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SoundOptionV33 extends StatelessWidget {
-  const _SoundOptionV33({
+class _SoundOptionV34 extends StatelessWidget {
+  const _SoundOptionV34({
     super.key,
     required this.label,
     required this.selected,
@@ -1104,7 +812,7 @@ class _SoundOptionV33 extends StatelessWidget {
   final String label;
   final bool selected;
   final AppThemePresetV23 preset;
-  final _SheetStyleV33 style;
+  final _SheetStyleV34 style;
   final RemoteThemeColorsV2 tokens;
   final Color subtleBg;
   final VoidCallback onTap;
@@ -1161,8 +869,8 @@ class _SoundOptionV33 extends StatelessWidget {
   }
 }
 
-class _GlassPillButtonV33 extends StatelessWidget {
-  const _GlassPillButtonV33({
+class _GlassPillButtonV34 extends StatelessWidget {
+  const _GlassPillButtonV34({
     super.key,
     required this.label,
     required this.style,
@@ -1171,7 +879,7 @@ class _GlassPillButtonV33 extends StatelessWidget {
   });
 
   final String label;
-  final _SheetStyleV33 style;
+  final _SheetStyleV34 style;
   final Color subtleBg;
   final VoidCallback onTap;
 
@@ -1210,8 +918,8 @@ class _GlassPillButtonV33 extends StatelessWidget {
   }
 }
 
-class _FooterRowV33 extends StatelessWidget {
-  const _FooterRowV33({
+class _FooterRowV34 extends StatelessWidget {
+  const _FooterRowV34({
     super.key,
     required this.icon,
     required this.label,
@@ -1273,8 +981,8 @@ class _FooterRowV33 extends StatelessWidget {
   }
 }
 
-class _ThemedSwitchV33 extends StatelessWidget {
-  const _ThemedSwitchV33({
+class _ThemedSwitchV34 extends StatelessWidget {
+  const _ThemedSwitchV34({
     super.key,
     required this.value,
     required this.activeColor,
@@ -1332,8 +1040,8 @@ class _ThemedSwitchV33 extends StatelessWidget {
   }
 }
 
-class PowerMenuSheetV33 extends StatelessWidget {
-  const PowerMenuSheetV33({super.key, required this.controller});
+class PowerMenuSheetV34 extends StatelessWidget {
+  const PowerMenuSheetV34({super.key, required this.controller});
 
   final RemoteControllerV13 controller;
 
@@ -1344,7 +1052,7 @@ class PowerMenuSheetV33 extends StatelessWidget {
       builder: (context, _) {
         final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
         final preset = controller.themePreset;
-        final style = _SheetStyleV33.of(preset, tokens);
+        final style = _SheetStyleV34.of(preset, tokens);
         final fg = tokens.primaryText;
         final dividerColor = preset == AppThemePresetV23.amoled
             ? tokens.cyanGlow.withValues(alpha: 0.22)
@@ -1413,12 +1121,12 @@ class PowerMenuSheetV33 extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  _ThemedCardV33(
+                  _ThemedCardV34(
                     style: style,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                     child: Column(
                       children: [
-                        _FooterRowV33(
+                        _FooterRowV34(
                           key: const Key('btn_power_sleep_v31'),
                           icon: Icons.bedtime_rounded,
                           iconColor: tokens.cyanGlow,
@@ -1432,7 +1140,7 @@ class PowerMenuSheetV33 extends StatelessWidget {
                           },
                         ),
                         Divider(height: 1, color: dividerColor),
-                        _FooterRowV33(
+                        _FooterRowV34(
                           key: const Key('btn_power_screen_off_v31'),
                           icon: controller.audioOnlyEnabled
                               ? Icons.visibility_rounded
@@ -1447,7 +1155,7 @@ class PowerMenuSheetV33 extends StatelessWidget {
                           },
                         ),
                         Divider(height: 1, color: dividerColor),
-                        _FooterRowV33(
+                        _FooterRowV34(
                           key: const Key('btn_power_reboot_v31'),
                           icon: Icons.restart_alt_rounded,
                           iconColor: tokens.warningAmber,
@@ -1458,7 +1166,7 @@ class PowerMenuSheetV33 extends StatelessWidget {
                           },
                         ),
                         Divider(height: 1, color: dividerColor),
-                        _FooterRowV33(
+                        _FooterRowV34(
                           key: const Key('btn_power_shutdown_v31'),
                           icon: Icons.power_off_rounded,
                           iconColor: tokens.powerRed,
@@ -1488,154 +1196,6 @@ class PowerMenuSheetV33 extends StatelessWidget {
               : content,
         );
       },
-    );
-  }
-}
-
-/// Compact theme-adaptive TV Brightness + Night Mode + Screen Off card for the main remote screen.
-class DisplayControlsCardV33 extends StatelessWidget {
-  const DisplayControlsCardV33({super.key, required this.controller});
-
-  final RemoteControllerV13 controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
-    final preset = controller.themePreset;
-    final style = _SheetStyleV33.of(preset, tokens);
-    final fg = tokens.primaryText;
-    final subtleBg = preset == AppThemePresetV23.amoled
-        ? const Color(0xFF0A0F0D)
-        : (preset == AppThemePresetV23.cinema
-            ? const Color(0xFF231E17)
-            : Colors.white.withValues(alpha: 0.09));
-    final backlight = (controller.tvBacklight ?? 100).clamp(0, 100);
-
-    return _ThemedCardV33(
-      key: const Key('card_display_controls_v33'),
-      style: style,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.wb_sunny_rounded,
-                size: 16,
-                color: preset == AppThemePresetV23.amoled
-                    ? tokens.cyanGlow
-                    : const Color(0xFFFFD60A),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'ความสว่างหน้าจอทีวี',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: fg,
-                  ),
-                ),
-              ),
-              Text(
-                '$backlight%',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: tokens.cyanGlow,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              _StepButtonV33(
-                key: const Key('btn_backlight_down_v20'),
-                icon: Icons.remove_rounded,
-                tooltip: 'ลดแสง 10%',
-                style: style,
-                subtleBg: subtleBg,
-                onTap: () => controller.setTvBacklight(backlight - 10),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: style.useCapsuleSlider
-                    ? _CapsuleBrightnessSliderV33(
-                        key: const Key('slider_backlight_v20'),
-                        value: backlight,
-                        preset: preset,
-                        tokens: tokens,
-                        onChanged: (v) => controller.setTvBacklight(v),
-                      )
-                    : _SlimBrightnessSliderV33(
-                        key: const Key('slider_backlight_v20'),
-                        value: backlight,
-                        preset: preset,
-                        tokens: tokens,
-                        onChanged: (v) => controller.setTvBacklight(v),
-                      ),
-              ),
-              const SizedBox(width: 8),
-              _StepButtonV33(
-                key: const Key('btn_backlight_up_v20'),
-                icon: Icons.add_rounded,
-                tooltip: 'เพิ่มแสง 10%',
-                style: style,
-                subtleBg: subtleBg,
-                onTap: () => controller.setTvBacklight(backlight + 10),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: _ToggleTileV33(
-                  key: const Key('chip_night_mode_v20'),
-                  icon: Icons.nights_stay_rounded,
-                  label: 'โหมดกลางคืน',
-                  active: controller.nightModeEnabled,
-                  activeColor: preset == AppThemePresetV23.cinema ||
-                          preset == AppThemePresetV23.amoled
-                      ? tokens.cyanGlow
-                      : const Color(0xFF5E5CE6),
-                  activeFg: preset == AppThemePresetV23.cinema ||
-                          preset == AppThemePresetV23.amoled
-                      ? const Color(0xFF080A14)
-                      : Colors.white,
-                  style: style,
-                  subtleBg: subtleBg,
-                  onTap: controller.toggleNightMode,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _ToggleTileV33(
-                  key: const Key('chip_audio_only_v20'),
-                  icon: controller.audioOnlyEnabled
-                      ? Icons.visibility_rounded
-                      : Icons.visibility_off_rounded,
-                  label: controller.audioOnlyEnabled
-                      ? 'เปิดหน้าจอคืน'
-                      : 'ดับจอ ฟังเสียง',
-                  active: controller.audioOnlyEnabled,
-                  activeColor: tokens.cyanGlow,
-                  activeFg: preset == AppThemePresetV23.graphite
-                      ? Colors.white
-                      : const Color(0xFF080A14),
-                  style: style,
-                  subtleBg: subtleBg,
-                  onTap: controller.toggleAudioOnly,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

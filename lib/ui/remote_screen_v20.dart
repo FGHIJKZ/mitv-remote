@@ -13,7 +13,7 @@ import 'widgets/discovery_pairing_sheet_v13.dart';
 import 'widgets/touchpad_control_v20.dart';
 import 'widgets/update_dialog_v13.dart';
 import 'widgets/utility_sheets_v2.dart';
-import 'widgets/utility_sheets_v33.dart';
+import 'widgets/utility_sheets_v34.dart';
 
 class RemoteScreenV20 extends StatefulWidget {
   const RemoteScreenV20({super.key, required this.controller});
@@ -33,6 +33,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
   int? _shownUpdateVersionCode;
 
   bool _isDraggingVol = false;
+  int? _draggingBacklight;
   int? _syncedVolLevel;
   double _fallbackVolFraction = 0.5;
   double _volDragAccX = 0;
@@ -247,7 +248,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => QuickToolsSheetV33(controller: controller),
+      builder: (_) => QuickToolsSheetV34(controller: controller),
     );
   }
 
@@ -258,7 +259,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => PowerMenuSheetV33(controller: controller),
+      builder: (_) => PowerMenuSheetV34(controller: controller),
     );
   }
 
@@ -290,7 +291,9 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
         final displayVolFraction = activeVolLevel != null
             ? (activeVolLevel / volMax).clamp(0.0, 1.0)
             : _fallbackVolFraction;
-        final displayVolLabel = activeVolLevel != null ? 'เสียง $activeVolLevel' : 'ระดับเสียง';
+        final displayVolShort = activeVolLevel != null ? '$activeVolLevel' : 'เสียง';
+        final displayBacklight =
+            (_draggingBacklight ?? controller.tvBacklight ?? 100).clamp(0, 100);
         final bannerMsg = controller.errorMessage ?? controller.thaiStatusNotice;
 
         return Scaffold(
@@ -310,11 +313,8 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final availHeight = (constraints.maxHeight - 28).clamp(0.0, double.infinity);
-                  final touchpadHeight = (availHeight - 600).clamp(192.0, 232.0);
+                  final touchpadHeight = (availHeight - 540).clamp(210.0, 252.0);
                   final preset = controller.themePreset;
-                  final useCapsuleVolume =
-                      preset == AppThemePresetV23.graphite ||
-                      preset == AppThemePresetV23.cinema;
                   final useFloatingDock =
                       preset == AppThemePresetV23.graphite ||
                       preset == AppThemePresetV23.cinema;
@@ -626,326 +626,143 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
                                 ),
                               ),
 
-                              // SECTION 3: Theme-Adaptive Volume Bar
+                              // SECTION 3: Compact Control Center Deck (Vertical Volume & Brightness + 3 Quick Pills)
                               Padding(
                                 padding: const EdgeInsets.only(top: 8),
-                                child: useCapsuleVolume
-                                    ? Container(
-                                          key: const Key('vol_ios_capsule_v25'),
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                                          decoration: BoxDecoration(
-                                            color: tokens.glassFill,
-                                            borderRadius: BorderRadius.circular(
-                                              preset == AppThemePresetV23.cinema ? 20 : 28,
+                                child: SizedBox(
+                                  key: const Key('control_center_deck_v34'),
+                                  height: 122,
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(
+                                        flex: 11,
+                                        child: Row(
+                                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                                          children: [
+                                            Expanded(
+                                              child: _VerticalControlCapsuleV34(
+                                                key: const Key('vol_cc_capsule_v34'),
+                                                preset: preset,
+                                                tokens: tokens,
+                                                fraction: displayVolFraction,
+                                                valueText: displayVolShort,
+                                                icon: controller.volumeMuted
+                                                    ? Icons.volume_off_rounded
+                                                    : Icons.volume_up_rounded,
+                                                semanticLabel: 'ระดับเสียงทีวี $displayVolShort ปัดขึ้นลงเพื่อปรับเสียง',
+                                                isActiveDrag: _isDraggingVol,
+                                                onVerticalDragStart: _onVolDragStart,
+                                                onVerticalDragDelta: (dy) => _onVolDragUpdate(-dy),
+                                                onVerticalDragEnd: _onVolDragEnd,
+                                                onTapFraction: (f) => _sendOneVolStep(f >= 0.5),
+                                              ),
                                             ),
-                                            border: Border.all(
-                                              color: _isDraggingVol
-                                                  ? tokens.cyanGlow.withValues(alpha: 0.70)
-                                                  : tokens.glassBorder,
-                                              width: 0.9,
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: _VerticalControlCapsuleV34(
+                                                key: const Key('brightness_cc_capsule_v34'),
+                                                preset: preset,
+                                                tokens: tokens,
+                                                fraction: displayBacklight / 100.0,
+                                                valueText: '$displayBacklight%',
+                                                icon: Icons.wb_sunny_rounded,
+                                                semanticLabel: 'ความสว่างหน้าจอทีวี $displayBacklight เปอร์เซ็นต์ ปัดขึ้นลงเพื่อปรับแสง',
+                                                isActiveDrag: _draggingBacklight != null,
+                                                onTapFraction: (f) {
+                                                  final stepped = (((f * 100).round() / 5).round() * 5).clamp(0, 100);
+                                                  HapticFeedback.selectionClick();
+                                                  setState(() => _draggingBacklight = null);
+                                                  controller.setTvBacklight(stepped);
+                                                },
+                                                onDragFraction: (f) {
+                                                  final stepped = (((f * 100).round() / 5).round() * 5).clamp(0, 100);
+                                                  if (_draggingBacklight != stepped) {
+                                                    HapticFeedback.selectionClick();
+                                                    setState(() => _draggingBacklight = stepped);
+                                                  }
+                                                },
+                                                onVerticalDragEnd: () {
+                                                  final committed = _draggingBacklight;
+                                                  if (committed != null) {
+                                                    setState(() => _draggingBacklight = null);
+                                                    controller.setTvBacklight(committed);
+                                                  }
+                                                },
+                                              ),
                                             ),
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              _VolCircleButtonV20(
-                                                key: const Key('btn_vol_down_v12'),
-                                                icon: Icons.remove_rounded,
-                                                label: 'ลดเสียง',
-                                                onStep: () => _sendOneVolStep(false),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                child: GestureDetector(
-                                                  key: const Key('vol_swipe_area_v20'),
-                                                  behavior: HitTestBehavior.opaque,
-                                                  dragStartBehavior: DragStartBehavior.down,
-                                                  onHorizontalDragStart: (_) => _onVolDragStart(),
-                                                  onHorizontalDragUpdate: (details) =>
-                                                      _onVolDragUpdate(details.delta.dx),
-                                                  onHorizontalDragEnd: (_) => _onVolDragEnd(),
-                                                  onHorizontalDragCancel: _onVolDragEnd,
-                                                  child: ClipRRect(
-                                                    borderRadius: BorderRadius.circular(
-                                                      preset == AppThemePresetV23.cinema ? 14 : 22,
-                                                    ),
-                                                    child: Container(
-                                                      height: 44,
-                                                      decoration: BoxDecoration(
-                                                        color: tokens.isLight
-                                                            ? const Color(0xFFC9D6E8)
-                                                            : Colors.black.withValues(alpha: 0.34),
-                                                        borderRadius: BorderRadius.circular(
-                                                          preset == AppThemePresetV23.cinema ? 14 : 22,
-                                                        ),
-                                                        border: Border.all(
-                                                          color: tokens.isLight
-                                                              ? Colors.white
-                                                              : Colors.white.withValues(alpha: 0.16),
-                                                          width: 0.75,
-                                                        ),
-                                                      ),
-                                                      child: Stack(
-                                                        alignment: Alignment.centerLeft,
-                                                        children: [
-                                                          AnimatedFractionallySizedBox(
-                                                            duration: const Duration(milliseconds: 85),
-                                                            curve: Curves.easeOut,
-                                                            widthFactor: displayVolFraction,
-                                                            heightFactor: 1.0,
-                                                            child: Container(
-                                                              decoration: BoxDecoration(
-                                                                gradient: tokens.accentGradient,
-                                                              ),
-                                                            ),
-                                                          ),
-                                                          Padding(
-                                                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                                                            child: Row(
-                                                              children: [
-                                                                Icon(
-                                                                  controller.volumeMuted
-                                                                      ? Icons.volume_off_rounded
-                                                                      : Icons.volume_up_rounded,
-                                                                  size: 17,
-                                                                  color: Colors.white,
-                                                                ),
-                                                                const SizedBox(width: 6),
-                                                                Expanded(
-                                                                  child: Text(
-                                                                    displayVolLabel,
-                                                                    maxLines: 1,
-                                                                    overflow: TextOverflow.ellipsis,
-                                                                    style: const TextStyle(
-                                                                      color: Colors.white,
-                                                                      fontSize: 13,
-                                                                      fontWeight: FontWeight.w700,
-                                                                      shadows: [
-                                                                        Shadow(
-                                                                          color: Color(0x66000000),
-                                                                          blurRadius: 4,
-                                                                        ),
-                                                                      ],
-                                                                    ),
-                                                                  ),
-                                                                ),
-                                                                const SizedBox(width: 4),
-                                                                InkWell(
-                                                                  key: const Key('btn_mute_v12'),
-                                                                  borderRadius: BorderRadius.circular(12),
-                                                                  onTap: () {
-                                                                    HapticFeedback.lightImpact();
-                                                                    controller.sendKey(RemoteKeyCodeV4.volumeMute);
-                                                                  },
-                                                                  child: Container(
-                                                                    padding: const EdgeInsets.symmetric(
-                                                                      horizontal: 9,
-                                                                      vertical: 4,
-                                                                    ),
-                                                                    decoration: BoxDecoration(
-                                                                      color: Colors.black.withValues(alpha: 0.38),
-                                                                      borderRadius: BorderRadius.circular(12),
-                                                                      border: Border.all(
-                                                                        color: Colors.white.withValues(alpha: 0.22),
-                                                                        width: 0.7,
-                                                                      ),
-                                                                    ),
-                                                                    child: Text(
-                                                                      controller.volumeMuted ? 'เปิดเสียง' : 'ปิดเสียง',
-                                                                      style: const TextStyle(
-                                                                        color: Colors.white,
-                                                                        fontSize: 11.5,
-                                                                        fontWeight: FontWeight.w700,
-                                                                      ),
-                                                                    ),
-                                                                  ),
-                                                                ),
-                                                              ],
-                                                            ),
-                                                          ),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              _VolCircleButtonV20(
-                                                key: const Key('btn_vol_up_v12'),
-                                                icon: Icons.add_rounded,
-                                                label: 'เพิ่มเสียง',
-                                                onStep: () => _sendOneVolStep(true),
-                                              ),
-                                            ],
-                                          ),
-                                        )
-                                    : Container(
-                                          key: const Key('vol_classic_bar_v25'),
-                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                                          decoration: BoxDecoration(
-                                            color: preset == AppThemePresetV23.amoled
-                                                ? const Color(0xFF000000)
-                                                : tokens.glassFill,
-                                            borderRadius: BorderRadius.circular(24),
-                                            border: Border.all(
-                                              color: _isDraggingVol
-                                                  ? tokens.cyanGlow.withValues(alpha: 0.65)
-                                                  : tokens.glassBorder,
-                                            ),
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              _VolCircleButtonV20(
-                                                key: const Key('btn_vol_down_v12'),
-                                                icon: Icons.remove_rounded,
-                                                label: 'ลดเสียง',
-                                                onStep: () => _sendOneVolStep(false),
-                                              ),
-                                              const SizedBox(width: 12),
-                                              Expanded(
-                                                child: LayoutBuilder(
-                                                  builder: (context, volBox) {
-                                                    final trackWidth = volBox.maxWidth;
-                                                    return GestureDetector(
-                                                      key: const Key('vol_swipe_area_v20'),
-                                                      behavior: HitTestBehavior.opaque,
-                                                      dragStartBehavior: DragStartBehavior.down,
-                                                      onHorizontalDragStart: (_) => _onVolDragStart(),
-                                                      onHorizontalDragUpdate: (details) =>
-                                                          _onVolDragUpdate(details.delta.dx),
-                                                      onHorizontalDragEnd: (_) => _onVolDragEnd(),
-                                                      onHorizontalDragCancel: _onVolDragEnd,
-                                                      child: Column(
-                                                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                                                        children: [
-                                                          Row(
-                                                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                                            children: [
-                                                              Expanded(
-                                                                child: Row(
-                                                                  children: [
-                                                                    Icon(
-                                                                      controller.volumeMuted
-                                                                          ? Icons.volume_off_rounded
-                                                                          : Icons.volume_up_rounded,
-                                                                      size: 16,
-                                                                      color: _isDraggingVol
-                                                                          ? tokens.cyanGlow
-                                                                          : tokens.mutedText,
-                                                                    ),
-                                                                    const SizedBox(width: 6),
-                                                                    Flexible(
-                                                                      child: Text(
-                                                                        displayVolLabel,
-                                                                        maxLines: 1,
-                                                                        overflow: TextOverflow.ellipsis,
-                                                                        style: Theme.of(context)
-                                                                            .textTheme
-                                                                            .labelMedium
-                                                                            ?.copyWith(fontWeight: FontWeight.w600),
-                                                                      ),
-                                                                    ),
-                                                                  ],
-                                                                ),
-                                                              ),
-                                                              const SizedBox(width: 4),
-                                                              InkWell(
-                                                                key: const Key('btn_mute_v12'),
-                                                                borderRadius: BorderRadius.circular(8),
-                                                                onTap: () {
-                                                                  HapticFeedback.lightImpact();
-                                                                  controller.sendKey(RemoteKeyCodeV4.volumeMute);
-                                                                },
-                                                                child: Padding(
-                                                                  padding: const EdgeInsets.symmetric(
-                                                                    horizontal: 6,
-                                                                    vertical: 4,
-                                                                  ),
-                                                                  child: Text(
-                                                                    controller.volumeMuted ? 'เปิดเสียง' : 'ปิดเสียง',
-                                                                    style: Theme.of(context)
-                                                                        .textTheme
-                                                                        .labelMedium
-                                                                        ?.copyWith(
-                                                                          color: tokens.cyanGlow,
-                                                                          fontWeight: FontWeight.w700,
-                                                                        ),
-                                                                  ),
-                                                                ),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                          const SizedBox(height: 6),
-                                                          SizedBox(
-                                                            height: 16,
-                                                            child: Stack(
-                                                              alignment: Alignment.centerLeft,
-                                                              clipBehavior: Clip.none,
-                                                              children: [
-                                                                ClipRRect(
-                                                                  borderRadius: BorderRadius.circular(6),
-                                                                  child: Container(
-                                                                    height: preset == AppThemePresetV23.amoled ? 6 : 8,
-                                                                    width: double.infinity,
-                                                                    color: tokens.controlFill,
-                                                                    alignment: Alignment.centerLeft,
-                                                                    child: AnimatedFractionallySizedBox(
-                                                                      duration: const Duration(milliseconds: 85),
-                                                                      curve: Curves.easeOut,
-                                                                      widthFactor: displayVolFraction,
-                                                                      child: Container(
-                                                                        decoration: BoxDecoration(
-                                                                          gradient: tokens.accentGradient,
-                                                                        ),
-                                                                      ),
-                                                                    ),
-                                                                  ),
-                                                                ),
-                                                                AnimatedPositioned(
-                                                                  duration: const Duration(milliseconds: 85),
-                                                                  curve: Curves.easeOut,
-                                                                  left: (displayVolFraction * trackWidth - 7)
-                                                                      .clamp(0.0, (trackWidth - 14).clamp(0.0, trackWidth)),
-                                                                  child: AnimatedContainer(
-                                                                    duration: const Duration(milliseconds: 80),
-                                                                    width: _isDraggingVol ? 16 : 12,
-                                                                    height: _isDraggingVol ? 16 : 12,
-                                                                    decoration: BoxDecoration(
-                                                                      shape: BoxShape.circle,
-                                                                      color: Colors.white,
-                                                                      boxShadow: [
-                                                                        BoxShadow(
-                                                                          color: Colors.black.withValues(alpha: 0.35),
-                                                                          blurRadius: 3,
-                                                                        ),
-                                                                      ],
-                                                                    ),
-                                                                  ),
-                                                                ),
-                                                              ],
-                                                            ),
-                                                          ),
-                                                        ],
-                                                      ),
-                                                    );
-                                                  },
-                                                ),
-                                              ),
-                                              const SizedBox(width: 12),
-                                              _VolCircleButtonV20(
-                                                key: const Key('btn_vol_up_v12'),
-                                                icon: Icons.add_rounded,
-                                                label: 'เพิ่มเสียง',
-                                                onStep: () => _sendOneVolStep(true),
-                                              ),
-                                            ],
-                                          ),
+                                          ],
                                         ),
-                              ),
-
-                              // SECTION 4: Theme-Adaptive Brightness + Night Mode + Screen Off
-                              Padding(
-                                padding: const EdgeInsets.only(top: 8),
-                                child: DisplayControlsCardV33(controller: controller),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        flex: 13,
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                                          children: [
+                                            Expanded(
+                                              child: _ControlCenterPillV34(
+                                                key: const Key('chip_night_mode_v20'),
+                                                preset: preset,
+                                                tokens: tokens,
+                                                icon: Icons.nights_stay_rounded,
+                                                label: 'โหมดกลางคืน',
+                                                active: controller.nightModeEnabled,
+                                                activeColor: preset == AppThemePresetV23.cinema ||
+                                                        preset == AppThemePresetV23.amoled
+                                                    ? tokens.cyanGlow
+                                                    : const Color(0xFF5E5CE6),
+                                                activeFg: preset == AppThemePresetV23.cinema ||
+                                                        preset == AppThemePresetV23.amoled
+                                                    ? const Color(0xFF080A14)
+                                                    : Colors.white,
+                                                onTap: controller.toggleNightMode,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 7),
+                                            Expanded(
+                                              child: _ControlCenterPillV34(
+                                                key: const Key('chip_audio_only_v20'),
+                                                preset: preset,
+                                                tokens: tokens,
+                                                icon: controller.audioOnlyEnabled
+                                                    ? Icons.visibility_rounded
+                                                    : Icons.visibility_off_rounded,
+                                                label: controller.audioOnlyEnabled
+                                                    ? 'เปิดหน้าจอคืน'
+                                                    : 'ดับจอ ฟังเสียง',
+                                                active: controller.audioOnlyEnabled,
+                                                activeColor: tokens.cyanGlow,
+                                                activeFg: preset == AppThemePresetV23.graphite
+                                                    ? Colors.white
+                                                    : const Color(0xFF080A14),
+                                                onTap: controller.toggleAudioOnly,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 7),
+                                            Expanded(
+                                              child: _ControlCenterPillV34(
+                                                key: const Key('btn_mute_v12'),
+                                                preset: preset,
+                                                tokens: tokens,
+                                                icon: controller.volumeMuted
+                                                    ? Icons.volume_up_rounded
+                                                    : Icons.volume_off_rounded,
+                                                label: controller.volumeMuted
+                                                    ? 'เปิดเสียง'
+                                                    : 'ปิดเสียง',
+                                                active: controller.volumeMuted,
+                                                activeColor: tokens.powerRed,
+                                                activeFg: Colors.white,
+                                                onTap: () => controller.sendKey(RemoteKeyCodeV4.volumeMute),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
 
                               // SECTION 5: Theme-Adaptive Touchpad
@@ -1152,86 +969,235 @@ class _RoundActionV20 extends StatelessWidget {
   }
 }
 
-class _VolCircleButtonV20 extends StatefulWidget {
-  const _VolCircleButtonV20({
+class _VerticalControlCapsuleV34 extends StatelessWidget {
+  const _VerticalControlCapsuleV34({
     super.key,
+    required this.preset,
+    required this.tokens,
+    required this.fraction,
+    required this.valueText,
     required this.icon,
-    required this.label,
-    required this.onStep,
+    required this.semanticLabel,
+    required this.isActiveDrag,
+    this.onVerticalDragStart,
+    this.onVerticalDragDelta,
+    this.onDragFraction,
+    this.onVerticalDragEnd,
+    this.onTapFraction,
   });
 
+  final AppThemePresetV23 preset;
+  final RemoteThemeColorsV2 tokens;
+  final double fraction;
+  final String valueText;
   final IconData icon;
-  final String label;
-  final VoidCallback onStep;
-
-  @override
-  State<_VolCircleButtonV20> createState() => _VolCircleButtonV20State();
-}
-
-class _VolCircleButtonV20State extends State<_VolCircleButtonV20> {
-  Timer? _repeatTimer;
-  bool _isHolding = false;
-
-  void _startHold() {
-    _stopHold();
-    setState(() => _isHolding = true);
-    HapticFeedback.mediumImpact();
-    widget.onStep();
-    _repeatTimer = Timer.periodic(const Duration(milliseconds: 140), (_) {
-      HapticFeedback.selectionClick();
-      widget.onStep();
-    });
-  }
-
-  void _stopHold() {
-    _repeatTimer?.cancel();
-    _repeatTimer = null;
-    if (_isHolding && mounted) {
-      setState(() => _isHolding = false);
-    }
-  }
-
-  @override
-  void dispose() {
-    _repeatTimer?.cancel();
-    super.dispose();
-  }
+  final String semanticLabel;
+  final bool isActiveDrag;
+  final VoidCallback? onVerticalDragStart;
+  final ValueChanged<double>? onVerticalDragDelta;
+  final ValueChanged<double>? onDragFraction;
+  final VoidCallback? onVerticalDragEnd;
+  final ValueChanged<double>? onTapFraction;
 
   @override
   Widget build(BuildContext context) {
-    final tokens = Theme.of(context).extension<RemoteThemeColorsV2>()!;
+    final clamped = fraction.clamp(0.0, 1.0);
+    final double radius = switch (preset) {
+      AppThemePresetV23.graphite => 20,
+      AppThemePresetV23.amoled => 12,
+      AppThemePresetV23.cinema => 16,
+      AppThemePresetV23.midnight => 18,
+    };
+    final Color trackBg = switch (preset) {
+      AppThemePresetV23.amoled => const Color(0xFF000000),
+      AppThemePresetV23.cinema => const Color(0xFF191510),
+      AppThemePresetV23.graphite => Colors.white.withValues(alpha: 0.11),
+      AppThemePresetV23.midnight => tokens.glassFill,
+    };
+    final Color borderColor = isActiveDrag
+        ? tokens.cyanGlow.withValues(alpha: 0.85)
+        : (preset == AppThemePresetV23.amoled
+            ? tokens.cyanGlow.withValues(alpha: 0.45)
+            : (preset == AppThemePresetV23.cinema
+                ? tokens.cyanGlow.withValues(alpha: 0.42)
+                : tokens.glassBorder));
+
+    final bool lightFill = preset == AppThemePresetV23.graphite ||
+        preset == AppThemePresetV23.amoled ||
+        preset == AppThemePresetV23.cinema;
+    final Color topTextColor = (clamped > 0.82 && lightFill)
+        ? const Color(0xFF14110D)
+        : tokens.primaryText.withValues(alpha: 0.92);
+    final Color bottomIconColor = (clamped > 0.24 && lightFill)
+        ? const Color(0xFF14110D)
+        : Colors.white.withValues(alpha: 0.90);
+
+    return Semantics(
+      slider: true,
+      label: semanticLabel,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final h = constraints.maxHeight;
+          double localYToFraction(double dy) => (1.0 - (dy / h)).clamp(0.0, 1.0);
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            dragStartBehavior: DragStartBehavior.down,
+            onTapUp: (d) {
+              if (h > 0 && onTapFraction != null) {
+                onTapFraction!(localYToFraction(d.localPosition.dy));
+              }
+            },
+            onVerticalDragStart: (_) => onVerticalDragStart?.call(),
+            onVerticalDragUpdate: (d) {
+              onVerticalDragDelta?.call(d.delta.dy);
+              if (h > 0 && onDragFraction != null) {
+                onDragFraction!(localYToFraction(d.localPosition.dy));
+              }
+            },
+            onVerticalDragEnd: (_) => onVerticalDragEnd?.call(),
+            onVerticalDragCancel: () => onVerticalDragEnd?.call(),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(radius),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: trackBg,
+                  borderRadius: BorderRadius.circular(radius),
+                  border: Border.all(color: borderColor, width: isActiveDrag ? 1.3 : 0.9),
+                ),
+                child: Stack(
+                  alignment: Alignment.bottomCenter,
+                  children: [
+                    AnimatedFractionallySizedBox(
+                      duration: const Duration(milliseconds: 85),
+                      curve: Curves.easeOut,
+                      widthFactor: 1.0,
+                      heightFactor: clamped,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: preset == AppThemePresetV23.graphite
+                              ? Colors.white.withValues(alpha: 0.90)
+                              : (preset == AppThemePresetV23.amoled ? tokens.cyanGlow : null),
+                          gradient: (preset == AppThemePresetV23.midnight ||
+                                  preset == AppThemePresetV23.cinema)
+                              ? LinearGradient(
+                                  begin: Alignment.bottomCenter,
+                                  end: Alignment.topCenter,
+                                  colors: tokens.accentGradient.colors,
+                                )
+                              : null,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            valueText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: topTextColor,
+                            ),
+                          ),
+                          Icon(icon, size: 19, color: bottomIconColor),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ControlCenterPillV34 extends StatelessWidget {
+  const _ControlCenterPillV34({
+    super.key,
+    required this.preset,
+    required this.tokens,
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.activeColor,
+    required this.activeFg,
+    required this.onTap,
+  });
+
+  final AppThemePresetV23 preset;
+  final RemoteThemeColorsV2 tokens;
+  final IconData icon;
+  final String label;
+  final bool active;
+  final Color activeColor;
+  final Color activeFg;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final double radius = switch (preset) {
+      AppThemePresetV23.graphite => 16,
+      AppThemePresetV23.amoled => 10,
+      AppThemePresetV23.cinema => 12,
+      AppThemePresetV23.midnight => 14,
+    };
+    final Color idleBg = switch (preset) {
+      AppThemePresetV23.amoled => const Color(0xFF000000),
+      AppThemePresetV23.cinema => const Color(0xFF191510),
+      AppThemePresetV23.graphite => Colors.white.withValues(alpha: 0.11),
+      AppThemePresetV23.midnight => tokens.glassFill,
+    };
+    final Color idleBorder = preset == AppThemePresetV23.amoled
+        ? tokens.cyanGlow.withValues(alpha: 0.40)
+        : (preset == AppThemePresetV23.cinema
+            ? tokens.cyanGlow.withValues(alpha: 0.36)
+            : tokens.glassBorder);
+    final Color fg = active ? activeFg : tokens.primaryText;
+
     return Semantics(
       button: true,
-      label: widget.label,
+      toggled: active,
+      label: label,
       child: GestureDetector(
-        onLongPressStart: (_) => _startHold(),
-        onLongPressEnd: (_) => _stopHold(),
-        onLongPressCancel: _stopHold,
-        child: AnimatedScale(
-          scale: _isHolding ? 0.92 : 1.0,
-          duration: const Duration(milliseconds: 90),
-          child: Material(
-            color: _isHolding
-                ? tokens.cyanGlow.withValues(alpha: 0.22)
-                : tokens.controlFill,
-            shape: CircleBorder(
-              side: BorderSide(
-                color: _isHolding ? tokens.cyanGlow : tokens.glassBorder,
-                width: _isHolding ? 1.5 : 1.0,
-              ),
+        onTap: () {
+          HapticFeedback.lightImpact();
+          onTap();
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: active ? activeColor : idleBg,
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(
+              color: active ? activeColor : idleBorder,
+              width: 0.9,
             ),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () {
-                HapticFeedback.lightImpact();
-                widget.onStep();
-              },
-              child: SizedBox(
-                width: 48,
-                height: 48,
-                child: Icon(widget.icon, size: 22),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 16, color: fg),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: fg,
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),
