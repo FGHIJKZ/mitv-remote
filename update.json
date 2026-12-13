@@ -1,6 +1,6 @@
 {
-  "versionCode": 35,
-  "versionName": "1.7.2",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v34.apk",
-  "notes": "v1.7.2 (v34): ออกแบบแผงเสียงและแสงสว่างใหม่เป็นชุด Control Center กะทัดรัด (122 px) แท่งแคปซูลแนวตั้งปัดขึ้น-ลงคู่กันทางซ้าย พร้อมปุ่มลัดโหมดกลางคืน ดับจอฟังเสียง และปิดเสียง 3 ปุ่มเรียงซ้อนทางขวา ปรับตามทั้ง 4 ธีม"
+  "versionCode": 36,
+  "versionName": "1.7.3",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v35.apk",
+  "notes": "v1.7.3 (v35): เร่งความเร็วการปัดเพิ่ม-ลดเสียงบนแท่ง Control Center ให้ไวขึ้น ~3 เท่า (ปัดทุก 5 px = 1 ขั้น, ส่งคำสั่งทุก 35 ms) โดยแตะครึ่งบน/ล่างยังขยับละเอียดทีละ 1 ขั้นเหมือนเดิม"
 }

@@ -13,7 +13,7 @@ import 'widgets/discovery_pairing_sheet_v13.dart';
 import 'widgets/touchpad_control_v20.dart';
 import 'widgets/update_dialog_v13.dart';
 import 'widgets/utility_sheets_v2.dart';
-import 'widgets/utility_sheets_v34.dart';
+import 'widgets/utility_sheets_v35.dart';
 
 class RemoteScreenV20 extends StatefulWidget {
   const RemoteScreenV20({super.key, required this.controller});
@@ -25,9 +25,9 @@ class RemoteScreenV20 extends StatefulWidget {
 }
 
 class _RemoteScreenV20State extends State<RemoteScreenV20> {
-  static const double _volSwipeStepPx = 16.0;
-  static const Duration _volDrainInterval = Duration(milliseconds: 95);
-  static const int _maxPendingVolLead = 2;
+  static const double _volSwipeStepPx = 5.0;
+  static const Duration _volDrainInterval = Duration(milliseconds: 35);
+  static const int _maxPendingVolLead = 6;
 
   bool _updateDialogOpen = false;
   int? _shownUpdateVersionCode;
@@ -248,7 +248,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => QuickToolsSheetV34(controller: controller),
+      builder: (_) => QuickToolsSheetV35(controller: controller),
     );
   }
 
@@ -259,7 +259,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => PowerMenuSheetV34(controller: controller),
+      builder: (_) => PowerMenuSheetV35(controller: controller),
     );
   }
 
