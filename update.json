@@ -1,6 +1,6 @@
 {
-  "versionCode": 30,
-  "versionName": "1.6.7",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v29.apk",
-  "notes": "v1.6.7 (v29): ปรับธีม Cinema เป็นดำ-ถ่านเข้มขอบทองคมชัด (เลิกฟุ้งเบลอ) และแก้เส้นขอบปุ่มการ์ดตอนเลือกให้เปลี่ยนสีเข้ากับแต่ละธีมโดยอัตโนมัติ"
+  "versionCode": 31,
+  "versionName": "1.6.8",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v30.apk",
+  "notes": "v1.6.8 (v30): ปรับหน้าเครื่องมือเพิ่มเติมให้เปลี่ยนรูปทรงและวัสดุตามแต่ละธีมเข้าชุดกับหน้าหลักครบทั้ง 4 สไตล์ (Midnight เส้นเรียว, iOS Dark แคปซูลกระจกเบลอ, AMOLED ดำสนิทมุมคมเขียวมินต์, Cinema ดำ-ถ่านขอบทอง Squircle)"
 }

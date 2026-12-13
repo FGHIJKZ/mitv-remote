@@ -8,7 +8,7 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v29.dart';
+import 'package:tv_remote_app/services/update_checker_v30.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
 import 'package:tv_remote_app/ui/remote_screen_v20.dart';
@@ -205,7 +205,7 @@ void main() {
       final transport = _UiFakeTransportV20();
       final ctrl = RemoteControllerV13(
         transport: transport,
-        updateChecker: UpdateCheckerV29(fetcher: (_) async => null),
+        updateChecker: UpdateCheckerV30(fetcher: (_) async => null),
         reconnectBaseDelay: const Duration(seconds: 30),
       );
       addTearDown(() {
@@ -284,6 +284,7 @@ void main() {
       expect(find.byKey(const Key('btn_paste_youtube_v12')), findsNothing);
       expect(find.byKey(const Key('btn_adb_authorize_v19')), findsNothing);
       expect(find.byKey(const Key('tv_status_pill_v20')), findsOneWidget);
+      expect(find.byKey(const Key('brightness_slim_v30')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('btn_backlight_down_v20')));
       await tester.pump();
@@ -313,6 +314,7 @@ void main() {
       await tester.tap(find.byKey(const Key('btn_theme_graphite_v23')));
       await tester.pumpAndSettle();
       expect(ctrl.themePreset, equals(AppThemePresetV23.graphite));
+      expect(find.byKey(const Key('brightness_capsule_v30')), findsOneWidget);
       expect(find.byKey(const Key('btn_install_apk_v23')), findsOneWidget);
       expect(find.byKey(const Key('btn_manage_cards_v23')), findsNothing);
 
