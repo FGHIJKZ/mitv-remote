@@ -13,7 +13,7 @@ import 'widgets/discovery_pairing_sheet_v13.dart';
 import 'widgets/touchpad_control_v20.dart';
 import 'widgets/update_dialog_v13.dart';
 import 'widgets/utility_sheets_v2.dart';
-import 'widgets/utility_sheets_v36.dart';
+import 'widgets/utility_sheets_v37.dart';
 
 class RemoteScreenV20 extends StatefulWidget {
   const RemoteScreenV20({super.key, required this.controller});
@@ -173,7 +173,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => QuickToolsSheetV36(controller: controller),
+      builder: (_) => QuickToolsSheetV37(controller: controller),
     );
   }
 
@@ -184,7 +184,7 @@ class _RemoteScreenV20State extends State<RemoteScreenV20> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => PowerMenuSheetV36(controller: controller),
+      builder: (_) => PowerMenuSheetV37(controller: controller),
     );
   }
 
@@ -909,7 +909,7 @@ class _RoundActionV20 extends StatelessWidget {
   }
 }
 
-class _VerticalControlCapsuleV34 extends StatelessWidget {
+class _VerticalControlCapsuleV34 extends StatefulWidget {
   const _VerticalControlCapsuleV34({
     super.key,
     required this.preset,
@@ -924,6 +924,8 @@ class _VerticalControlCapsuleV34 extends StatelessWidget {
     this.onTapFraction,
   });
 
+  static const double _dragSensitivity = 0.75;
+
   final AppThemePresetV23 preset;
   final RemoteThemeColorsV2 tokens;
   final double fraction;
@@ -936,8 +938,17 @@ class _VerticalControlCapsuleV34 extends StatelessWidget {
   final ValueChanged<double>? onTapFraction;
 
   @override
+  State<_VerticalControlCapsuleV34> createState() => _VerticalControlCapsuleV34State();
+}
+
+class _VerticalControlCapsuleV34State extends State<_VerticalControlCapsuleV34> {
+  double? _dragFraction;
+
+  @override
   Widget build(BuildContext context) {
-    final clamped = fraction.clamp(0.0, 1.0);
+    final preset = widget.preset;
+    final tokens = widget.tokens;
+    final clamped = widget.fraction.clamp(0.0, 1.0);
     final double radius = switch (preset) {
       AppThemePresetV23.graphite => 20,
       AppThemePresetV23.amoled => 12,
@@ -950,7 +961,7 @@ class _VerticalControlCapsuleV34 extends StatelessWidget {
       AppThemePresetV23.graphite => Colors.white.withValues(alpha: 0.11),
       AppThemePresetV23.midnight => tokens.glassFill,
     };
-    final Color borderColor = isActiveDrag
+    final Color borderColor = widget.isActiveDrag
         ? tokens.cyanGlow.withValues(alpha: 0.85)
         : (preset == AppThemePresetV23.amoled
             ? tokens.cyanGlow.withValues(alpha: 0.45)
@@ -970,7 +981,7 @@ class _VerticalControlCapsuleV34 extends StatelessWidget {
 
     return Semantics(
       slider: true,
-      label: semanticLabel,
+      label: widget.semanticLabel,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final h = constraints.maxHeight;
@@ -979,30 +990,42 @@ class _VerticalControlCapsuleV34 extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             dragStartBehavior: DragStartBehavior.down,
             onTapUp: (d) {
-              if (h > 0 && onTapFraction != null) {
-                onTapFraction!(localYToFraction(d.localPosition.dy));
+              if (h > 0 && widget.onTapFraction != null) {
+                widget.onTapFraction!(localYToFraction(d.localPosition.dy));
               }
+            },
+            onVerticalDragStart: (_) {
+              _dragFraction = widget.fraction.clamp(0.0, 1.0);
             },
             onVerticalDragUpdate: (d) {
-              if (h > 0 && onDragFraction != null) {
-                onDragFraction!(localYToFraction(d.localPosition.dy));
-              }
+              if (h <= 0 || widget.onDragFraction == null) return;
+              final base = _dragFraction ?? widget.fraction.clamp(0.0, 1.0);
+              final next = (base - (d.delta.dy / h) * _VerticalControlCapsuleV34._dragSensitivity)
+                  .clamp(0.0, 1.0);
+              _dragFraction = next;
+              widget.onDragFraction!(next);
             },
-            onVerticalDragEnd: (_) => onVerticalDragEnd?.call(),
-            onVerticalDragCancel: () => onVerticalDragEnd?.call(),
+            onVerticalDragEnd: (_) {
+              _dragFraction = null;
+              widget.onVerticalDragEnd?.call();
+            },
+            onVerticalDragCancel: () {
+              _dragFraction = null;
+              widget.onVerticalDragEnd?.call();
+            },
             child: ClipRRect(
               borderRadius: BorderRadius.circular(radius),
               child: Container(
                 decoration: BoxDecoration(
                   color: trackBg,
                   borderRadius: BorderRadius.circular(radius),
-                  border: Border.all(color: borderColor, width: isActiveDrag ? 1.3 : 0.9),
+                  border: Border.all(color: borderColor, width: widget.isActiveDrag ? 1.3 : 0.9),
                 ),
                 child: Stack(
                   alignment: Alignment.bottomCenter,
                   children: [
                     AnimatedFractionallySizedBox(
-                      duration: const Duration(milliseconds: 85),
+                      duration: const Duration(milliseconds: 95),
                       curve: Curves.easeOut,
                       widthFactor: 1.0,
                       heightFactor: clamped,
@@ -1028,7 +1051,7 @@ class _VerticalControlCapsuleV34 extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            valueText,
+                            widget.valueText,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -1037,7 +1060,7 @@ class _VerticalControlCapsuleV34 extends StatelessWidget {
                               color: topTextColor,
                             ),
                           ),
-                          Icon(icon, size: 19, color: bottomIconColor),
+                          Icon(widget.icon, size: 19, color: bottomIconColor),
                         ],
                       ),
                     ),

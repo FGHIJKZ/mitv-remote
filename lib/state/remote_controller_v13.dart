@@ -11,7 +11,7 @@ import '../protocol/ir_patterns.dart';
 import '../protocol/polo_codec.dart';
 import '../protocol/proto_wire.dart';
 import '../protocol/remote_codec_v4.dart';
-import '../services/update_checker_v36.dart';
+import '../services/update_checker_v37.dart';
 import '../services/youtube_link_parser_v14.dart';
 import '../theme/app_theme_v2.dart';
 
@@ -484,11 +484,11 @@ class MethodChannelTvTransportV13 implements TvTransportV13 {
 class RemoteControllerV13 extends ChangeNotifier {
   RemoteControllerV13({
     TvTransportV13? transport,
-    UpdateCheckerV36? updateChecker,
+    UpdateCheckerV37? updateChecker,
     this.reconnectBaseDelay = const Duration(milliseconds: 1500),
     this.watchdogTimeout = const Duration(seconds: 60),
   })  : _transport = transport ?? MethodChannelTvTransportV13(),
-        _updateChecker = updateChecker ?? UpdateCheckerV36();
+        _updateChecker = updateChecker ?? UpdateCheckerV37();
 
   static const _prefSavedTv = 'saved_tv_device_v3';
   static const _prefPairedIps = 'paired_tv_ips_v3';
@@ -499,7 +499,7 @@ class RemoteControllerV13 extends ChangeNotifier {
   static const String _remoteChannel = 'remote';
 
   final TvTransportV13 _transport;
-  final UpdateCheckerV36 _updateChecker;
+  final UpdateCheckerV37 _updateChecker;
   final Duration reconnectBaseDelay;
   final Duration watchdogTimeout;
 
@@ -538,7 +538,7 @@ class RemoteControllerV13 extends ChangeNotifier {
   String? thaiStatusNotice;
   String? errorMessage;
 
-  AppUpdateInfoV36? availableUpdate;
+  AppUpdateInfoV37? availableUpdate;
   bool isBoostingTv = false;
   bool isInstallingApk = false;
   AppThemePresetV23 themePreset = AppThemePresetV23.midnight;
@@ -642,7 +642,7 @@ class RemoteControllerV13 extends ChangeNotifier {
       final info = await _updateChecker.checkForUpdate();
       availableUpdate = info;
       if (!silent && info == null) {
-        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV36.currentVersionName})';
+        thaiStatusNotice = 'แอปเป็นเวอร์ชั่นล่าสุดแล้ว (${UpdateCheckerV37.currentVersionName})';
       }
     } finally {
       isCheckingUpdate = false;

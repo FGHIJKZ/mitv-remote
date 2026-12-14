@@ -7,7 +7,7 @@ import 'package:tv_remote_app/protocol/discovery_parser.dart';
 import 'package:tv_remote_app/protocol/ir_patterns.dart';
 import 'package:tv_remote_app/protocol/proto_wire.dart';
 import 'package:tv_remote_app/protocol/remote_codec_v4.dart';
-import 'package:tv_remote_app/services/update_checker_v36.dart';
+import 'package:tv_remote_app/services/update_checker_v37.dart';
 import 'package:tv_remote_app/state/remote_controller_v13.dart';
 import 'package:tv_remote_app/theme/app_theme_v2.dart';
 
@@ -249,7 +249,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV36(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV37(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -279,7 +279,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV36(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV37(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -313,7 +313,7 @@ void main() {
     final transport = _FakeTransportV16();
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV36(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV37(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -360,7 +360,7 @@ void main() {
     final transport = _FakeTransportV16()..adbAvailable = true;
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV36(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV37(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -385,7 +385,7 @@ void main() {
     final transport = _FakeTransportV16()..adbAvailable = true;
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV36(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV37(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {
@@ -425,7 +425,7 @@ void main() {
     final transport = _FakeTransportV16()..adbAvailable = true;
     final ctrl = RemoteControllerV13(
       transport: transport,
-      updateChecker: UpdateCheckerV36(fetcher: (_) async => null),
+      updateChecker: UpdateCheckerV37(fetcher: (_) async => null),
       reconnectBaseDelay: const Duration(seconds: 30),
     );
     addTearDown(() {

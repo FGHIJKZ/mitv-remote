@@ -1,6 +1,6 @@
 {
-  "versionCode": 37,
-  "versionName": "1.7.4",
-  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v36.apk",
-  "notes": "v1.7.4 (v36): ปรับแท่งเสียง Control Center ให้ลาก 1:1 เร็วและสมูทเหมือนแท่งแสงพร้อมตั้งเสียงตรงทันทีผ่าน ADB (แตะครึ่งบน/ล่างยังเพิ่ม-ลดทีละ 1) และแก้ปุ่มเล่น/หยุดเช็กสถานะเสียงจริงจากทีวีให้กดครั้งเดียวหยุด/เล่นทันทีทุกแอป"
+  "versionCode": 38,
+  "versionName": "1.7.5",
+  "apkUrl": "https://raw.githubusercontent.com/FGHIJKZ/mitv-remote/main/releases/tv_remote_v37.apk",
+  "notes": "v1.7.5 (v37): ปรับความไวตอนลากแท่งเสียงและแท่งความสว่าง Control Center ให้ช้าลง 1 ใน 4 (0.75x แบบสัมพัทธ์จากค่าเดิม) ลากคุมตัวเลขละเอียดขึ้นและไม่กระโดดตอนเริ่มลาก"
 }
